@@ -17,6 +17,8 @@ def method_body(filename: str, declaration: str) -> str:
     matches = list(re.finditer("^    " + re.escape(declaration), source, re.MULTILINE))
     if len(matches) != 1:
         raise ValueError(f"expected exactly one {declaration} in {filename}")
+    # Spider indents these methods four spaces. Keep the braces so the Rust
+    # macro receives the entire body, including the early returns and awaits.
     start = source.index("{", matches[0].end())
     end = re.search(r"^    }$", source[start:], re.MULTILINE)
     if end is None:
@@ -35,11 +37,16 @@ def main() -> int:
         build = Path(temp)
         shutil.copy(HERE / "job_counters.rs", build)
         shutil.copy(HERE / "handler_projection.rs", build)
+        # All three methods share the same Rust name. The first accepts success
+        # on a task. Its caller visits the children, then the outer job handler
+        # subtracts from the job counter. Each gets its own macro.
         methods = [
             ("accept", "task.rs", "fn succeed_task_instance(&mut self,"),
             ("notify", "task.rs", "pub async fn succeed_task_instance<'guard>("),
             ("charge", "job.rs", "pub async fn succeed_task_instance("),
         ]
+        # This temporary file satisfies `mod handler` in job_counters.rs. Building
+        # it from the checkout makes the proof use this revision's handler bodies.
         (build / "handler.rs").write_text(
             'use vstd::prelude::*;\ninclude!("handler_projection.rs");\n'
             + "".join(f"{name}! {method_body(file, decl)}\n" for name, file, decl in methods),

@@ -2,6 +2,12 @@
 // original Rust tokens to these macros. A change outside the supported shapes
 // fails macro matching. Error payloads and operations on outputs are immaterial to
 // counters. Every fallible call or await may end the trace at that point.
+//
+// Read each macro from the outside in. Before `=>` is the Rust shape the
+// driver must find in Spider. After `=>` is the translation Verus checks.
+// For instance, `$delta:literal` picks up the amount in the real subtraction,
+// and `$delta` reuses it in the proof. The correspondence between these
+// actions and the Rust statements is the part a reviewer needs to inspect.
 
 macro_rules! accept {
     (
@@ -76,6 +82,10 @@ macro_rules! notify {
 
             // Check the cursor interpretation against Rust's borrowed Vec iterator,
             // for any TCB representation and any mapping from TCBs to task IDs.
+            // A TCB is Spider's task control block. Ghost(id) lets the proof refer
+            // to each control block by task ID. children@ is the mathematical
+            // sequence of vector elements. The loop invariant ties its current
+            // position to the cursor used by the counter proof.
             fn check_child_iteration<C>(
                 children: &Vec<C>, Ghost(id): Ghost<spec_fn(C) -> super::Task>,
                 Ghost(task): Ghost<super::Task>,
@@ -100,6 +110,8 @@ macro_rules! notify {
 
             pub(crate) open spec fn parent_after(old: int) -> int { old - $delta }
             // Check the machine-word operation at the point protected by the child's mutex.
+            // step_accounting supplies old > 0 by proving that this parent is
+            // still counted for this child when the subtraction takes place.
             pub(crate) fn apply_parent(old: usize) -> (new: usize)
                 requires old > 0,
                 ensures new == parent_after(old as int),
@@ -147,11 +159,17 @@ macro_rules! charge {
         ).await
     ) => {
         verus! {
+            // fetch_sub returns the value before the update. job_after describes
+            // what is stored, and observed describes what the reporter computes
+            // from that return value. step_accounting proves the two agree.
             pub(crate) open spec fn job_after(old: int) -> int { old - $delta }
             pub(crate) open spec fn observed(old: int) -> int { old - $offset }
 
             // Verus's permissioned atomic supplies the RMW value contract. The
             // projection uses only modification order and the returned old value.
+            // Tracked(perm) gives Verus a way to name this atomic's value just
+            // before and just after one indivisible read-modify-write. Only
+            // the call that gets old_count == 1 computes a new count of zero.
             pub(crate) fn apply_job(
                 counter: &vstd::atomic::PAtomicUsize,
                 Tracked(perm): Tracked<&mut vstd::atomic::PermissionUsize>,
