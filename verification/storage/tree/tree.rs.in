@@ -1,0 +1,413 @@
+//! Storage tree invariants. The checker expands source markers before invoking Verus.
+use std::collections::{HashMap, HashSet};
+use vstd::prelude::*;
+
+verus! {
+
+type JobId = u64;
+type TaskIndex = usize;
+type TaskOutput = Vec<u8>;
+type PreparedChild = ();
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+@type(job, JobState)
+
+impl JobState {
+    spec fn terminal(&self) -> bool @body(job, JobState, is_terminal)
+
+    fn is_terminal(&self) -> (r: bool)
+        ensures r == self.terminal(),
+    @body(job, JobState, is_terminal)
+
+    spec fn valid(from: Self, to: Self) -> bool @body(job, JobState, is_valid_transition)
+
+    /// A strict increase rules out cycles, including paths back out of a terminal state.
+    spec fn rank(self) -> nat {
+        match self {
+            Self::Ready => 0,
+            Self::Running => 1,
+            Self::BlockingOnChildren => 2,
+            Self::CommitReady => 3,
+            Self::CleanupReady => 4,
+            Self::Succeeded | Self::Failed | Self::Cancelled => 5,
+        }
+    }
+}
+
+/// Every valid edge advances the job and leaves a nonterminal state (C5).
+proof fn forward_only(from: JobState, to: JobState)
+    requires JobState::valid(from, to),
+    ensures from.rank() < to.rank(), !from.terminal(),
+{}
+
+#[derive(Clone, Copy)]
+@type(structure, TreeNode)
+
+impl TreeNode {
+    spec fn completion_target(&self) -> JobState @body(structure, TreeNode, completion_target)
+    spec fn abort_target(&self) -> JobState @body(structure, TreeNode, abort_target)
+    spec fn is_abortable(&self) -> bool @body(structure, TreeNode, is_abortable)
+}
+
+#[derive(Clone, Copy)]
+@type(event, Lane)
+
+@type(event, StateRequirement)
+@type(event, TreeEventKind)
+
+enum StaleStateError {
+    JobAlreadyTerminated(JobState), JobNoLongerRunning, JobNoLongerCommitReady,
+    JobNoLongerCleanupReady, JobAlreadyStarted, JobCancellationAlreadyRequested, JobAlreadyCancelled,
+}
+
+impl Lane {
+    fn ensure_accepts(self, state: JobState) -> (r: Result<(), StaleStateError>)
+        ensures r.is_ok() == match self {
+            Self::Regular => state == JobState::Running,
+            Self::Commit => state == JobState::CommitReady,
+            Self::Cleanup => state == JobState::CleanupReady,
+        },
+    @body(event, Lane, ensure_accepts)
+}
+
+impl StateRequirement {
+    fn ensure_met(self, state: JobState) -> (r: Result<(), StaleStateError>)
+        ensures r.is_ok() == match self {
+            Self::Ready => state == JobState::Ready,
+            Self::Lane(Lane::Regular) => state == JobState::Running,
+            Self::Lane(Lane::Commit) => state == JobState::CommitReady,
+            Self::Lane(Lane::Cleanup) => state == JobState::CleanupReady,
+            Self::Cancellable => !state.terminal() && state != JobState::CleanupReady,
+        },
+    @body(event, StateRequirement, ensure_met)
+}
+
+impl TreeEventKind {
+    spec fn requirement(&self) -> StateRequirement @body(event, TreeEventKind, state_requirement)
+
+    fn state_requirement(&self) -> (r: StateRequirement)
+        ensures r == self.requirement(),
+    @body(event, TreeEventKind, state_requirement)
+
+    spec fn accepted(&self, state: JobState) -> bool {
+        match self {
+            Self::Start { .. } => state == JobState::Ready,
+            Self::RegularTasksDone { .. } => state == JobState::Running,
+            Self::CommitDone => state == JobState::CommitReady,
+            Self::CleanupDone => state == JobState::CleanupReady,
+            Self::TerminalFailure { lane, .. } => match lane {
+                Lane::Regular => state == JobState::Running,
+                Lane::Commit => state == JobState::CommitReady,
+                Lane::Cleanup => state == JobState::CleanupReady,
+            },
+            Self::CancelRoot => !state.terminal() && state != JobState::CleanupReady,
+        }
+    }
+
+    /// The executable guard rejects precisely the stale events (C5 and C13).
+    fn ensure_accepts(&self, state: JobState) -> (r: Result<(), StaleStateError>)
+        ensures r.is_ok() == self.accepted(state), r.is_ok() ==> !state.terminal(),
+    @body(event, TreeEventKind, ensure_accepts)
+}
+
+@type(database, JobStateUpdate)
+
+impl JobStateUpdate {
+    fn new(job_id: JobId, from: JobState, to: JobState) -> (r: Self)
+        ensures r.job_id == job_id, r.from == from, r.to == to,
+    @body(database, JobStateUpdate, new)
+}
+
+@type(event, TreeEventOutcome)
+
+struct EventPlan {
+    updates: Vec<JobStateUpdate>,
+    publications: Vec<()>,
+    num_active_children: HashMap<JobId, usize>,
+    outcome: TreeEventOutcome,
+    registration: Option<()>,
+}
+
+impl EventPlan {
+    /// A rejected event schedules no changes to the tree.
+    fn stale(error: StaleStateError) -> (r: Self)
+        ensures r.updates@.len() == 0, r.publications@.len() == 0, r.num_active_children@ == Map::<JobId, usize>::empty(),
+            r.registration.is_none(), r.outcome == TreeEventOutcome::Stale(error),
+    @body(planner, EventPlan, stale)
+
+    fn untracked() -> (r: Self)
+        ensures r.updates@.len() == 0, r.publications@.len() == 0, r.num_active_children@ == Map::<JobId, usize>::empty(),
+            r.registration.is_none(), r.outcome == TreeEventOutcome::Untracked,
+    @body(planner, EventPlan, untracked)
+
+    /// Recording a primary update preserves the planned edge.
+    fn applying_and_publishing(update: JobStateUpdate, publications: Vec<()>) -> (r: Self)
+        ensures r.updates@ == seq![update], r.outcome == TreeEventOutcome::Applied(update.to),
+    @body(planner, EventPlan, applying_and_publishing)
+
+    fn applying(update: JobStateUpdate) -> (r: Self)
+        ensures r.updates@ == seq![update], r.outcome == TreeEventOutcome::Applied(update.to),
+    @body(planner, EventPlan, applying)
+}
+
+type Edge = (JobState, JobState);
+
+spec fn start_root() -> Edge @edge(start_root)
+spec fn complete_commit() -> Edge @edge(complete_commit)
+spec fn complete_cleanup() -> Edge @edge(complete_cleanup)
+spec fn register_children() -> Edge @edge(register_children)
+spec fn complete_regular_tasks(node: &TreeNode) -> Edge @edge(complete_regular_tasks)
+spec fn fail_job(from: JobState) -> Edge @edge(fail_job)
+spec fn deactivate(node: &TreeNode) -> Edge @edge(deactivate)
+spec fn fail_ancestor() -> Edge @edge(fail_and_abort)
+spec fn unblock_parent(parent: &TreeNode) -> Edge @edge(climb_after_success)
+
+/// The arm dispatch and guard come from EventPlan::of. Project just its primary job update.
+spec fn primary(kind: &TreeEventKind, node: &TreeNode) -> Option<Edge> @primary
+
+/// A planned primary update starts in the checked state and follows a legal edge (C5).
+proof fn primary_edge(kind: &TreeEventKind, node: &TreeNode)
+    ensures match primary(kind, node) {
+        None => !kind.accepted(node.state),
+        Some((from, to)) => kind.accepted(node.state) && from == node.state && JobState::valid(from, to),
+    },
+{}
+
+/// The job retains its graph outputs in each of these states.
+spec fn regular_work_done(state: JobState) -> bool {
+    matches!(state, JobState::BlockingOnChildren | JobState::CommitReady | JobState::Succeeded)
+}
+
+/// Only a RegularTasksDone event can first cross the graph-output read barrier. A success
+/// cascade starts from an already-blocking parent, so it cannot bypass the barrier.
+proof fn output_read_barrier(kind: &TreeEventKind, node: &TreeNode)
+    ensures
+        if let Some((from, to)) = primary(kind, node) {
+            regular_work_done(to) ==> regular_work_done(from) || kind is RegularTasksDone
+        } else { true },
+        node.is_abortable() ==> !regular_work_done(deactivate(node).1),
+        node.state == JobState::BlockingOnChildren ==> regular_work_done(unblock_parent(node).0),
+        !regular_work_done(fail_ancestor().1),
+{}
+
+/// The secondary updates from a parent climb or abort walk follow legal edges (C5).
+proof fn secondary_edges(node: &TreeNode)
+    ensures
+        node.is_abortable() ==> JobState::valid(deactivate(node).0, deactivate(node).1),
+        node.is_abortable() ==> deactivate(node).0 == node.state,
+        node.state == JobState::BlockingOnChildren ==> {
+            let success = unblock_parent(node);
+            let failure = fail_ancestor();
+            &&& success.0 == node.state && failure.0 == node.state
+            &&& JobState::valid(success.0, success.1) && JobState::valid(failure.0, failure.1)
+        },
+{}
+
+@constant(MAX_EVENTS_PER_ROUND)
+@constant(MAX_ROUND_PAYLOAD)
+
+/// C9: partition the pending queues arbitrarily; the length of their combined drain stays bounded.
+fn take_events(cancels: usize, failures: usize, regular: usize) -> (n: usize)
+    ensures n <= 256,
+@take_events
+
+/// Payload admission uses a soft cap. It admits an oversized first payload (C9).
+fn admits_payload(conflict: bool, planned: u64, payload_size: u64) -> (admitted: bool)
+    requires planned + payload_size <= u64::MAX,
+    ensures
+        admitted == (!conflict && (planned == 0 || payload_size == 0 || planned + payload_size <= 16 * 1024 * 1024)),
+        !conflict && planned == 0 && payload_size == 16 * 1024 * 1024 + 1 ==> admitted,
+@admission
+
+struct TreeStructure { root_id: JobId, nodes: HashMap<JobId, TreeNode> }
+
+impl TreeStructure {
+    /// A one-job tree agrees with its newly cached nonterminal root (C10).
+    fn new_root(root_id: JobId, root: TreeNode) -> (tree: Self)
+        requires !root.state.terminal(),
+        ensures agrees(tree.nodes@, Map::empty().insert(root_id, root.state)),
+    @new_root
+
+    /// C10: applying a state keeps precisely the live nodes, with unaffected nodes unchanged.
+    fn apply_state(&mut self, job_id: JobId, state: JobState, Ghost(cache): Ghost<Map<JobId, JobState>>)
+        requires
+            old(self).nodes@.contains_key(job_id),
+            agrees(old(self).nodes@, cache),
+        ensures
+            agrees(final(self).nodes@, cache.insert(job_id, state)),
+            !state.terminal() ==> final(self).nodes@[job_id] == (TreeNode { state, ..old(self).nodes@[job_id] }),
+            forall|other: JobId| other != job_id && old(self).nodes@.contains_key(other) ==>
+                #[trigger] final(self).nodes@[other] == old(self).nodes@[other],
+    @apply_state
+}
+
+/// Compares only one tree's cached jobs. A terminal cached job can outlive its tree node.
+spec fn agrees(nodes: Map<JobId, TreeNode>, cache: Map<JobId, JobState>) -> bool {
+    forall|k: JobId| {
+        &&& #[trigger] nodes.contains_key(k) == (cache.contains_key(k) && !cache[k].terminal())
+        &&& nodes.contains_key(k) ==> nodes[k].state == cache[k]
+    }
+}
+
+enum InternalError {
+    JobNotFound(JobId), JobAlreadyExists(JobId),
+    UnexpectedParentState { job_id: JobId, parent_id: JobId, state: JobState },
+}
+
+struct BlockingParent { id: JobId, node: TreeNode }
+struct Overlay<'tree> {
+    structure: &'tree TreeStructure,
+    planned_states: HashMap<JobId, JobState>,
+    planned_num_active_children: HashMap<JobId, usize>,
+}
+
+impl TreeStructure {
+    fn node(&self, job_id: JobId) -> (r: Option<&TreeNode>)
+        ensures match r {
+            None => !self.nodes@.contains_key(job_id),
+            Some(n) => self.nodes@.contains_key(job_id) && *n == self.nodes@[job_id],
+        },
+    @body(structure, TreeStructure, node)
+}
+
+impl<'tree> Overlay<'tree> {
+    spec fn view_at(&self, id: JobId, node: TreeNode) -> TreeNode {
+        TreeNode {
+            state: if self.planned_states@.contains_key(id) { self.planned_states@[id] } else { node.state },
+            num_active_children: if self.planned_num_active_children@.contains_key(id) {
+                self.planned_num_active_children@[id]
+            } else { node.num_active_children },
+            ..node
+        }
+    }
+
+    /// Later events read earlier admitted changes before the base state or counter (C5, C10).
+    fn planned(&self, job_id: JobId, node: &TreeNode) -> (r: TreeNode)
+        ensures r == self.view_at(job_id, *node),
+    @planned
+
+    fn node(&self, job_id: JobId) -> (r: Option<TreeNode>)
+        ensures match r {
+            None => !self.structure.nodes@.contains_key(job_id),
+            Some(n) => self.structure.nodes@.contains_key(job_id) && n == self.view_at(job_id, self.structure.nodes@[job_id]),
+        },
+    @body(planner, Overlay, node)
+
+    /// A success can decrement or unblock only the actual parent, in its blocking state.
+    fn blocking_parent(&self, job_id: JobId) -> (r: Result<Option<BlockingParent>, InternalError>)
+        ensures match r {
+            Ok(Some(p)) => {
+                let nodes = self.structure.nodes@;
+                &&& nodes.contains_key(job_id) && nodes.contains_key(p.id)
+                &&& nodes[job_id].parent == Some(p.id)
+                &&& p.node == self.view_at(p.id, nodes[p.id])
+                &&& p.node.state == JobState::BlockingOnChildren
+            },
+            _ => true,
+        },
+    @body(planner, Overlay, blocking_parent)
+}
+
+/// The IDs introduced by the first `n` entries of a child set.
+spec fn registered_ids(children: Seq<(JobId, TreeNode)>, n: nat) -> Set<JobId>
+    decreases n,
+{
+    if n == 0 { Set::empty() }
+    else { registered_ids(children, (n - 1) as nat).insert(children[n - 1].0) }
+}
+
+/// Apply the first `n` entries in the same order as HashMap::extend.
+spec fn extend_nodes(base: Map<JobId, TreeNode>, children: Seq<(JobId, TreeNode)>, n: nat) -> Map<JobId, TreeNode>
+    decreases n,
+{
+    if n == 0 { base }
+    else {
+        let (id, node) = children[n - 1];
+        extend_nodes(base, children, (n - 1) as nat).insert(id, node)
+    }
+}
+
+/// The corresponding cache insertions project each child's control block to its state.
+spec fn extend_states(base: Map<JobId, JobState>, children: Seq<(JobId, TreeNode)>, n: nat) -> Map<JobId, JobState>
+    decreases n,
+{
+    if n == 0 { base }
+    else {
+        let (id, node) = children[n - 1];
+        extend_states(base, children, (n - 1) as nat).insert(id, node.state)
+    }
+}
+
+/// Registering nonterminal children in both maps preserves tree membership.
+proof fn registration_agrees(nodes: Map<JobId, TreeNode>, cache: Map<JobId, JobState>, children: Seq<(JobId, TreeNode)>, n: nat)
+    requires
+        n <= children.len(), agrees(nodes, cache),
+        forall|i: int| 0 <= i < n ==> !(#[trigger] children[i].1.state).terminal(),
+    ensures agrees(extend_nodes(nodes, children, n), extend_states(cache, children, n)),
+    decreases n,
+{
+    if n > 0 { registration_agrees(nodes, cache, children, (n - 1) as nat); }
+}
+
+impl TreeStructure {
+    /// C10: reject existing or repeated IDs before mutation. The installed counter counts distinct children.
+    fn insert_children(&mut self, parent_id: JobId, children: Vec<(JobId, TreeNode)>, Ghost(cache): Ghost<Map<JobId, JobState>>) -> (r: Result<(), InternalError>)
+        ensures match r {
+            Err(_) => final(self).nodes@ == old(self).nodes@,
+            Ok(()) => {
+                let base = old(self).nodes@;
+                let count = registered_ids(children@, children@.len()).len();
+                let parent = TreeNode { num_active_children: count as usize, ..base[parent_id] };
+                &&& base.contains_key(parent_id)
+                &&& (forall|i: int| 0 <= i < children.len() ==> !base.contains_key(#[trigger] children@[i].0))
+                &&& count == children.len()
+                &&& final(self).nodes@.contains_key(parent_id)
+                &&& final(self).nodes@[parent_id] == parent
+                &&& final(self).nodes@ == extend_nodes(base.insert(parent_id, parent), children@, children@.len())
+                &&& agrees(base, cache) && (forall|i: int| 0 <= i < children.len() ==> !(#[trigger] children@[i].1.state).terminal()) ==>
+                    agrees(final(self).nodes@, extend_states(cache, children@, children@.len()))
+            },
+        },
+    @insert_children
+}
+
+/// Cancelling a blocking parent with cleanup and its only child without cleanup leaves
+/// a count of one on a parent with no active children. C10's count needs a state qualifier.
+fn cleanup_counterexample() -> (tree: TreeStructure)
+    ensures tree.nodes@.dom() == set![0u64], tree.nodes@[0].state == JobState::CleanupReady,
+        tree.nodes@[0].num_active_children == 1,
+{
+    let root = TreeNode { state: JobState::BlockingOnChildren, parent: None, has_commit: false,
+        has_cleanup: true, num_active_children: 1 };
+    let child = TreeNode { state: JobState::Running, parent: Some(0), has_commit: false,
+        has_cleanup: false, num_active_children: 0 };
+    assert(root.abort_target() == JobState::CleanupReady && child.abort_target() == JobState::Cancelled);
+    let mut nodes = HashMap::new();
+    nodes.insert(0u64, root);
+    nodes.insert(1u64, child);
+    let mut tree = TreeStructure { root_id: 0, nodes };
+    let ghost cache = Map::empty().insert(0u64, root.state).insert(1u64, child.state);
+    tree.apply_state(1, JobState::Cancelled, Ghost(cache));
+    tree.apply_state(0, JobState::CleanupReady, Ghost(cache.insert(1, JobState::Cancelled)));
+    assert(tree.nodes@.dom() =~= set![0u64]);
+    tree
+}
+
+/// C10: removing one active child from a blocking parent's count unblocks only its last child.
+fn on_child_success(parent: &TreeNode, child: JobId, Ghost(active): Ghost<Set<JobId>>) -> (n: Option<usize>)
+    requires active.finite(), active.contains(child), parent.num_active_children == active.len(),
+    ensures
+        n == Some(active.remove(child).len() as usize),
+        n == Some(0usize) <==> active == set![child],
+{
+    proof {
+        vstd::set::axiom_set_remove_len(active, child);
+        if active.remove(child).len() == 0 {
+            active.remove(child).lemma_len0_is_empty();
+            assert(active =~= set![child]);
+        }
+    }
+    @decrement
+}
+
+}
