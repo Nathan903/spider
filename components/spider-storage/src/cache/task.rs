@@ -1,6 +1,6 @@
-use std::cmp::max;
+mod lifecycle;
+
 use std::collections::HashMap;
-use std::collections::HashSet;
 use std::sync::Arc;
 
 use spider_core::task::Task;
@@ -17,6 +17,8 @@ use spider_core::types::io::TaskInputsSerializer;
 use spider_core::types::io::TaskOutput;
 use tokio::sync::RwLock;
 
+use self::lifecycle::TaskLifecycle;
+use self::lifecycle::TransitionError;
 use crate::cache::error::CacheError;
 use crate::cache::error::ChildPreparationError;
 use crate::cache::error::InternalError;
@@ -93,9 +95,8 @@ impl TaskGraph {
         let mut ready_task_indices = Vec::new();
         for shared_tcb in &self.tasks {
             let tcb = shared_tcb.inner.lock().await;
-            if matches!(tcb.base.state, TaskState::Ready) {
-                ready_task_indices.push(tcb.index);
-            }
+            tcb.lifecycle
+                .append_if_ready(tcb.index, &mut ready_task_indices);
         }
         ready_task_indices
     }
@@ -406,20 +407,20 @@ impl SharedTaskControlBlock {
     ///
     /// Returns an error if:
     ///
-    /// * Forwards [`TaskControlBlockBase::ensure_registrable`]'s return values on failure.
+    /// * Forwards [`TaskLifecycle::ensure_registrable`]'s return values on failure.
     /// * Forwards [`TaskControlBlock::fetch_inputs`]'s return values on failure.
     pub async fn register_task_instance(
         &self,
         instance_id: TaskInstanceId,
     ) -> Result<ExecutionContext, CacheError> {
         let mut tcb = self.inner.lock().await;
-        tcb.base.ensure_registrable()?;
+        tcb.lifecycle.ensure_registrable()?;
         let serialized_task_io = tcb.fetch_inputs().await?;
-        tcb.base.add_task_instance(instance_id);
+        tcb.lifecycle.add_task_instance(instance_id);
         Ok(ExecutionContext {
             task_instance_id: instance_id,
-            tdl_context: tcb.base.tdl_context.clone(),
-            timeout_policy: tcb.base.timeout_policy.clone(),
+            tdl_context: tcb.tdl_context.clone(),
+            timeout_policy: tcb.timeout_policy.clone(),
             serialized_task_io,
         })
     }
@@ -453,7 +454,7 @@ impl SharedTaskControlBlock {
     ///     unfinished parent counter is already 0.
     ///   * Attempting to update a child task after parent completion, but the child task is already
     ///     in a terminal state.
-    /// * Forwards [`TaskControlBlockBase::succeed_task_instance`]'s return values on failure.
+    /// * Forwards [`TaskLifecycle::succeed_task_instance`]'s return values on failure.
     /// * Forwards [`TaskControlBlock::write_outputs`]'s return values on failure.
     /// * Forwards [`TestHooks::hit`]'s return values on failure.
     pub async fn succeed_task_instance<'guard>(
@@ -472,7 +473,7 @@ impl SharedTaskControlBlock {
                 actual: task_outputs.len(),
             });
         }
-        tcb.base.succeed_task_instance(instance_id)?;
+        tcb.lifecycle.succeed_task_instance(instance_id)?;
 
         let partial_mutation_guard = new_partial_mutation_guard();
 
@@ -483,95 +484,54 @@ impl SharedTaskControlBlock {
         hooks
             .hit(HookPoint::TaskSuccessBeforeSuccessorLock, context)
             .await?;
-        let result: Result<_, InternalError> = {
-            let mut ready_child_indices = Vec::new();
-            for child in &tcb.children {
-                let mut child_tcb = child.inner.lock().await;
-                if child_tcb.num_unfinished_parents == 0 {
-                    return Err(InternalError::TaskGraphCorrupted(
-                        "child task has no unfinished parents remaining when processing parent \
-                         completion"
-                            .to_owned(),
-                    )
-                    .into());
-                }
-                child_tcb.num_unfinished_parents -= 1;
-                if child_tcb.num_unfinished_parents != 0 {
-                    continue;
-                }
-
-                // In practice, this update is guarded by a read lock on the task graph, which
-                // guarantees that the child tasks shouldn't be terminated, as the parent is not.
-                if child_tcb.base.state.is_terminal() {
-                    return Err(InternalError::TaskGraphCorrupted(
-                        "child task is already in a terminal state when processing parent \
-                         completion"
-                            .to_owned(),
-                    )
-                    .into());
-                }
-                child_tcb.base.state = TaskState::Ready;
-                ready_child_indices.push(child_tcb.index);
-            }
-            drop(tcb);
-
-            Ok(ready_child_indices)
-        };
-        Ok((result?, partial_mutation_guard))
+        let mut ready_child_indices = Vec::new();
+        for child in &tcb.children {
+            let mut child_tcb = child.inner.lock().await;
+            let index = child_tcb.index;
+            child_tcb
+                .lifecycle
+                .finish_parent(index, &mut ready_child_indices)?;
+        }
+        drop(tcb);
+        Ok((ready_child_indices, partial_mutation_guard))
     }
 
     /// Marks a task instance as failed.
     ///
     /// # Returns
     ///
-    /// The new state of the task after the failure is processed, forwarded from
-    /// [`TaskControlBlockBase::fail_task_instance`].
+    /// The state of the task after processing the failure.
     ///
     /// # Errors
     ///
     /// Returns an error if:
     ///
-    /// * Forwards [`TaskControlBlockBase::fail_task_instance`]'s return values on failure.
+    /// * Forwards [`TaskLifecycle::fail_task_instance`]'s return values on failure.
     pub async fn fail_task_instance(
         &self,
         instance_id: TaskInstanceId,
         error_message: String,
     ) -> Result<TaskState, CacheError> {
         let mut tcb = self.inner.lock().await;
-        tcb.base.fail_task_instance(instance_id, error_message)
+        tcb.lifecycle
+            .fail_task_instance(instance_id, error_message)?;
+        Ok(tcb.lifecycle.state().clone())
     }
 
     /// Forcefully removes a task instance from the instance pool.
     ///
     /// # Returns
     ///
-    /// Forwards [`TaskControlBlockBase::force_remove_task_instance`]'s return values.
+    /// Forwards [`TaskLifecycle::force_remove_task_instance`]'s return values.
     pub async fn force_remove_task_instance(&self, instance_id: TaskInstanceId) -> bool {
         let mut tcb = self.inner.lock().await;
-        tcb.base.force_remove_task_instance(instance_id)
-    }
-
-    /// Resets the task control block to the initial state.
-    pub async fn reset(&self) {
-        let mut tcb = self.inner.lock().await;
-        tcb.base.instance_pool.reset();
-        tcb.base.retry_counter.reset();
-        tcb.num_unfinished_parents = tcb.num_parents;
-        tcb.base.state = if tcb.num_parents == 0 {
-            TaskState::Ready
-        } else {
-            TaskState::Pending
-        };
-        for output_writer in &tcb.outputs {
-            *output_writer.write().await = None;
-        }
-        tcb.prepared_children.clear();
+        tcb.lifecycle.force_remove_task_instance(instance_id)
     }
 
     /// Marks the TCB state cancelled.
     pub async fn cancel_non_terminal(&self) {
         let mut tcb = self.inner.lock().await;
-        tcb.base.cancel_non_terminal();
+        tcb.lifecycle.cancel_non_terminal();
     }
 
     /// # Returns
@@ -579,7 +539,7 @@ impl SharedTaskControlBlock {
     /// Whether the task is in a terminal state.
     pub async fn is_terminal(&self) -> bool {
         let tcb = self.inner.lock().await;
-        tcb.base.state.is_terminal()
+        tcb.lifecycle.state().is_terminal()
     }
 
     /// Private factory function for creating a new task control block from a task definition.
@@ -611,16 +571,14 @@ impl SharedTaskControlBlock {
     ) -> Result<Self, InternalError> {
         let index = task.get_index();
         let num_parents = task.get_parent_indices().len();
-        let state = if num_parents == 0 {
-            TaskState::Ready
-        } else {
-            TaskState::Pending
-        };
+        let policy = task.get_execution_policy();
+        let lifecycle = lifecycle::new(
+            num_parents,
+            policy.max_num_instances as usize,
+            policy.max_num_retry as usize,
+        );
         let tdl_context = task.get_tdl_context().clone();
-        let instance_pool =
-            InstancePool::create(task.get_execution_policy().max_num_instances as usize);
-        let retry_counter = RetryCounter::new(task.get_execution_policy().max_num_retry as usize);
-        let timeout_policy = task.get_execution_policy().timeout_policy.clone();
+        let timeout_policy = policy.timeout_policy.clone();
 
         let mut children = Vec::new();
         for child_index in task.get_child_indices() {
@@ -672,16 +630,10 @@ impl SharedTaskControlBlock {
         }
 
         let tcb = TaskControlBlock {
-            base: TaskControlBlockBase {
-                state,
-                tdl_context,
-                instance_pool,
-                retry_counter,
-                timeout_policy,
-            },
+            lifecycle,
+            tdl_context,
+            timeout_policy,
             index,
-            num_parents,
-            num_unfinished_parents: num_parents,
             children,
             inputs: input_readers,
             outputs: output_writers,
@@ -725,17 +677,14 @@ impl SharedTerminationTaskControlBlock {
     ///
     /// Returns an error if:
     ///
-    /// * Forwards [`TaskControlBlockBase::register_task_instance`]'s return values on failure.
+    /// * Forwards [`TaskLifecycle::register_task_instance`]'s return values on failure.
     pub async fn register_task_instance(
         &self,
         instance_id: TaskInstanceId,
     ) -> Result<(TdlContext, TimeoutPolicy), CacheError> {
         let mut tcb = self.inner.lock().await;
-        tcb.base.register_task_instance(instance_id)?;
-        Ok((
-            tcb.base.tdl_context.clone(),
-            tcb.base.timeout_policy.clone(),
-        ))
+        tcb.lifecycle.register_task_instance(instance_id)?;
+        Ok((tcb.tdl_context.clone(), tcb.timeout_policy.clone()))
     }
 
     /// Marks a task instance as succeeded.
@@ -744,7 +693,7 @@ impl SharedTerminationTaskControlBlock {
     ///
     /// Returns an error if:
     ///
-    /// * Forwards [`TaskControlBlockBase::succeed_task_instance`]'s return values on failure.
+    /// * Forwards [`TaskLifecycle::succeed_task_instance`]'s return values on failure.
     pub async fn succeed_task_instance(
         &self,
         instance_id: TaskInstanceId,
@@ -752,48 +701,47 @@ impl SharedTerminationTaskControlBlock {
         self.inner
             .lock()
             .await
-            .base
+            .lifecycle
             .succeed_task_instance(instance_id)
+            .map_err(CacheError::from)
     }
 
     /// Marks a task instance as failed.
     ///
     /// # Returns
     ///
-    /// The new state of the task after the failure is processed, forwarded from
-    /// [`TaskControlBlockBase::fail_task_instance`].
+    /// The state of the task after processing the failure.
     ///
     /// # Errors
     ///
     /// Returns an error if:
     ///
-    /// * Forwards [`TaskControlBlockBase::fail_task_instance`]'s return values on failure.
+    /// * Forwards [`TaskLifecycle::fail_task_instance`]'s return values on failure.
     pub async fn fail_task_instance(
         &self,
         instance_id: TaskInstanceId,
         error_message: String,
     ) -> Result<TaskState, CacheError> {
-        self.inner
-            .lock()
-            .await
-            .base
-            .fail_task_instance(instance_id, error_message)
+        let mut tcb = self.inner.lock().await;
+        tcb.lifecycle
+            .fail_task_instance(instance_id, error_message)?;
+        Ok(tcb.lifecycle.state().clone())
     }
 
     /// Forcefully removes a task instance from the instance pool.
     ///
     /// # Returns
     ///
-    /// Forwards [`TaskControlBlockBase::force_remove_task_instance`]'s return values.
+    /// Forwards [`TaskLifecycle::force_remove_task_instance`]'s return values.
     pub async fn force_remove_task_instance(&self, instance_id: TaskInstanceId) -> bool {
         let mut tcb = self.inner.lock().await;
-        tcb.base.force_remove_task_instance(instance_id)
+        tcb.lifecycle.force_remove_task_instance(instance_id)
     }
 
     /// Marks the TCB state cancelled.
     pub async fn cancel_non_terminal(&self) {
         let mut tcb = self.inner.lock().await;
-        tcb.base.cancel_non_terminal();
+        tcb.lifecycle.cancel_non_terminal();
     }
 
     /// # Returns
@@ -801,7 +749,7 @@ impl SharedTerminationTaskControlBlock {
     /// Whether the task is in a terminal state.
     pub async fn is_terminal(&self) -> bool {
         let tcb = self.inner.lock().await;
-        tcb.base.state.is_terminal()
+        tcb.lifecycle.state().is_terminal()
     }
 
     /// Private factory function for creating a new termination task control block from a task
@@ -816,13 +764,13 @@ impl SharedTerminationTaskControlBlock {
             .clone()
             .unwrap_or_default();
         let tcb = TerminationTaskControlBlock {
-            base: TaskControlBlockBase {
-                state: TaskState::Ready,
-                tdl_context: termination_task_descriptor.tdl_context.clone(),
-                instance_pool: InstancePool::create(execution_policy.max_num_instances as usize),
-                retry_counter: RetryCounter::new(execution_policy.max_num_retry as usize),
-                timeout_policy: execution_policy.timeout_policy,
-            },
+            lifecycle: lifecycle::new(
+                0,
+                execution_policy.max_num_instances as usize,
+                execution_policy.max_num_retry as usize,
+            ),
+            tdl_context: termination_task_descriptor.tdl_context.clone(),
+            timeout_policy: execution_policy.timeout_policy,
         };
 
         Self {
@@ -831,264 +779,28 @@ impl SharedTerminationTaskControlBlock {
     }
 }
 
-/// A pool of task instances that are currently running the same task.
-struct InstancePool {
-    instance_ids: HashSet<TaskInstanceId>,
-    max_num_instances: usize,
-}
-
-impl InstancePool {
-    /// Factory function.
-    ///
-    /// # NOTE
-    ///
-    /// The `max_num_instances` must be at least 1, otherwise it will be set to 1.
-    ///
-    /// # Returns
-    ///
-    /// A newly created instance of [`InstancePool`].
-    fn create(max_num_instances: usize) -> Self {
-        Self {
-            instance_ids: HashSet::new(),
-            max_num_instances: max(max_num_instances, 1),
-        }
-    }
-
-    /// # Returns
-    ///
-    /// Whether the number of living task instances has reached the upper limit.
-    fn is_full(&self) -> bool {
-        self.instance_ids.len() >= self.max_num_instances
-    }
-
-    /// Adds a task instance to the pool.
-    fn add(&mut self, instance_id: TaskInstanceId) {
-        self.instance_ids.insert(instance_id);
-    }
-
-    /// Removes a task instance from the pool.
-    ///
-    /// # Returns
-    ///
-    /// Whether the instance has been found and removed from the pool.
-    fn remove(&mut self, instance_id: TaskInstanceId) -> bool {
-        self.instance_ids.remove(&instance_id)
-    }
-
-    /// # Returns
-    ///
-    /// Whether the pool is empty (i.e., has no living task instance).
-    fn is_empty(&self) -> bool {
-        self.instance_ids.is_empty()
-    }
-
-    fn reset(&mut self) {
-        self.instance_ids.clear();
-    }
-}
-
-/// A counter for tracking the number of retries left for a task.
-struct RetryCounter {
-    max_num_retries_allowed: usize,
-    retry_count: usize,
-}
-
-impl RetryCounter {
-    /// Factory function.
-    ///
-    /// # Returns
-    ///
-    /// A newly created instance of [`RetryCounter`].
-    const fn new(max_num_retries_allowed: usize) -> Self {
-        Self {
-            max_num_retries_allowed,
-            retry_count: max_num_retries_allowed,
-        }
-    }
-
-    /// # Returns
-    ///
-    /// The number of retries left before the retry count is exhausted. If 0 is returned, it means
-    /// that the retry count is exhausted and no more retries are allowed.
-    const fn retry(&mut self) -> usize {
-        if self.retry_count == 0 {
-            // In practice, this is possible if the total number of task instances creates are
-            // greater than the number of retries allowed.
-            return 0;
-        }
-        let num_retries_left = self.retry_count;
-        self.retry_count -= 1;
-        num_retries_left
-    }
-
-    const fn reset(&mut self) {
-        self.retry_count = self.max_num_retries_allowed;
-    }
-}
-
-/// The basic control block for a task in the task graph.
-///
-/// Operations defined in this struct are not thread-safe. It requires upper-level synchronization
-/// to ensure that concurrent operations on the same task are properly serialized.
-struct TaskControlBlockBase {
-    state: TaskState,
-    tdl_context: TdlContext,
-    instance_pool: InstancePool,
-    retry_counter: RetryCounter,
-    timeout_policy: TimeoutPolicy,
-}
-
-impl TaskControlBlockBase {
-    /// Registers a new task instance to the control block.
-    ///
-    /// On success, the task instance ID will be added to the instance pool, and the task will be in
-    /// [`TaskState::Running`] state on return.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if:
-    ///
-    /// * Forwards [`Self::ensure_registrable`]'s return values on failure.
-    fn register_task_instance(&mut self, instance_id: TaskInstanceId) -> Result<(), CacheError> {
-        self.ensure_registrable()?;
-        self.add_task_instance(instance_id);
-        Ok(())
-    }
-
-    /// Ensures that a new task instance can be registered to the control block.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if:
-    ///
-    /// * [`StaleStateError::TaskAlreadyTerminated`] if the task is already in a terminal state.
-    /// * [`InternalError::TaskNotReady`] if the task is not yet ready.
-    /// * [`StaleStateError::TaskInstanceLimitExceeded`] if the number of living task instances has
-    ///   reached the upper limit.
-    fn ensure_registrable(&self) -> Result<(), CacheError> {
-        if self.state.is_terminal() {
-            return Err(StaleStateError::TaskAlreadyTerminated(self.state.clone()).into());
-        }
-        if !matches!(self.state, TaskState::Ready | TaskState::Running) {
-            return Err(InternalError::TaskNotReady.into());
-        }
-        if self.instance_pool.is_full() {
-            return Err(StaleStateError::TaskInstanceLimitExceeded.into());
-        }
-        Ok(())
-    }
-
-    /// Adds a task instance that [`Self::ensure_registrable`] admitted to the instance pool, and
-    /// moves the task to [`TaskState::Running`].
-    fn add_task_instance(&mut self, instance_id: TaskInstanceId) {
-        self.instance_pool.add(instance_id);
-        self.state = TaskState::Running;
-    }
-
-    /// Marks a task instance as succeeded.
-    ///
-    /// On success, the task instance ID will be removed from the instance pool, and the task will
-    /// be in [`TaskState::Succeeded`] state on return.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if:
-    ///
-    /// * [`StaleStateError::InvalidTaskInstanceId`] if the task instance ID is not found in the
-    ///   instance pool. This can happen if the task instance has already been removed due to
-    ///   timeout.
-    /// * [`StaleStateError::TaskAlreadyTerminated`] if the task is already in a terminal state.
-    /// * [`InternalError::TaskNotRunning`] if the task is not in the running state.
-    fn succeed_task_instance(&mut self, instance_id: TaskInstanceId) -> Result<(), CacheError> {
-        if !self.instance_pool.remove(instance_id) {
-            return Err(StaleStateError::InvalidTaskInstanceId.into());
-        }
-        if self.state.is_terminal() {
-            return Err(StaleStateError::TaskAlreadyTerminated(self.state.clone()).into());
-        }
-        if self.state != TaskState::Running {
-            return Err(InternalError::TaskNotRunning.into());
-        }
-        self.state = TaskState::Succeeded;
-        Ok(())
-    }
-
-    /// Marks a task instance as failed.
-    ///
-    /// On success, the task instance ID will be removed from the instance pool.
-    ///
-    /// # Returns
-    ///
-    /// The new state of the task after the failure is processed. The state can be either:
-    ///
-    /// * [`TaskState::Ready`] if the task is still eligible for retry, and there is no other living
-    ///   task instance.
-    /// * [`TaskState::Running`] if the task is still eligible for retry, and there are still other
-    ///   living task instances.
-    /// * [`TaskState::Failed`] if the task is no longer eligible for retry.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if:
-    ///
-    /// * [`StaleStateError::InvalidTaskInstanceId`] if the task instance ID is not found in the
-    ///   instance pool. This can happen if the task instance has already been removed due to
-    ///   timeout.
-    /// * [`StaleStateError::TaskAlreadyTerminated`] if the task is already in a terminal state.
-    /// * [`InternalError::TaskNotRunning`] if the task is not in the running state.
-    fn fail_task_instance(
-        &mut self,
-        task_instance_id: TaskInstanceId,
-        error_message: String,
-    ) -> Result<TaskState, CacheError> {
-        if !self.instance_pool.remove(task_instance_id) {
-            return Err(StaleStateError::InvalidTaskInstanceId.into());
-        }
-        if self.state.is_terminal() {
-            return Err(StaleStateError::TaskAlreadyTerminated(self.state.clone()).into());
-        }
-        if self.state != TaskState::Running {
-            return Err(InternalError::TaskNotRunning.into());
-        }
-
-        if self.retry_counter.retry() != 0 {
-            self.state = if self.instance_pool.is_empty() {
-                TaskState::Ready
-            } else {
-                TaskState::Running
-            };
-        } else {
-            self.state = TaskState::Failed(error_message);
-        }
-        Ok(self.state.clone())
-    }
-
-    /// Forcefully removes a task instance from the instance pool.
-    ///
-    /// This method is for the background GC to clean up timed-out task instances (running in a
-    /// disconnected execution environment).
-    ///
-    /// # Returns
-    ///
-    /// Whether the task instance was found and removed from the instance pool.
-    fn force_remove_task_instance(&mut self, instance_id: TaskInstanceId) -> bool {
-        let existed = self.instance_pool.remove(instance_id);
-        if existed && self.state == TaskState::Running && self.instance_pool.is_empty() {
-            // NOTE: We should not reset the task state to [`TaskState::Ready`] if:
-            // * The task instance is not found in the instance pool, meaning that it may have
-            //   already been removed.
-            // * The task is not in the running state, meaning that it may already terminate.
-            // * The instance pool is not empty, meaning that there are still other living task
-            //   instances.
-            self.state = TaskState::Ready;
-        }
-        existed
-    }
-
-    /// Cancels if the task is in a non-terminal state.
-    fn cancel_non_terminal(&mut self) {
-        if !self.state.is_terminal() {
-            self.state = TaskState::Cancelled;
+impl From<TransitionError> for CacheError {
+    fn from(error: TransitionError) -> Self {
+        match error {
+            TransitionError::AlreadyTerminated(state) => {
+                StaleStateError::TaskAlreadyTerminated(state).into()
+            }
+            TransitionError::NotReady => InternalError::TaskNotReady.into(),
+            TransitionError::InstanceLimitExceeded => {
+                StaleStateError::TaskInstanceLimitExceeded.into()
+            }
+            TransitionError::InvalidInstanceId => StaleStateError::InvalidTaskInstanceId.into(),
+            TransitionError::NotRunning => InternalError::TaskNotRunning.into(),
+            TransitionError::NoUnfinishedParents => InternalError::TaskGraphCorrupted(
+                "child task has no unfinished parents remaining when processing parent completion"
+                    .to_owned(),
+            )
+            .into(),
+            TransitionError::TerminalSuccessor => InternalError::TaskGraphCorrupted(
+                "child task is already in a terminal state when processing parent completion"
+                    .to_owned(),
+            )
+            .into(),
         }
     }
 }
@@ -1099,10 +811,10 @@ impl TaskControlBlockBase {
 /// Operations defined in this struct are not thread-safe. It requires upper-level synchronization
 /// to ensure that concurrent operations on the same task are properly serialized.
 struct TaskControlBlock {
-    base: TaskControlBlockBase,
+    lifecycle: TaskLifecycle,
+    tdl_context: TdlContext,
+    timeout_policy: TimeoutPolicy,
     index: TaskIndex,
-    num_parents: usize,
-    num_unfinished_parents: usize,
     children: Vec<SharedTaskControlBlock>,
     inputs: Vec<InputReader>,
     outputs: Vec<OutputWriter>,
@@ -1127,10 +839,9 @@ impl TaskControlBlock {
         // writes.
         for (output_writer, task_output) in self.outputs.iter().zip(task_outputs) {
             let mut output = output_writer.write().await;
-            if output.is_some() {
+            if !super::completion::write_output(&mut output, task_output) {
                 return Err(InternalError::TaskOutputAlreadyWritten);
             }
-            *output = Some(task_output);
         }
 
         Ok(())
@@ -1165,7 +876,9 @@ impl TaskControlBlock {
 /// Operations defined in this struct are not thread-safe. It requires upper-level synchronization
 /// to ensure that concurrent operations on the same task are properly serialized.
 struct TerminationTaskControlBlock {
-    base: TaskControlBlockBase,
+    lifecycle: TaskLifecycle,
+    tdl_context: TdlContext,
+    timeout_policy: TimeoutPolicy,
 }
 
 #[cfg(test)]
@@ -1685,7 +1398,7 @@ mod tests {
     /// Generates a suite of registration, failure, and termination tests for a TCB type.
     ///
     /// Both [`SharedTaskControlBlock`] and [`SharedTerminationTaskControlBlock`] share the same
-    /// underlying [`TaskControlBlockBase`] state machine, so the registration and failure semantics
+    /// underlying [`TaskLifecycle`] state machine, so the registration and failure semantics
     /// are identical. This macro captures the shared test logic and parametrizes the three points
     /// where the two types diverge:
     ///

@@ -1,5 +1,6 @@
+mod membership;
+
 use std::collections::HashMap;
-use std::collections::hash_map::Entry;
 use std::sync::Arc;
 
 use spider_core::types::id::JobId;
@@ -54,16 +55,12 @@ impl<
         &self,
         jcb: SharedJobControlBlock<InboundQueueSenderType, TaskInstancePoolConnectorType>,
     ) -> Result<(), StorageServerError> {
-        let job_id = jcb.id();
-        match self.jobs.write().await.entry(job_id) {
-            Entry::Vacant(e) => {
-                e.insert(jcb);
-                Ok(())
-            }
-            Entry::Occupied(_) => Err(StorageServerError::Cache(CacheError::Internal(
-                InternalError::JobAlreadyExists(job_id),
-            ))),
-        }
+        let mut jobs = self.jobs.write().await;
+        membership::insert_new(&mut jobs, jcb.id(), jcb).map_err(|job_id| {
+            StorageServerError::Cache(CacheError::Internal(InternalError::JobAlreadyExists(
+                job_id,
+            )))
+        })
     }
 
     /// Inserts job control blocks into the cache under one write lock.
@@ -81,14 +78,8 @@ impl<
     ) -> Result<(), InternalError> {
         let mut job_map = self.jobs.write().await;
         for jcb in jcbs {
-            match job_map.entry(jcb.id()) {
-                Entry::Vacant(entry) => {
-                    entry.insert(jcb);
-                }
-                Entry::Occupied(entry) => {
-                    return Err(InternalError::JobAlreadyExists(*entry.key()));
-                }
-            }
+            membership::insert_new(&mut job_map, jcb.id(), jcb)
+                .map_err(InternalError::JobAlreadyExists)?;
         }
         drop(job_map);
         Ok(())
@@ -125,10 +116,7 @@ impl<
     /// The number of job control blocks that existed and were removed.
     pub async fn remove_batch(&self, job_ids: &[JobId]) -> usize {
         let mut jobs = self.jobs.write().await;
-        job_ids
-            .iter()
-            .filter(|job_id| jobs.remove(job_id).is_some())
-            .count()
+        membership::remove_batch(&mut jobs, job_ids)
     }
 
     /// Resends all ready tasks for every job in the cache to the inbound queue.
@@ -485,7 +473,7 @@ mod tests {
         )
         .await
         .expect("JCB creation should succeed");
-        jcb.apply_tree_state(JobState::Ready, JobState::Running)
+        jcb.apply_tree_state_for_test(JobState::Ready, JobState::Running)
             .await?;
 
         let cache: JobCache<TrackingInboundQueueSender, MockTaskInstancePoolConnector> =

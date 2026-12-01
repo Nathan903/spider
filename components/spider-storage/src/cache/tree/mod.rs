@@ -8,7 +8,9 @@
 
 mod control_block;
 mod event;
+mod nodes;
 mod planner;
+mod requirement;
 mod structure;
 #[cfg(test)]
 mod test_utils;
@@ -17,16 +19,16 @@ pub use control_block::EventReceivers;
 pub use control_block::Pending;
 pub use control_block::TreeControlBlock;
 pub use event::ChildJobUsage;
-pub use event::Lane;
-pub use event::StateRequirement;
 pub use event::TreeEvent;
 pub use event::TreeEventKind;
 pub use event::TreeEventOutcome;
 pub use event::TreeEventReply;
+pub use nodes::TreeNode;
+pub use nodes::TreeStructure;
 pub use planner::Plan;
 pub use planner::Publication;
 pub use planner::RoundOutcome;
-pub use structure::TreeNode;
-pub use structure::TreeStructure;
+pub use requirement::Lane;
+pub use requirement::StateRequirement;
 #[cfg(any(test, debug_assertions))]
 pub use structure::Violation;

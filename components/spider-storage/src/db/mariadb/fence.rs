@@ -85,13 +85,12 @@ impl MariaDbStorageConnector {
         let fence_session_id = fence_session_id.ok_or_else(|| {
             DbError::CorruptedDbState(format!("storage fence `{}` does not exist", self.fence_id))
         })?;
-        if fence_session_id != self.session_id {
-            return Err(DbError::Fenced {
-                current: self.session_id,
-                newer: fence_session_id,
-            });
-        }
-        Ok(())
+        crate::session::check_session(self.session_id, fence_session_id).map_err(|mismatch| {
+            DbError::Fenced {
+                current: mismatch.current,
+                newer: mismatch.observed,
+            }
+        })
     }
 }
 

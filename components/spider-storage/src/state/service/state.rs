@@ -1079,10 +1079,8 @@ impl<
     ///
     /// * [`StorageServerError::StaleSession`] if the session IDs don't match.
     fn validate_session(&self, session_id: SessionId) -> Result<(), StorageServerError> {
-        if session_id != self.inner.session_id {
-            return Err(StorageServerError::StaleSession(self.inner.session_id));
-        }
-        Ok(())
+        crate::session::check_session(self.inner.session_id, session_id)
+            .map_err(|mismatch| StorageServerError::StaleSession(mismatch.current))
     }
 
     /// Checks a success report of a task of `jcb` against the limits, reserves its children against

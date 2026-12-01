@@ -18,7 +18,7 @@ use crate::cache::tree::TreeStructure;
 use crate::db::JobStateUpdate;
 use crate::limits::MAX_ERROR_MESSAGE_CHARS;
 use crate::limits::MAX_PROPAGATED_MESSAGE_CHARS;
-use crate::limits::MAX_ROUND_PAYLOAD;
+use crate::limits::round::admits_payload;
 
 /// The plan of a round of events.
 #[derive(Debug, Default)]
@@ -46,7 +46,7 @@ impl Plan {
     ///
     /// * [`Admission::JobConflict`] if it changes a job that this plan changes.
     /// * [`Admission::PayloadBudgetExceeded`] if it writes payload, this plan writes payload too,
-    ///   and the payload of both exceeds [`MAX_ROUND_PAYLOAD`].
+    ///   and the payload of both exceeds [`MAX_ROUND_PAYLOAD`](crate::limits::MAX_ROUND_PAYLOAD).
     /// * [`Admission::Admitted`] otherwise.
     fn admission(&self, event_plan: &EventPlan) -> Admission {
         if let Some(update) = event_plan.updates.iter().find(|update| {
@@ -57,10 +57,7 @@ impl Plan {
             return Admission::JobConflict(update.job_id);
         }
         let payload_size = event_plan.payload_size();
-        if payload_size == 0
-            || self.payload_size == 0
-            || self.payload_size + payload_size <= MAX_ROUND_PAYLOAD
-        {
+        if admits_payload(self.payload_size, payload_size) {
             Admission::Admitted
         } else {
             Admission::PayloadBudgetExceeded
@@ -153,7 +150,7 @@ pub(super) enum Admission {
     JobConflict(JobId),
 
     /// The event is deferred to a later round: its outputs and children would push the round's
-    /// payload over [`MAX_ROUND_PAYLOAD`].
+    /// payload over [`MAX_ROUND_PAYLOAD`](crate::limits::MAX_ROUND_PAYLOAD).
     PayloadBudgetExceeded,
 }
 

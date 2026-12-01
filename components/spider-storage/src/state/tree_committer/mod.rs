@@ -21,12 +21,14 @@
 //! The committer exits once its tree is quiescent or the service shuts down. Any other exit, from
 //! an error or a panic, shuts the service down fatally.
 
+mod event_batch;
 mod planned_round;
 mod round;
 #[cfg(test)]
 mod test_utils;
 #[cfg(test)]
 mod tests;
+mod written;
 
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -34,6 +36,8 @@ use std::sync::Arc;
 use spider_core::types::id::JobId;
 use spider_utils::shutdown::ShutdownHandle;
 use tokio_util::task::TaskTracker;
+pub(crate) use written::CommittedTransition;
+pub(crate) use written::Transition;
 
 use crate::cache::error::CacheError;
 use crate::cache::job::SharedJobControlBlock;
@@ -143,11 +147,7 @@ impl PendingQueue {
             std::mem::take(&mut self.fast_forward)
                 .into_iter()
                 .partition(|pending| matches!(pending.event.kind, TreeEventKind::CancelRoot));
-        let mut events = Vec::new();
-        for queue in [&mut cancels, &mut failures, &mut self.regular] {
-            let num_taken = queue.len().min(MAX_EVENTS_PER_ROUND - events.len());
-            events.extend(queue.drain(..num_taken));
-        }
+        let events = event_batch::take_round(&mut cancels, &mut failures, &mut self.regular);
         cancels.append(&mut failures);
         self.fast_forward = cancels;
         events

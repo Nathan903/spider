@@ -1,5 +1,7 @@
 //! Background actor for removing terminated jobs from the in-memory job cache.
 
+mod retention;
+
 use std::collections::VecDeque;
 use std::time::Duration;
 use std::time::Instant;
@@ -211,16 +213,16 @@ impl<
     /// The number of expired entries processed by this GC cycle.
     async fn run_gc_cycle_at(&mut self, now: Instant) -> usize {
         let mut expired_job_ids = Vec::new();
-        while let Some(terminated_job) = self.terminated_jobs.front() {
-            if now.duration_since(terminated_job.enqueued_at) < self.terminated_job_retention {
-                break;
-            }
+        while let Some(terminated_job) = retention::pop_expired(
+            &mut self.terminated_jobs,
+            self.terminated_job_retention.as_nanos(),
+            |job| now.duration_since(job.enqueued_at).as_nanos(),
+        ) {
             tracing::info!(
                 job_id = % terminated_job.job_id,
                 "Terminated job expired, removing from cache."
             );
             expired_job_ids.push(terminated_job.job_id);
-            self.terminated_jobs.pop_front();
         }
         if expired_job_ids.is_empty() {
             return 0;
