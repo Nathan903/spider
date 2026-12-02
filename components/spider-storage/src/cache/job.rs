@@ -160,8 +160,8 @@ impl<
         }
     }
 
-    /// Recovers a job control block from the given recoverable job context (assumed to be returned
-    /// from persistent storage).
+    /// Recovers a job control block from persistent storage. The caller supplies its `depth` and
+    /// the `tree` identified by its root job.
     ///
     /// # NOTE
     ///
@@ -176,7 +176,6 @@ impl<
     ///
     /// Returns an error if:
     ///
-    /// * [`InternalError::UnrecoverableChildJob`] if the job is a child.
     /// * Forwards [`TaskGraph::create`]'s return values on failure.
     pub async fn recover(
         recoverable_job_context: RecoverableJobContext,
@@ -184,38 +183,35 @@ impl<
         task_instance_pool_connector: TaskInstancePoolConnectorType,
         hooks: TestHooks,
         tree: TreeControlBlock,
+        depth: u32,
     ) -> Result<Self, CacheError> {
         let (id, resource_group_id, recoverable_state, submission, lineage) =
             recoverable_job_context.into_parts();
-        if let Some(lineage) = lineage {
-            return Err(InternalError::UnrecoverableChildJob {
-                job_id: id,
-                lineage,
-            }
-            .into());
-        }
-
         let state = recoverable_state.job_state();
+        let recover_with_outputs = |commit_task, outputs| {
+            let cleanup_task = submission
+                .task_graph()
+                .get_cleanup_task_descriptor()
+                .cloned();
+            (
+                0,
+                TaskGraph::recover_with_outputs(commit_task, cleanup_task, outputs),
+            )
+        };
         let (num_incomplete_tasks, task_graph) = match recoverable_state {
             RecoverableJobState::Ready | RecoverableJobState::Running => {
                 let num_tasks = submission.task_graph().get_num_tasks();
                 let task_graph = TaskGraph::create(submission).await?;
                 (num_tasks, task_graph)
             }
+            RecoverableJobState::BlockingOnChildren {
+                commit_task,
+                outputs,
+            } => recover_with_outputs(commit_task, outputs),
             RecoverableJobState::CommitReady {
                 commit_task,
                 outputs,
-            } => {
-                let task_graph = TaskGraph::recover_from_commit_ready(
-                    commit_task,
-                    submission
-                        .task_graph()
-                        .get_cleanup_task_descriptor()
-                        .cloned(),
-                    outputs,
-                );
-                (0, task_graph)
-            }
+            } => recover_with_outputs(Some(commit_task), outputs),
             RecoverableJobState::CleanupReady { cleanup_task } => {
                 (0, TaskGraph::recover_from_cleanup_ready(cleanup_task))
             }
@@ -232,8 +228,8 @@ impl<
             inner: Arc::new(JobControlBlock {
                 id,
                 owner_id: resource_group_id,
-                parent_id: None,
-                depth: 0,
+                parent_id: lineage.map(|lineage| lineage.parent_id),
+                depth,
                 child_job_quota: ChildJobQuota::default(),
                 hooks,
                 tree,
@@ -283,7 +279,9 @@ impl<
 
     /// # Returns
     ///
-    /// The job's depth in its tree, 0 for a root.
+    /// The job's depth in its tree, 0 for a root. For a recovered cleanup-ready job with a terminal
+    /// ancestor, depth counts only as far as the first absent ancestor. Such jobs cannot register
+    /// children.
     #[must_use]
     pub fn depth(&self) -> u32 {
         self.inner.depth
@@ -2140,7 +2138,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn recover_rejects_a_child_job() -> anyhow::Result<()> {
+    async fn recover_restores_a_running_childs_lineage_and_ready_tasks() -> anyhow::Result<()> {
         const PARENT_ID: JobId = JobId::from(2);
         const CHILD_ID: JobId = JobId::from(3);
 
@@ -2156,24 +2154,20 @@ mod tests {
             }),
         )?;
         let (tree, _receivers) = TreeControlBlock::new(ShutdownHandle::new());
-        let error = SharedJobControlBlock::recover(
+        let jcb = SharedJobControlBlock::recover(
             context,
             MockInboundQueueSender,
             MockTaskInstancePoolConnector,
             TestHooks::default(),
             tree,
+            2,
         )
-        .await
-        .err();
-        assert!(
-            matches!(
-                &error,
-                Some(CacheError::Internal(InternalError::UnrecoverableChildJob { job_id, lineage }))
-                    if *job_id == CHILD_ID
-                        && *lineage == JobLineage { parent_id: PARENT_ID, root_id: JOB_ID }
-            ),
-            "got {error:?}"
-        );
+        .await?;
+        assert_eq!(jcb.id(), CHILD_ID);
+        assert_eq!(jcb.parent_id(), Some(PARENT_ID));
+        assert_eq!(jcb.depth(), 2);
+        assert_eq!(jcb.state().await, JobState::Running);
+        assert_eq!(jcb.get_ready_task_indices().await?, vec![0]);
         Ok(())
     }
 

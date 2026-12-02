@@ -5,6 +5,7 @@ use spider_core::job::JobState;
 use spider_core::task::TaskIndex;
 use spider_core::types::id::ExecutionManagerId;
 use spider_core::types::id::JobId;
+use spider_core::types::id::TaskId;
 use spider_core::types::id::TaskInstanceId;
 use spider_core::types::io::TaskOutput;
 use spider_core::types::io::TaskOutputsSerializer;
@@ -30,6 +31,10 @@ use spider_storage::task_instance_pool::TaskInstancePoolConfig;
 use crate::mariadb_infra::IsolatedTestDb;
 use crate::mariadb_infra::create_mariadb_config;
 use crate::mariadb_infra::create_mariadb_connector;
+use crate::runtime_infra::JobShape;
+use crate::runtime_infra::Lane;
+use crate::runtime_infra::TestEnv;
+use crate::runtime_infra::task_outputs;
 use crate::task_graph_builder::build_flat_task_graph;
 use crate::task_graph_builder::compress_job_inputs;
 use crate::task_graph_builder::compress_task_graph;
@@ -289,6 +294,81 @@ async fn restarted_storage_cache_recovers_cleanup_ready_job() -> anyhow::Result<
         JobState::Cancelled
     );
     recovered_runtime.stop().await?;
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires MariaDB"]
+async fn recovered_parents_wait_for_all_children_and_commit_their_saved_outputs()
+-> anyhow::Result<()> {
+    let env = TestEnv::start().await;
+    let root = env
+        .start_root(&JobShape {
+            with_commit: true,
+            ..JobShape::ONE_TASK
+        })
+        .await;
+    let parent = env
+        .register_children(root, b"root output", &[JobShape::ONE_TASK])
+        .await[0];
+    let leaves = env
+        .register_children(
+            parent,
+            b"parent output",
+            &[JobShape::ONE_TASK, JobShape::ONE_TASK],
+        )
+        .await;
+
+    let env = env.restart().await;
+    let (first, last) = (leaves[0], leaves[1]);
+    env.drain_lane(
+        Lane::Task,
+        &[(first, TaskId::Index(0)), (last, TaskId::Index(0))],
+    )
+    .await;
+    assert_eq!(env.run_task(first, 0, b"first").await, JobState::Succeeded);
+    env.assert_job_state(parent, JobState::BlockingOnChildren)
+        .await;
+    assert_eq!(env.run_task(last, 0, b"last").await, JobState::Succeeded);
+    env.assert_job_state(parent, JobState::Succeeded).await;
+    let (instance, outputs) = env.commit_instance(root).await;
+    assert_eq!(outputs, task_outputs([b"root output"]));
+    assert_eq!(
+        env.commit_success(root, instance).await?,
+        JobState::Succeeded
+    );
+    env.finish().await;
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires MariaDB"]
+async fn recovered_child_finishes_cleanup_below_a_terminal_root() -> anyhow::Result<()> {
+    let env = TestEnv::start().await;
+    let root_id = env.start_root(&JobShape::ONE_TASK).await;
+    let child_id = env
+        .register_children(
+            root_id,
+            b"root output",
+            &[JobShape {
+                with_cleanup: true,
+                ..JobShape::ONE_TASK
+            }],
+        )
+        .await[0];
+    assert_eq!(env.cancel(root_id).await?, JobState::Cancelled);
+    env.assert_job_state(root_id, JobState::Cancelled).await;
+    assert_eq!(env.row_state(child_id).await, JobState::CleanupReady);
+
+    let env = env.restart().await;
+    assert!(matches!(
+        env.cancel(child_id).await,
+        Err(StorageServerError::BadRequest(_))
+    ));
+    env.run_cleanups(&[child_id]).await;
+    env.assert_job_state(child_id, JobState::Cancelled).await;
+    env.assert_job_state(root_id, JobState::Cancelled).await;
+    env.finish().await;
     Ok(())
 }
 

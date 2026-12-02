@@ -457,6 +457,7 @@ async fn cancel_job_enqueues_cleanup_task_of_recovered_commit_ready_job() -> any
         MockTaskInstancePoolConnector,
         TestHooks::default(),
         tree,
+        0,
     )
     .await?;
     service.insert_tree(jcb, receivers).await?;

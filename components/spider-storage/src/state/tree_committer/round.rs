@@ -54,31 +54,38 @@ impl<
     TaskInstancePoolConnectorType: TaskInstancePoolConnector,
 > Committer<InboundQueueSenderType, DbConnectorType, TaskInstancePoolConnectorType>
 {
-    /// Factory function.
-    ///
     /// # Returns
     ///
-    /// The committer of the one-job tree rooted at `root`.
+    /// The committer for a tree whose live jobs are in parent-before-child order.
     ///
     /// # Panics
     ///
-    /// Panics if `root` is terminal.
-    pub(super) async fn new_root(
+    /// Panics if any job is terminal.
+    pub(super) async fn new(
         env: Arc<
             CommitterEnv<InboundQueueSenderType, DbConnectorType, TaskInstancePoolConnectorType>,
         >,
-        root: SharedJobControlBlock<InboundQueueSenderType, TaskInstancePoolConnectorType>,
+        root_id: JobId,
+        live_jobs: impl IntoIterator<
+            Item = SharedJobControlBlock<InboundQueueSenderType, TaskInstancePoolConnectorType>,
+        >,
     ) -> Self {
-        let node = root.tree_node().await;
-        assert!(
-            !node.state.is_terminal(),
-            "a tree's root should not be terminal when its committer starts"
-        );
-        let root_id = root.id();
+        let mut structure = TreeStructure::empty(root_id);
+        let mut jcbs = HashMap::new();
+        for job in live_jobs {
+            let id = job.id();
+            let node = job.tree_node().await;
+            assert!(
+                !node.state.is_terminal(),
+                "a committer should start with only live jobs"
+            );
+            structure.insert_live_job(id, node);
+            jcbs.insert(id, job);
+        }
         Self {
             env,
-            structure: TreeStructure::new_root(root_id, node),
-            jcbs: HashMap::from([(root_id, root)]),
+            structure,
+            jcbs,
         }
     }
 

@@ -95,7 +95,82 @@ pub fn spawn_committer<
     root: SharedJobControlBlock<InboundQueueSenderType, TaskInstancePoolConnectorType>,
     receivers: EventReceivers,
 ) {
-    task_tracker.spawn(run_committer(env, root, receivers));
+    task_tracker.spawn(run_committer(env, root.id(), [root], receivers));
+}
+
+/// Runs a tree's committer until its tree is quiescent or the service shuts down.
+///
+/// # Type Parameters
+///
+/// * `InboundQueueSenderType` - The type of the inbound queue sender.
+/// * `DbConnectorType` - The type of the DB-layer connector.
+/// * `TaskInstancePoolConnectorType` - The type of the task instance pool connector.
+pub(super) async fn run_committer<
+    InboundQueueSenderType: InboundQueueSender + 'static,
+    DbConnectorType: InternalJobOrchestration + 'static,
+    TaskInstancePoolConnectorType: TaskInstancePoolConnector + 'static,
+>(
+    env: Arc<CommitterEnv<InboundQueueSenderType, DbConnectorType, TaskInstancePoolConnectorType>>,
+    root_id: JobId,
+    jobs: impl IntoIterator<
+        Item = SharedJobControlBlock<InboundQueueSenderType, TaskInstancePoolConnectorType>,
+    >,
+    receivers: EventReceivers,
+) {
+    let shutdown_handle = env.shutdown_handle.clone();
+    let hooks = env.hooks.clone();
+    let mut ctx = CommitterContextGuard {
+        receivers,
+        pending_queue: PendingQueue::default(),
+        in_flight: Vec::new(),
+        shutdown_handle: shutdown_handle.clone(),
+        root_id,
+        is_disarmed: false,
+    };
+    let mut committer = Committer::new(env, root_id, jobs).await;
+    loop {
+        if ctx.pending_queue.is_empty() {
+            tokio::select! {
+                biased;
+                Some(pending) = ctx.receivers.fast_forward.recv() => {
+                    ctx.pending_queue.fast_forward.push_back(pending);
+                }
+                Some(pending) = ctx.receivers.regular.recv() => {
+                    ctx.pending_queue.regular.push_back(pending);
+                }
+                () = shutdown_handle.cancelled() => {}
+            }
+        }
+        // A pause that the service's shutdown ends lets the committer go on to stop, as it would
+        // without the hook.
+        let _ = hooks
+            .hit(HookPoint::CommitterBeforeReceive, || {
+                HookContext::job(root_id)
+            })
+            .await;
+        ctx.pending_queue.receive(&mut ctx.receivers);
+        if shutdown_handle.is_cancelled() {
+            ctx.close_and_answer(|| Err(CacheError::ServiceStopping))
+                .await;
+            return;
+        }
+        ctx.in_flight = ctx.pending_queue.take_events();
+        if let Err(error) = committer.run_round(&mut ctx.in_flight).await {
+            tracing::error!(
+                root_id = ? root_id,
+                error = % error,
+                "A round of a tree's committer failed."
+            );
+            return;
+        }
+        ctx.pending_queue
+            .requeue(std::mem::take(&mut ctx.in_flight));
+        if committer.is_quiescent() {
+            ctx.close_and_answer(|| Ok(TreeEventOutcome::Untracked))
+                .await;
+            return;
+        }
+    }
 }
 
 /// The committer's queue of received events that are not yet planned, one queue per event channel.
@@ -231,78 +306,5 @@ impl Drop for CommitterContextGuard {
             "Tree committer exited abnormally. Shutting down the service."
         );
         self.shutdown_handle.shut_down_fatally();
-    }
-}
-
-/// Runs a tree's committer until its tree is quiescent or the service shuts down.
-///
-/// # Type Parameters
-///
-/// * `InboundQueueSenderType` - The type of the inbound queue sender.
-/// * `DbConnectorType` - The type of the DB-layer connector.
-/// * `TaskInstancePoolConnectorType` - The type of the task instance pool connector.
-async fn run_committer<
-    InboundQueueSenderType: InboundQueueSender + 'static,
-    DbConnectorType: InternalJobOrchestration + 'static,
-    TaskInstancePoolConnectorType: TaskInstancePoolConnector + 'static,
->(
-    env: Arc<CommitterEnv<InboundQueueSenderType, DbConnectorType, TaskInstancePoolConnectorType>>,
-    root: SharedJobControlBlock<InboundQueueSenderType, TaskInstancePoolConnectorType>,
-    receivers: EventReceivers,
-) {
-    let root_id = root.id();
-    let shutdown_handle = env.shutdown_handle.clone();
-    let hooks = env.hooks.clone();
-    let mut ctx = CommitterContextGuard {
-        receivers,
-        pending_queue: PendingQueue::default(),
-        in_flight: Vec::new(),
-        shutdown_handle: shutdown_handle.clone(),
-        root_id,
-        is_disarmed: false,
-    };
-    let mut committer = Committer::new_root(env, root).await;
-    loop {
-        if ctx.pending_queue.is_empty() {
-            tokio::select! {
-                biased;
-                Some(pending) = ctx.receivers.fast_forward.recv() => {
-                    ctx.pending_queue.fast_forward.push_back(pending);
-                }
-                Some(pending) = ctx.receivers.regular.recv() => {
-                    ctx.pending_queue.regular.push_back(pending);
-                }
-                () = shutdown_handle.cancelled() => {}
-            }
-        }
-        // A pause that the service's shutdown ends lets the committer go on to stop, as it would
-        // without the hook.
-        let _ = hooks
-            .hit(HookPoint::CommitterBeforeReceive, || {
-                HookContext::job(root_id)
-            })
-            .await;
-        ctx.pending_queue.receive(&mut ctx.receivers);
-        if shutdown_handle.is_cancelled() {
-            ctx.close_and_answer(|| Err(CacheError::ServiceStopping))
-                .await;
-            return;
-        }
-        ctx.in_flight = ctx.pending_queue.take_events();
-        if let Err(error) = committer.run_round(&mut ctx.in_flight).await {
-            tracing::error!(
-                root_id = ? root_id,
-                error = % error,
-                "A round of a tree's committer failed."
-            );
-            return;
-        }
-        ctx.pending_queue
-            .requeue(std::mem::take(&mut ctx.in_flight));
-        if committer.is_quiescent() {
-            ctx.close_and_answer(|| Ok(TreeEventOutcome::Untracked))
-                .await;
-            return;
-        }
     }
 }

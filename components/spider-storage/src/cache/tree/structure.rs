@@ -209,6 +209,27 @@ impl TreeStructure {
 
     /// # Returns
     ///
+    /// An empty structure for the tree. Its root may already be terminal at recovery.
+    pub(crate) fn empty(root_id: JobId) -> Self {
+        Self {
+            root_id,
+            nodes: HashMap::new(),
+        }
+    }
+
+    /// Adds one live job at startup. Parents precede their children so that an active child
+    /// contributes to its parent's count even if some siblings have already terminated.
+    pub(crate) fn insert_live_job(&mut self, id: JobId, node: TreeNode) {
+        if node.state != JobState::CleanupReady
+            && let Some(parent) = node.parent.and_then(|id| self.nodes.get_mut(&id))
+        {
+            parent.num_active_children += 1;
+        }
+        self.nodes.insert(id, node);
+    }
+
+    /// # Returns
+    ///
     /// An iterator over the tree's jobs and their nodes, in ascending ID order.
     pub(crate) fn nodes(&self) -> impl Iterator<Item = (JobId, &TreeNode)> {
         let mut nodes: Vec<(JobId, &TreeNode)> = self

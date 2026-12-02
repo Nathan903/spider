@@ -296,16 +296,14 @@ impl InternalJobOrchestration for MariaDbStorageConnector {
         const SELECT_QUERY: &str = formatcp!(
             "SELECT `id`, `resource_group_id`, `state`, `compressed_serialized_task_graph`, \
              `compressed_serialized_job_inputs`, `serialized_job_outputs`, `parent_id`, `root_id` \
-             FROM `{table}` WHERE `state` IN \
-             ('{ready_state}','{running_state}','{commit_ready_state}','{cleanup_ready_state}');",
+             FROM `{table}` WHERE `state` NOT IN (?, ?, ?);",
             table = JOBS_TABLE_NAME,
-            ready_state = JobState::Ready.as_str(),
-            running_state = JobState::Running.as_str(),
-            commit_ready_state = JobState::CommitReady.as_str(),
-            cleanup_ready_state = JobState::CleanupReady.as_str(),
         );
 
         sqlx::query_as::<_, RecoverableJobRowProjection>(SELECT_QUERY)
+            .bind(JobState::Succeeded)
+            .bind(JobState::Failed)
+            .bind(JobState::Cancelled)
             .fetch_all(&self.pool)
             .await?
             .into_iter()
@@ -542,6 +540,18 @@ mod tests {
                 },
                 None,
                 RecoverableJobState::Ready,
+            ),
+            (
+                "a child blocked on its children",
+                row(JobState::BlockingOnChildren),
+                Some(JobLineage {
+                    parent_id: JobId::from(2),
+                    root_id: JobId::from(1),
+                }),
+                RecoverableJobState::BlockingOnChildren {
+                    commit_task: Some(termination_task("commit")),
+                    outputs: outputs(),
+                },
             ),
             (
                 "a commit-ready child",

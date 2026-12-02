@@ -49,6 +49,7 @@ use crate::state::JobCache;
 use crate::state::JobCacheGcHandle;
 use crate::state::StorageServerError;
 use crate::state::spawn_committer;
+use crate::state::tree_committer::run_committer;
 use crate::task_instance_pool::TaskInstancePoolConnector;
 use crate::test_hooks::HookContext;
 use crate::test_hooks::HookPoint;
@@ -982,6 +983,33 @@ impl<
             root,
             receivers,
         );
+        Ok(())
+    }
+
+    /// Caches the live jobs recovered for `root_id` and starts their shared committer.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if:
+    ///
+    /// * Forwards [`JobCache::insert_many`]'s return values on failure.
+    pub(crate) async fn insert_recovered_tree(
+        &self,
+        root_id: JobId,
+        jobs: Vec<SharedJobControlBlock<InboundQueueSenderType, TaskInstancePoolConnectorType>>,
+        receivers: EventReceivers,
+    ) -> Result<(), StorageServerError> {
+        self.inner
+            .job_cache
+            .insert_many(jobs.clone())
+            .await
+            .map_err(CacheError::from)?;
+        self.inner.task_tracker.spawn(run_committer(
+            Arc::clone(&self.inner.committer_env),
+            root_id,
+            jobs,
+            receivers,
+        ));
         Ok(())
     }
 

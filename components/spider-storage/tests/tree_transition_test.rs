@@ -33,6 +33,19 @@ fn updates(job_ids: &[JobId], from: JobState, to: JobState) -> Vec<JobStateUpdat
         .collect()
 }
 
+/// # Returns
+///
+/// Updates that persist the parents' regular-task outputs before they wait for their children.
+fn block_on_children(parents: &[JobId]) -> Vec<JobStateUpdate> {
+    parents
+        .iter()
+        .map(|parent| JobStateUpdate {
+            outputs: Some(vec![vec![7]]),
+            ..JobStateUpdate::new(*parent, JobState::Running, JobState::BlockingOnChildren)
+        })
+        .collect()
+}
+
 #[tokio::test]
 #[ignore = "requires MariaDB"]
 async fn guard_miss_is_corruption_and_rolls_back_every_earlier_statement() -> anyhow::Result<()> {
@@ -359,13 +372,7 @@ async fn recoverable_jobs_carry_their_tree_and_child_rows_are_counted_by_state_a
     let job_submission = submission_with_input(&[1]);
     let child_ids = storage
         .apply_tree_transition(TreeTransition {
-            updates: updates(&parent_ids, JobState::Running, JobState::BlockingOnChildren)
-                .into_iter()
-                .map(|update| JobStateUpdate {
-                    outputs: Some(vec![vec![7]]),
-                    ..update
-                })
-                .collect(),
+            updates: block_on_children(&parent_ids),
             child_insertions: parent_ids
                 .iter()
                 .flat_map(|parent_id| {
@@ -409,7 +416,10 @@ async fn recoverable_jobs_carry_their_tree_and_child_rows_are_counted_by_state_a
         })
         .collect();
     recoverable_jobs.sort_by_key(|(job_id, ..)| job_id.get());
-    let mut expected_recoverable_jobs = Vec::new();
+    let mut expected_recoverable_jobs: Vec<_> = parent_ids
+        .iter()
+        .map(|id| (*id, JobState::BlockingOnChildren, None))
+        .collect();
     let mut expected_num_children: BTreeMap<(u64, &str), u64> = BTreeMap::new();
     for (index, child_id) in child_ids.iter().enumerate() {
         let parent_id = parent_ids[index / 2];
@@ -425,6 +435,7 @@ async fn recoverable_jobs_carry_their_tree_and_child_rows_are_counted_by_state_a
             .entry((parent_id.get(), state.as_str()))
             .or_default() += 1;
     }
+    expected_recoverable_jobs.sort_by_key(|(job_id, ..)| job_id.get());
     assert_eq!(recoverable_jobs, expected_recoverable_jobs);
 
     let mut child_state_counts: Vec<((u64, &str), u64)> = storage
@@ -472,13 +483,13 @@ async fn a_grandchild_carries_its_parent_and_root_and_a_childs_children_are_coun
     };
     let child_ids = storage
         .apply_tree_transition(TreeTransition {
-            updates: updates(&[root_id], JobState::Running, JobState::BlockingOnChildren),
+            updates: block_on_children(&[root_id]),
             child_insertions: vec![child_insertion(root_id); 2],
         })
         .await?;
     let grandchild_ids = storage
         .apply_tree_transition(TreeTransition {
-            updates: updates(&child_ids, JobState::Running, JobState::BlockingOnChildren),
+            updates: block_on_children(&child_ids),
             child_insertions: [child_ids[0], child_ids[0], child_ids[0], child_ids[1]]
                 .into_iter()
                 .map(child_insertion)
@@ -506,6 +517,9 @@ async fn a_grandchild_carries_its_parent_and_root_and_a_childs_children_are_coun
     assert_eq!(
         recoverable_jobs,
         vec![
+            (root_id, None),
+            (child_ids[0], lineage(root_id)),
+            (child_ids[1], lineage(root_id)),
             (grandchild_ids[0], lineage(child_ids[0])),
             (grandchild_ids[1], lineage(child_ids[0])),
             (grandchild_ids[3], lineage(child_ids[1])),

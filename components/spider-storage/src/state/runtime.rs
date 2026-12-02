@@ -1,6 +1,9 @@
+use std::collections::HashMap;
 use std::time::Duration;
 
 use serde::Deserialize;
+use spider_core::job::JobState;
+use spider_core::types::id::JobId;
 use spider_utils::shutdown::ShutdownHandle;
 use tokio::task::JoinHandle;
 use tokio_util::task::TaskTracker;
@@ -11,6 +14,7 @@ use crate::cache::job::SharedJobControlBlock;
 use crate::cache::tree::EventReceivers;
 use crate::cache::tree::TreeControlBlock;
 use crate::config::DatabaseConfig;
+use crate::db::DbError;
 use crate::db::DbStorage;
 use crate::db::MariaDbStorageConnector;
 use crate::db::SessionManagement;
@@ -189,7 +193,7 @@ pub async fn create_runtime(
 /// * Forwards [`create_task_instance_pool`]'s return values on failure.
 /// * Forwards [`recover_trees`]'s return values on failure.
 /// * Forwards [`create_job_cache_gc`]'s return values on failure.
-/// * Forwards [`ServiceState::insert_tree`]'s return values on failure.
+/// * Forwards [`ServiceState::insert_recovered_tree`]'s return values on failure.
 pub async fn create_runtime_with_hooks(
     config: &RuntimeConfig,
     hooks: TestHooks,
@@ -235,8 +239,10 @@ pub async fn create_runtime_with_hooks(
         shutdown_handle: shutdown_handle.clone(),
         hooks,
     });
-    for (root, receivers) in recovered_trees {
-        service_state.insert_tree(root, receivers).await?;
+    for (root_id, jobs, receivers) in recovered_trees {
+        service_state
+            .insert_recovered_tree(root_id, jobs, receivers)
+            .await?;
     }
 
     Ok(Runtime {
@@ -251,10 +257,7 @@ pub async fn create_runtime_with_hooks(
 
 const STOP_BACKGROUND_TASKS_TIMEOUT_SEC: u64 = 30;
 
-/// Recovers every recoverable root job from the database as the root of its own one-job tree, with
-/// `hooks` as their test hooks.
-///
-/// A recoverable child job fails the recovery.
+/// Rebuilds each tree's live jobs from the database with shared event channels.
 ///
 /// # Type Parameters
 ///
@@ -264,12 +267,17 @@ const STOP_BACKGROUND_TASKS_TIMEOUT_SEC: u64 = 30;
 ///
 /// # Returns
 ///
-/// Each recovered job's control block, paired with its tree's event receivers, on success.
+/// The recovered trees on success. Each tuple contains:
+///
+/// * The root ID, even if the root is already terminal.
+/// * The live job control blocks in parent-before-child order.
+/// * The event receivers for the tree's committer.
 ///
 /// # Errors
 ///
 /// Returns an error if:
 ///
+/// * [`DbError::CorruptedDbState`] if an active child has no live parent in its tree.
 /// * Forwards [`DbStorage::get_recoverable_jobs`]'s return values on failure.
 /// * Forwards [`SharedJobControlBlock::recover`]'s return values on failure.
 async fn recover_trees<
@@ -284,30 +292,60 @@ async fn recover_trees<
     hooks: &TestHooks,
 ) -> Result<
     Vec<(
-        SharedJobControlBlock<InboundQueueSenderType, TaskInstancePoolConnectorType>,
+        JobId,
+        Vec<SharedJobControlBlock<InboundQueueSenderType, TaskInstancePoolConnectorType>>,
         EventReceivers,
     )>,
     StorageServerError,
 > {
-    let mut recovered_trees = Vec::new();
-    for recoverable_job in db.get_recoverable_jobs().await? {
-        let id = recoverable_job.id();
-        let state = recoverable_job.state().job_state();
+    let mut rows_by_root = HashMap::new();
+    for row in db.get_recoverable_jobs().await? {
+        rows_by_root
+            .entry(
+                row.lineage()
+                    .map_or_else(|| row.id(), |lineage| lineage.root_id),
+            )
+            .or_insert_with(Vec::new)
+            .push(row);
+    }
+    let mut recovered_trees = Vec::with_capacity(rows_by_root.len());
+    for (root_id, mut rows) in rows_by_root {
+        // A parent's ID is allocated before its children's IDs.
+        rows.sort_unstable_by_key(|row| row.id().get());
         let (tree, receivers) = TreeControlBlock::new(shutdown_handle.clone());
-        let jcb = SharedJobControlBlock::recover(
-            recoverable_job,
-            inbound_queue_sender.clone(),
-            task_instance_pool_connector.clone(),
-            hooks.clone(),
-            tree,
-        )
-        .await?;
-        recovered_trees.push((jcb, receivers));
-        tracing::info!(
-            job_id = ? id,
-            job_state = ? state,
-            "Job recovered.",
-        );
+        let mut depths = HashMap::with_capacity(rows.len());
+        let mut jobs = Vec::with_capacity(rows.len());
+        for row in rows {
+            let id = row.id();
+            let state = row.state().job_state();
+            let depth = match row.lineage().map(|lineage| lineage.parent_id) {
+                None => 0,
+                Some(parent) => match depths.get(&parent) {
+                    Some(depth) => depth + 1,
+                    // A terminal ancestor is not loaded. Cleanup cannot create more children.
+                    None if state == JobState::CleanupReady => 1,
+                    None => {
+                        return Err(DbError::CorruptedDbState(format!(
+                            "active job {id:?} has no live parent {parent:?} in tree {root_id:?}"
+                        ))
+                        .into());
+                    }
+                },
+            };
+            depths.insert(id, depth);
+            let jcb = SharedJobControlBlock::recover(
+                row,
+                inbound_queue_sender.clone(),
+                task_instance_pool_connector.clone(),
+                hooks.clone(),
+                tree.clone(),
+                depth,
+            )
+            .await?;
+            jobs.push(jcb);
+            tracing::info!(job_id = ? id, job_state = ? state, "Job recovered.");
+        }
+        recovered_trees.push((root_id, jobs, receivers));
     }
     Ok(recovered_trees)
 }
