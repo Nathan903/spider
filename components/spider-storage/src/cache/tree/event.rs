@@ -4,16 +4,13 @@ use std::fmt;
 use std::ops::Add;
 use std::ops::Sub;
 
-use spider_core::job::JobState;
-use spider_core::task::TaskIndex;
 use spider_core::types::id::JobId;
-use spider_core::types::io::TaskOutput;
 
 use crate::cache::error::CacheError;
-use crate::cache::error::StaleStateError;
 use crate::cache::task::PreparedChild;
-use crate::cache::tree::Lane;
-use crate::cache::tree::StateRequirement;
+use crate::cache::tree::changes::ChildJobUsage;
+use crate::cache::tree::changes::EventKind;
+use crate::cache::tree::changes::TreeEventOutcome;
 use crate::limits::MAX_CHILDREN_PER_JOB;
 use crate::limits::MAX_JOB_CHILDREN_SIZE;
 
@@ -24,71 +21,8 @@ pub struct TreeEvent {
     pub kind: TreeEventKind,
 }
 
-/// The kind of a job-level event.
-///
-/// A variant may carry the inputs that planning the event needs, e.g., the outputs of a job whose
-/// regular tasks are done.
-#[derive(strum::IntoStaticStr)]
-pub enum TreeEventKind {
-    /// The root is started. Carries the root's ready task indices.
-    Start { ready_task_indices: Vec<TaskIndex> },
-
-    /// The job's last regular task succeeded. Carries the job's outputs and the children that its
-    /// tasks prepared, in task order.
-    RegularTasksDone {
-        outputs: Vec<TaskOutput>,
-        children: Vec<PreparedChild>,
-    },
-
-    /// The job's commit task succeeded.
-    CommitDone,
-
-    /// The job's cleanup task succeeded.
-    CleanupDone,
-
-    /// A task of the job in the [`Lane`] `lane` failed with no retry left.
-    TerminalFailure { lane: Lane, message: String },
-
-    /// The root is cancelled.
-    CancelRoot,
-}
-
-impl TreeEventKind {
-    /// # Returns
-    ///
-    /// Whether an event of this kind travels on its tree's fast-forward channel: a
-    /// [`Self::CancelRoot`] or a [`Self::TerminalFailure`].
-    #[must_use]
-    pub const fn is_fast_forward(&self) -> bool {
-        matches!(self, Self::CancelRoot | Self::TerminalFailure { .. })
-    }
-
-    /// # Returns
-    ///
-    /// The job state that an event of this kind requires.
-    #[must_use]
-    pub const fn state_requirement(&self) -> StateRequirement {
-        match self {
-            Self::Start { .. } => StateRequirement::Ready,
-            Self::RegularTasksDone { .. } => StateRequirement::Lane(Lane::Regular),
-            Self::CommitDone => StateRequirement::Lane(Lane::Commit),
-            Self::CleanupDone => StateRequirement::Lane(Lane::Cleanup),
-            Self::TerminalFailure { lane, .. } => StateRequirement::Lane(*lane),
-            Self::CancelRoot => StateRequirement::Cancellable,
-        }
-    }
-
-    /// Checks that a job in `state` accepts an event of this kind.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if:
-    ///
-    /// * Forwards [`StateRequirement::ensure_met`]'s return values on failure.
-    pub const fn ensure_accepts(&self, state: JobState) -> Result<(), StaleStateError> {
-        self.state_requirement().ensure_met(state)
-    }
-}
+/// The planner event carrying the production child submissions.
+pub type TreeEventKind = EventKind<PreparedChild>;
 
 impl fmt::Debug for TreeEventKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -112,28 +46,8 @@ impl fmt::Debug for TreeEventKind {
     }
 }
 
-/// The outcome of an event.
-#[derive(Debug)]
-pub enum TreeEventOutcome {
-    /// The event was applied. Carries the job's new state.
-    Applied(JobState),
-
-    /// The job's state does not accept the event, so nothing was written for it.
-    Stale(StaleStateError),
-
-    /// The event's job is not in the tree, or the tree's committer no longer takes events.
-    Untracked,
-}
-
 /// The reply to an event.
 pub type TreeEventReply = Result<TreeEventOutcome, CacheError>;
-
-/// The number of child jobs and the total size of their compressed submission.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct ChildJobUsage {
-    pub count: usize,
-    pub size: u64,
-}
 
 impl ChildJobUsage {
     /// # Returns

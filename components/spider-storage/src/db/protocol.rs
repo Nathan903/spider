@@ -11,6 +11,7 @@ use spider_core::types::io::TaskOutput;
 use spider_core::types::resource_group::ExternalResourceGroupCredentials;
 use spider_core::types::scheduler::RegisteredScheduler;
 
+use crate::db::JobStateUpdate;
 use crate::db::error::DbError;
 use crate::job_submission::ValidatedCompressedJobSubmission;
 use crate::job_submission::ValidatedJobSubmission;
@@ -28,41 +29,6 @@ pub struct RecoverableJobContext {
     pub state: JobState,
     pub submission: ValidatedJobSubmission,
     pub outputs: Option<Vec<TaskOutput>>,
-}
-
-/// One guarded job state update of a tree transition.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct JobStateUpdate {
-    pub job_id: JobId,
-
-    /// The exact state the job's row must be in.
-    pub from: JobState,
-
-    pub to: JobState,
-
-    /// The job outputs to persist, if any.
-    pub outputs: Option<Vec<TaskOutput>>,
-
-    /// The error message to persist, if any.
-    pub error_message: Option<String>,
-}
-
-impl JobStateUpdate {
-    /// Factory function.
-    ///
-    /// # Returns
-    ///
-    /// An update of `job_id` from `from` to `to` that writes no outputs and no error message.
-    #[must_use]
-    pub const fn new(job_id: JobId, from: JobState, to: JobState) -> Self {
-        Self {
-            job_id,
-            from,
-            to,
-            outputs: None,
-            error_message: None,
-        }
-    }
 }
 
 /// One child job row to insert in [`JobState::Running`] in a tree transition, under `parent_id` in

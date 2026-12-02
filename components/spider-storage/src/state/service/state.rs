@@ -50,6 +50,8 @@ use crate::limits::MAX_JOB_CHILDREN_SIZE;
 use crate::limits::MAX_REPORT_OUTPUTS_SIZE;
 use crate::limits::MAX_TASK_CHILDREN_SIZE;
 use crate::partial_mutation::PartialMutationGuard;
+use crate::partial_mutation::supervision;
+use crate::partial_mutation::supervision::AbandonedFailure;
 use crate::state::CommitterEnv;
 use crate::state::JobCache;
 use crate::state::JobCacheGcHandle;
@@ -427,9 +429,8 @@ impl<
     /// Returns an error if:
     ///
     /// * [`StorageServerError::JobNotFound`] if the job is not in the cache.
-    /// * Forwards [`Self::validate_session`]'s return values on failure.
     /// * Forwards [`SharedJobControlBlock::create_task_instance`]'s return values on failure.
-    /// * Forwards [`Self::spawn_body`]'s return values on failure.
+    /// * Forwards [`Self::spawn_task_body`]'s return values on failure.
     pub async fn create_task_instance(
         &self,
         session_id: SessionId,
@@ -437,9 +438,7 @@ impl<
         task_id: TaskId,
         execution_manager_id: ExecutionManagerId,
     ) -> Result<ExecutionContext, StorageServerError> {
-        self.validate_session(session_id)?;
-        let this = self.clone();
-        self.spawn_body(async move {
+        self.spawn_task_body(session_id, |this| async move {
             let jcb = this
                 .inner
                 .job_cache
@@ -476,7 +475,7 @@ impl<
     /// Returns an error if:
     ///
     /// * [`StorageServerError::JobNotFound`] if the job is not in the cache.
-    /// * Forwards [`Self::validate_session`]'s return values on failure.
+    /// * Forwards [`Self::in_task_session`]'s return values on failure.
     /// * Forwards [`spider_core::types::io::TaskOutputsSerializer::deserialize`]'s return values on
     ///   failure.
     /// * Forwards [`SharedJobControlBlock::succeed_task_instance`]'s return values on failure.
@@ -491,21 +490,43 @@ impl<
         serialized_outputs: Vec<u8>,
         children: Vec<CompressedJobSubmission>,
     ) -> Result<JobState, StorageServerError> {
-        self.validate_session(session_id)?;
-        let task_outputs = TaskOutputsSerializer::deserialize(&serialized_outputs)
-            .map_err(|e| StorageServerError::Tdl(TdlError::DeserializationError(e.to_string())))?;
-        let this = self.clone();
-        self.spawn_body(async move {
-            let jcb = this
-                .inner
-                .job_cache
-                .get(job_id)
-                .await
-                .ok_or(StorageServerError::JobNotFound(job_id))?;
-            let (prepared_children, reserved_children_usage) =
-                match this.prepare_report(&jcb, &task_outputs, children).await {
-                    Ok(prepared_report) => prepared_report,
-                    Err(rejection) => {
+        self.in_task_session(session_id, || async {
+            let task_outputs =
+                TaskOutputsSerializer::deserialize(&serialized_outputs).map_err(|e| {
+                    StorageServerError::Tdl(TdlError::DeserializationError(e.to_string()))
+                })?;
+            let this = self.clone();
+            self.spawn_body(async move {
+                let jcb = this
+                    .inner
+                    .job_cache
+                    .get(job_id)
+                    .await
+                    .ok_or(StorageServerError::JobNotFound(job_id))?;
+                let (prepared_children, reserved_children_usage) =
+                    match this.prepare_report(&jcb, &task_outputs, children).await {
+                        Ok(prepared_report) => prepared_report,
+                        Err(rejection) => {
+                            return Self::fail_rejected_report(
+                                &jcb,
+                                task_instance_id,
+                                task_index,
+                                &rejection,
+                            )
+                            .await;
+                        }
+                    };
+                let state = match jcb
+                    .succeed_task_instance(
+                        task_instance_id,
+                        task_index,
+                        task_outputs,
+                        prepared_children,
+                    )
+                    .await
+                    .inspect_err(|_| jcb.revert_children_usage_reservation(reserved_children_usage))
+                {
+                    Err(rejection @ CacheError::TaskOutputsLengthMismatch { .. }) => {
                         return Self::fail_rejected_report(
                             &jcb,
                             task_instance_id,
@@ -514,36 +535,18 @@ impl<
                         )
                         .await;
                     }
+                    result => result?,
                 };
-            let state = match jcb
-                .succeed_task_instance(
-                    task_instance_id,
-                    task_index,
-                    task_outputs,
-                    prepared_children,
-                )
-                .await
-                .inspect_err(|_| jcb.revert_children_usage_reservation(reserved_children_usage))
-            {
-                Err(rejection @ CacheError::TaskOutputsLengthMismatch { .. }) => {
-                    return Self::fail_rejected_report(
-                        &jcb,
-                        task_instance_id,
-                        task_index,
-                        &rejection,
-                    )
-                    .await;
-                }
-                result => result?,
-            };
-            tracing::info!(
-                job_id = ? job_id,
-                task_id = ? TaskId::Index(task_index),
-                task_instance_id = ? task_instance_id,
-                job_state = ? state,
-                "Task instance succeeded.",
-            );
-            Ok(state)
+                tracing::info!(
+                    job_id = ? job_id,
+                    task_id = ? TaskId::Index(task_index),
+                    task_instance_id = ? task_instance_id,
+                    job_state = ? state,
+                    "Task instance succeeded.",
+                );
+                Ok(state)
+            })
+            .await
         })
         .await
     }
@@ -559,19 +562,16 @@ impl<
     /// Returns an error if:
     ///
     /// * [`StorageServerError::JobNotFound`] if the job is not in the cache.
-    /// * Forwards [`Self::validate_session`]'s return values on failure.
     /// * Forwards [`SharedJobControlBlock::succeed_commit_task_instance`]'s return values on
     ///   failure.
-    /// * Forwards [`Self::spawn_body`]'s return values on failure.
+    /// * Forwards [`Self::spawn_task_body`]'s return values on failure.
     pub async fn succeed_commit_task_instance(
         &self,
         session_id: SessionId,
         job_id: JobId,
         task_instance_id: TaskInstanceId,
     ) -> Result<JobState, StorageServerError> {
-        self.validate_session(session_id)?;
-        let this = self.clone();
-        self.spawn_body(async move {
+        self.spawn_task_body(session_id, |this| async move {
             let jcb = this
                 .inner
                 .job_cache
@@ -602,19 +602,16 @@ impl<
     /// Returns an error if:
     ///
     /// * [`StorageServerError::JobNotFound`] if the job is not in the cache.
-    /// * Forwards [`Self::validate_session`]'s return values on failure.
     /// * Forwards [`SharedJobControlBlock::succeed_cleanup_task_instance`]'s return values on
     ///   failure.
-    /// * Forwards [`Self::spawn_body`]'s return values on failure.
+    /// * Forwards [`Self::spawn_task_body`]'s return values on failure.
     pub async fn succeed_cleanup_task_instance(
         &self,
         session_id: SessionId,
         job_id: JobId,
         task_instance_id: TaskInstanceId,
     ) -> Result<JobState, StorageServerError> {
-        self.validate_session(session_id)?;
-        let this = self.clone();
-        self.spawn_body(async move {
+        self.spawn_task_body(session_id, |this| async move {
             let jcb = this
                 .inner
                 .job_cache
@@ -648,9 +645,8 @@ impl<
     /// Returns an error if:
     ///
     /// * [`StorageServerError::JobNotFound`] if the job is not in the cache.
-    /// * Forwards [`Self::validate_session`]'s return values on failure.
     /// * Forwards [`SharedJobControlBlock::fail_task_instance`]'s return values on failure.
-    /// * Forwards [`Self::spawn_body`]'s return values on failure.
+    /// * Forwards [`Self::spawn_task_body`]'s return values on failure.
     pub async fn fail_task_instance(
         &self,
         session_id: SessionId,
@@ -659,9 +655,7 @@ impl<
         task_id: TaskId,
         error: String,
     ) -> Result<JobState, StorageServerError> {
-        self.validate_session(session_id)?;
-        let this = self.clone();
-        self.spawn_body(async move {
+        self.spawn_task_body(session_id, |this| async move {
             let jcb = this
                 .inner
                 .job_cache
@@ -1070,17 +1064,63 @@ impl<
         Ok(state)
     }
 
-    /// Validates that the given `session_id` matches the session ID captured at service creation
-    /// time.
+    /// Admits the task request before constructing its supervised handler body.
+    ///
+    /// # Type Parameters
+    ///
+    /// * `ValueType` - The type of the value that the handler body returns.
+    /// * `BodyType` - The type of the handler body future.
+    ///
+    /// # Returns
+    ///
+    /// The handler body's result on success.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if:
+    ///
+    /// * Forwards [`Self::in_task_session`]'s return values on failure.
+    /// * Forwards [`Self::spawn_body`]'s return values on failure.
+    async fn spawn_task_body<ValueType: Send + 'static, BodyType>(
+        &self,
+        session_id: SessionId,
+        build: impl FnOnce(Self) -> BodyType,
+    ) -> Result<ValueType, StorageServerError>
+    where
+        BodyType: Future<Output = Result<ValueType, StorageServerError>> + Send + 'static, {
+        self.in_task_session(session_id, || async {
+            self.spawn_body(build(self.clone())).await
+        })
+        .await
+    }
+
+    /// Admits a task-instance body before it can read or mutate this service's cache.
+    ///
+    /// # Type Parameters
+    ///
+    /// * `ValueType` - The type of the value that the handler body returns.
+    /// * `BodyType` - The type of the handler body future.
+    ///
+    /// # Returns
+    ///
+    /// The original handler result for a matching session.
     ///
     /// # Errors
     ///
     /// Returns an error if:
     ///
     /// * [`StorageServerError::StaleSession`] if the session IDs don't match.
-    fn validate_session(&self, session_id: SessionId) -> Result<(), StorageServerError> {
-        crate::session::check_session(self.inner.session_id, session_id)
-            .map_err(|mismatch| StorageServerError::StaleSession(mismatch.current))
+    /// * Forwards [`run_if_current`]'s return values on failure.
+    async fn in_task_session<ValueType, BodyType>(
+        &self,
+        session_id: SessionId,
+        build: impl FnOnce() -> BodyType,
+    ) -> Result<ValueType, StorageServerError>
+    where
+        BodyType: Future<Output = Result<ValueType, StorageServerError>>, {
+        crate::session::run_if_current(self.inner.session_id, session_id, build)
+            .await
+            .map_err(|mismatch| StorageServerError::StaleSession(mismatch.current))?
     }
 
     /// Checks a success report of a task of `jcb` against the limits, reserves its children against
@@ -1274,43 +1314,47 @@ impl<ReturnType: Send + 'static> Future for HandlerBodyJoinGuard<ReturnType> {
             .join_handle
             .as_mut()
             .expect("the handler body's result should not be read twice");
-        let output = std::task::ready!(Pin::new(join_handle).poll(cx));
-        self.join_handle = None;
-        Poll::Ready(output)
+        let observed = Pin::new(join_handle).poll(cx);
+        supervision::after_poll(&mut self.join_handle, observed)
     }
 }
 
 impl<ReturnType: Send + 'static> Drop for HandlerBodyJoinGuard<ReturnType> {
     fn drop(&mut self) {
-        let Some(join_handle) = self.join_handle.take() else {
-            return;
-        };
-        let shutdown_handle = self.shutdown_handle.clone();
-        self.task_tracker.spawn(async move {
-            match join_handle.await {
-                Ok(Err(e)) if e.is_fatal() => {
-                    if shutdown_handle.is_cancelled() && !shutdown_handle.is_fatal() {
+        supervision::handoff_pending(&mut self.join_handle, |join_handle| {
+            let shutdown_handle = self.shutdown_handle.clone();
+            self.task_tracker.spawn(async move {
+                let failure = supervision::join_abandoned(
+                    join_handle,
+                    StorageServerError::is_fatal,
+                    JoinError::is_panic,
+                    || shutdown_handle.is_cancelled() && !shutdown_handle.is_fatal(),
+                )
+                .await;
+                match failure {
+                    Some(AbandonedFailure::DuringShutdown(e)) => {
                         tracing::warn!(
                             error = % e,
                             "Abandoned handler body failed while the service is shutting down."
                         );
-                    } else {
+                    }
+                    Some(AbandonedFailure::Fatal(e)) => {
                         tracing::error!(
                             error = % e,
                             "Abandoned handler body failed with a fatal error. Cancelling service."
                         );
                         shutdown_handle.shut_down_fatally();
                     }
+                    Some(AbandonedFailure::Panicked(e)) => {
+                        tracing::error!(
+                            error = % e,
+                            "Abandoned handler body panicked. Cancelling service."
+                        );
+                        shutdown_handle.shut_down_fatally();
+                    }
+                    None => {}
                 }
-                Err(e) if e.is_panic() => {
-                    tracing::error!(
-                        error = % e,
-                        "Abandoned handler body panicked. Cancelling service."
-                    );
-                    shutdown_handle.shut_down_fatally();
-                }
-                _ => {}
-            }
+            });
         });
     }
 }

@@ -47,6 +47,8 @@ tokio = {
 tokio-util = { workspace = true, features = ["rt"] }
 tonic = { workspace = true }
 tracing = { workspace = true, features = ["attributes"] }
+# The direct verifier and Cargo must use the same atomic implementation and ghost-resource API.
+vstd = { git = "https://github.com/verus-lang/verus.git", rev = "8b818557779fbdf85fa6cbff10b8b35f86cddd4e" }
 
 [dev-dependencies]
 anyhow = { workspace = true }

@@ -23,6 +23,7 @@ pub(crate) mod round;
 
 pub use round::MAX_EVENTS_PER_ROUND;
 pub use round::MAX_ROUND_PAYLOAD;
+pub(crate) use round::MeasuredPayload;
 pub use spider_core::job::submission::MAX_CHILDREN_PER_JOB;
 pub use spider_core::job::submission::MAX_JOB_CHILDREN_SIZE;
 pub use spider_core::job::submission::MAX_TASK_CHILDREN_SIZE;

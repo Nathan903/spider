@@ -11,10 +11,15 @@ pub(super) enum Mismatch {
     Stale,
 }
 
+/// Checks that a job in the `actual` state satisfies the operation's `required` state.
+///
 /// # Errors
 ///
-/// Rejects a request outside its required state. A regular task request before start or a
-/// termination task request in an unexpected state denotes an internal error.
+/// Returns an error if:
+///
+/// * [`Mismatch::NotStarted`] if a regular task request targets a job that has not started.
+/// * [`Mismatch::Unexpected`] if a termination task request targets a job in an unexpected state.
+/// * [`Mismatch::Stale`] if the job is in any other state.
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
     ensures
         result.is_ok() == (actual == required),

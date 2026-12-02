@@ -14,6 +14,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use tokio::sync::mpsc::unbounded_channel;
 use tokio::task::JoinHandle;
 
+use self::retention::TerminatedJob;
 use crate::cache::error::InternalError;
 use crate::inbound_queue::InboundQueueSender;
 use crate::state::JobCache;
@@ -130,17 +131,12 @@ pub fn create_job_cache_gc<
     Ok((JobCacheGcHandle::new(sender), join_handle))
 }
 
-struct TerminatedJob {
-    job_id: JobId,
-    enqueued_at: Instant,
-}
-
 struct JobCacheGc<
     InboundQueueSenderType: InboundQueueSender,
     TaskInstancePoolConnectorType: TaskInstancePoolConnector,
 > {
     job_cache: JobCache<InboundQueueSenderType, TaskInstancePoolConnectorType>,
-    terminated_jobs: VecDeque<TerminatedJob>,
+    terminated_jobs: VecDeque<TerminatedJob<Instant>>,
     terminated_job_retention: Duration,
     receiver: UnboundedReceiver<JobId>,
 }
@@ -212,18 +208,14 @@ impl<
     ///
     /// The number of expired entries processed by this GC cycle.
     async fn run_gc_cycle_at(&mut self, now: Instant) -> usize {
-        let mut expired_job_ids = Vec::new();
-        while let Some(terminated_job) = retention::pop_expired(
+        let expired_job_ids = retention::take_expired(
             &mut self.terminated_jobs,
             self.terminated_job_retention.as_nanos(),
-            |job| now.duration_since(job.enqueued_at).as_nanos(),
-        ) {
-            tracing::info!(
-                job_id = % terminated_job.job_id,
-                "Terminated job expired, removing from cache."
-            );
-            expired_job_ids.push(terminated_job.job_id);
-        }
+            |at| now.duration_since(*at).as_nanos(),
+            |job_id| {
+                tracing::info!(job_id = % job_id, "Terminated job expired, removing from cache.");
+            },
+        );
         if expired_job_ids.is_empty() {
             return 0;
         }

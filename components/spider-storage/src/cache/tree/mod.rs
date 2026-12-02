@@ -6,28 +6,34 @@
 //! Cancels and terminal failures travel on the fast-forward channel, which the committer reads
 //! first; every other event travels on the regular channel.
 
+mod changes;
+#[cfg(verus_keep_ghost)]
+pub(crate) use changes::sound;
+#[cfg(verus_keep_ghost)]
+pub(crate) use changes::supported;
 mod control_block;
 mod event;
 mod nodes;
 mod planner;
+mod publication;
 mod requirement;
 mod structure;
 #[cfg(test)]
 mod test_utils;
 
+pub use changes::ChildJobUsage;
+pub use changes::Plan;
+pub use changes::RoundOutcome;
+pub use changes::TreeEventOutcome;
 pub use control_block::EventReceivers;
 pub use control_block::Pending;
 pub use control_block::TreeControlBlock;
-pub use event::ChildJobUsage;
 pub use event::TreeEvent;
 pub use event::TreeEventKind;
-pub use event::TreeEventOutcome;
 pub use event::TreeEventReply;
 pub use nodes::TreeNode;
 pub use nodes::TreeStructure;
-pub use planner::Plan;
-pub use planner::Publication;
-pub use planner::RoundOutcome;
+pub use publication::Publication;
 pub use requirement::Lane;
 pub use requirement::StateRequirement;
 #[cfg(any(test, debug_assertions))]

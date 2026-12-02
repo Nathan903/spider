@@ -1,4 +1,6 @@
-mod lifecycle;
+mod output;
+mod visits;
+mod wiring;
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -17,8 +19,17 @@ use spider_core::types::io::TaskInputsSerializer;
 use spider_core::types::io::TaskOutput;
 use tokio::sync::RwLock;
 
-use self::lifecycle::TaskLifecycle;
-use self::lifecycle::TransitionError;
+use super::lifecycle::TaskLifecycle;
+use super::lifecycle::TransitionError;
+use super::lifecycle::{self};
+use crate::cache::counter::CompletedEffects;
+#[cfg(test)]
+use crate::cache::counter::CompletionCounter;
+use crate::cache::counter::CompletionToken;
+use crate::cache::counter::TaskPermit;
+use crate::cache::counter::TaskPermits;
+use crate::cache::counter::after_outputs;
+use crate::cache::counter::after_successors;
 use crate::cache::error::CacheError;
 use crate::cache::error::ChildPreparationError;
 use crate::cache::error::InternalError;
@@ -40,6 +51,8 @@ use crate::test_hooks::TestHooks;
 
 /// Represents the task graph in the cache as a collection of TCBs.
 pub struct TaskGraph {
+    #[cfg(test)]
+    counter: Arc<CompletionCounter>,
     tasks: Vec<SharedTaskControlBlock>,
     outputs: Vec<OutputReader>,
     commit_task: Option<SharedTerminationTaskControlBlock>,
@@ -92,13 +105,12 @@ impl TaskGraph {
     ///
     /// A vector of task indices of all TCBs in [`TaskState::Ready`] state.
     pub async fn get_all_ready_task_indices(&self) -> Vec<TaskIndex> {
-        let mut ready_task_indices = Vec::new();
-        for shared_tcb in &self.tasks {
+        let Ok(indices) = visits::collect_ready(&self.tasks, |shared_tcb| async move {
             let tcb = shared_tcb.inner.lock().await;
-            tcb.lifecycle
-                .append_if_ready(tcb.index, &mut ready_task_indices);
-        }
-        ready_task_indices
+            Ok::<_, std::convert::Infallible>(tcb.lifecycle.ready_index(tcb.index))
+        })
+        .await;
+        indices
     }
 
     /// # Returns
@@ -200,6 +212,8 @@ impl TaskGraph {
             .map(|output_payload| Reader::new(SharedRw::new(RwLock::new(Some(output_payload)))))
             .collect();
         Self {
+            #[cfg(test)]
+            counter: TaskPermits::new(0).into_counter(),
             tasks: vec![],
             outputs,
             commit_task: Some(SharedTerminationTaskControlBlock::create(
@@ -219,6 +233,8 @@ impl TaskGraph {
         cleanup_task_descriptor: &TerminationTaskDescriptor,
     ) -> Self {
         Self {
+            #[cfg(test)]
+            counter: TaskPermits::new(0).into_counter(),
             tasks: vec![],
             outputs: vec![],
             commit_task: None,
@@ -226,6 +242,11 @@ impl TaskGraph {
                 cleanup_task_descriptor,
             )),
         }
+    }
+
+    #[cfg(test)]
+    pub(super) fn num_incomplete_tasks(&self) -> usize {
+        self.counter.remaining()
     }
 
     /// Creates a new task graph from a submitted task graph and its job inputs, which must be
@@ -286,23 +307,25 @@ impl TaskGraph {
 
         let num_tasks = submitted_task_graph.get_num_tasks();
         let mut tcb_buffer = HashMap::new();
-        for task_index in (0..num_tasks).rev() {
+        let mut permits = TaskPermits::new(num_tasks);
+        while let Some((task_index, permit)) = permits.next() {
             let task = submitted_task_graph.get_task(task_index).ok_or_else(|| {
                 InternalError::TaskGraphCorrupted("task index out-of-range".to_owned())
             })?;
             let tcb =
-                SharedTaskControlBlock::create(task, &tcb_buffer, &dataflow_dep_buffer).await?;
-            tcb_buffer.insert(task.get_index(), tcb);
+                SharedTaskControlBlock::create(task, permit, &tcb_buffer, &dataflow_dep_buffer)
+                    .await?;
+            tcb_buffer.insert(task.get_index(), tcb.inner);
         }
 
         let mut tasks = Vec::new();
         for task_index in 0..num_tasks {
-            tasks.push(
-                tcb_buffer
+            tasks.push(SharedTaskControlBlock {
+                inner: tcb_buffer
                     .get(&task_index)
                     .expect("task index should always be valid")
                     .clone(),
-            );
+            });
         }
 
         let commit_task = submitted_task_graph
@@ -314,6 +337,8 @@ impl TaskGraph {
             .map(SharedTerminationTaskControlBlock::create);
 
         Ok(Self {
+            #[cfg(test)]
+            counter: permits.into_counter(),
             tasks,
             outputs,
             commit_task,
@@ -447,16 +472,7 @@ impl SharedTaskControlBlock {
     ///
     /// Returns an error if:
     ///
-    /// * [`CacheError::TaskOutputsLengthMismatch`] if the number of task outputs doesn't match the
-    ///   number of outputs of the task.
-    /// * [`InternalError::TaskGraphCorrupted`] if:
-    ///   * Attempting to mark a parent of a child task as completed, but the child task's
-    ///     unfinished parent counter is already 0.
-    ///   * Attempting to update a child task after parent completion, but the child task is already
-    ///     in a terminal state.
-    /// * Forwards [`TaskLifecycle::succeed_task_instance`]'s return values on failure.
-    /// * Forwards [`TaskControlBlock::write_outputs`]'s return values on failure.
-    /// * Forwards [`TestHooks::hit`]'s return values on failure.
+    /// * Forwards [`Self::succeed_for_job`]'s return values on failure.
     pub async fn succeed_task_instance<'guard>(
         &self,
         instance_id: TaskInstanceId,
@@ -466,34 +482,17 @@ impl SharedTaskControlBlock {
         hooks: &TestHooks,
         context: impl FnOnce() -> HookContext,
     ) -> Result<(Vec<TaskIndex>, PartialMutationGuard<'guard>), CacheError> {
-        let mut tcb = self.inner.lock().await;
-        if task_outputs.len() != tcb.outputs.len() {
-            return Err(CacheError::TaskOutputsLengthMismatch {
-                expected: tcb.outputs.len(),
-                actual: task_outputs.len(),
-            });
-        }
-        tcb.lifecycle.succeed_task_instance(instance_id)?;
-
-        let partial_mutation_guard = new_partial_mutation_guard();
-
-        // NOTE: The following execution can only fail due to internal errors because the cache
-        // state has already been updated.
-        tcb.write_outputs(task_outputs).await?;
-        tcb.prepared_children = prepared_children;
-        hooks
-            .hit(HookPoint::TaskSuccessBeforeSuccessorLock, context)
+        let (done, guard) = self
+            .succeed_for_job(
+                instance_id,
+                task_outputs,
+                prepared_children,
+                new_partial_mutation_guard,
+                hooks,
+                context,
+            )
             .await?;
-        let mut ready_child_indices = Vec::new();
-        for child in &tcb.children {
-            let mut child_tcb = child.inner.lock().await;
-            let index = child_tcb.index;
-            child_tcb
-                .lifecycle
-                .finish_parent(index, &mut ready_child_indices)?;
-        }
-        drop(tcb);
-        Ok((ready_child_indices, partial_mutation_guard))
+        Ok((done.into_ready(), guard))
     }
 
     /// Marks a task instance as failed.
@@ -542,6 +541,50 @@ impl SharedTaskControlBlock {
         tcb.lifecycle.state().is_terminal()
     }
 
+    /// Returns the task's unique completion permit only after outputs and successors are updated.
+    /// The job reporter consumes it after its post-success hook.
+    ///
+    /// # Type Parameters
+    ///
+    /// * `'guard` - The lifetime of the guard that `new_partial_mutation_guard` creates.
+    pub(super) async fn succeed_for_job<'guard>(
+        &self,
+        instance_id: TaskInstanceId,
+        task_outputs: Vec<TaskOutput>,
+        prepared_children: Vec<PreparedChild>,
+        new_partial_mutation_guard: impl FnOnce() -> PartialMutationGuard<'guard>,
+        hooks: &TestHooks,
+        context: impl FnOnce() -> HookContext,
+    ) -> Result<(CompletedEffects, PartialMutationGuard<'guard>), CacheError> {
+        let mut tcb = self.inner.lock().await;
+        let expected = tcb.outputs.len();
+        let permit =
+            tcb.lifecycle
+                .succeed_with_outputs(instance_id, expected, task_outputs.len())?;
+
+        let partial_mutation_guard = new_partial_mutation_guard();
+
+        // NOTE: The following execution can only fail due to internal errors because the cache
+        // state has already been updated.
+        let written = after_outputs(permit, tcb.write_outputs(task_outputs)).await?;
+        let done = after_successors(written, async {
+            tcb.prepared_children = prepared_children;
+            hooks
+                .hit(HookPoint::TaskSuccessBeforeSuccessorLock, context)
+                .await?;
+            let ready_child_indices = visits::collect_ready(&tcb.children, |child| async move {
+                let mut child_tcb = child.lock().await;
+                let index = child_tcb.index;
+                child_tcb.lifecycle.finish_parent(index)
+            })
+            .await?;
+            Ok::<_, CacheError>(ready_child_indices)
+        })
+        .await?;
+        drop(tcb);
+        Ok((done, partial_mutation_guard))
+    }
+
     /// Private factory function for creating a new task control block from a task definition.
     ///
     /// The upper-level caller needs to maintain the TCB buffer and the dataflow deps buffer to
@@ -566,13 +609,14 @@ impl SharedTaskControlBlock {
     ///   * Any input task has an unset input, or any non-input task has an input set.
     async fn create(
         task: &Task,
-        tcb_buffer: &HashMap<TaskIndex, Self>,
+        permit: TaskPermit,
+        tcb_buffer: &HashMap<TaskIndex, Arc<tokio::sync::Mutex<TaskControlBlock>>>,
         dataflow_dep_buffer: &[SharedRw<ValuePayload>],
     ) -> Result<Self, InternalError> {
         let index = task.get_index();
         let num_parents = task.get_parent_indices().len();
         let policy = task.get_execution_policy();
-        let lifecycle = lifecycle::new(
+        let lifecycle = permit.bind(
             num_parents,
             policy.max_num_instances as usize,
             policy.max_num_retry as usize,
@@ -580,16 +624,9 @@ impl SharedTaskControlBlock {
         let tdl_context = task.get_tdl_context().clone();
         let timeout_policy = policy.timeout_policy.clone();
 
-        let mut children = Vec::new();
-        for child_index in task.get_child_indices() {
-            let child_tcb = tcb_buffer
-                .get(child_index)
-                .ok_or_else(|| {
-                    InternalError::TaskGraphCorrupted("child index out-of-range".to_owned())
-                })?
-                .clone();
-            children.push(child_tcb);
-        }
+        let children = wiring::child_handles(task, tcb_buffer).ok_or_else(|| {
+            InternalError::TaskGraphCorrupted("child index out-of-range".to_owned())
+        })?;
 
         let is_input_task = task.is_input_task();
         let mut input_readers = Vec::new();
@@ -768,6 +805,7 @@ impl SharedTerminationTaskControlBlock {
                 0,
                 execution_policy.max_num_instances as usize,
                 execution_policy.max_num_retry as usize,
+                (),
             ),
             tdl_context: termination_task_descriptor.tdl_context.clone(),
             timeout_policy: execution_policy.timeout_policy,
@@ -791,6 +829,9 @@ impl From<TransitionError> for CacheError {
             }
             TransitionError::InvalidInstanceId => StaleStateError::InvalidTaskInstanceId.into(),
             TransitionError::NotRunning => InternalError::TaskNotRunning.into(),
+            TransitionError::OutputCount { expected, actual } => {
+                Self::TaskOutputsLengthMismatch { expected, actual }
+            }
             TransitionError::NoUnfinishedParents => InternalError::TaskGraphCorrupted(
                 "child task has no unfinished parents remaining when processing parent completion"
                     .to_owned(),
@@ -811,11 +852,11 @@ impl From<TransitionError> for CacheError {
 /// Operations defined in this struct are not thread-safe. It requires upper-level synchronization
 /// to ensure that concurrent operations on the same task are properly serialized.
 struct TaskControlBlock {
-    lifecycle: TaskLifecycle,
+    lifecycle: TaskLifecycle<CompletionToken>,
     tdl_context: TdlContext,
     timeout_policy: TimeoutPolicy,
     index: TaskIndex,
-    children: Vec<SharedTaskControlBlock>,
+    children: Vec<Arc<tokio::sync::Mutex<Self>>>,
     inputs: Vec<InputReader>,
     outputs: Vec<OutputWriter>,
     prepared_children: Vec<PreparedChild>,
@@ -832,19 +873,17 @@ impl TaskControlBlock {
     /// * [`InternalError::TaskOutputAlreadyWritten`] if any of the task outputs has already been
     ///   written (the task output is assumed to be produced by a single source).
     async fn write_outputs(&self, task_outputs: Vec<TaskOutput>) -> Result<(), InternalError> {
-        // Write task outputs
-        // NOTE: Currently, there is only one possible task output type (value payload) and thus we
-        // do not need to validate the type. In the future, when more task output types are
-        // supported, type validation should be done before any writes happens to avoid partial
-        // writes.
-        for (output_writer, task_output) in self.outputs.iter().zip(task_outputs) {
-            let mut output = output_writer.write().await;
-            if !super::completion::write_output(&mut output, task_output) {
-                return Err(InternalError::TaskOutputAlreadyWritten);
-            }
+        let written =
+            output::write_all(&self.outputs, task_outputs, |writer, payload| async move {
+                let mut slot = writer.write().await;
+                super::completion::write_output(&mut slot, payload)
+            })
+            .await;
+        if written {
+            Ok(())
+        } else {
+            Err(InternalError::TaskOutputAlreadyWritten)
         }
-
-        Ok(())
     }
 
     /// Reads the task inputs.
@@ -1398,9 +1437,9 @@ mod tests {
     /// Generates a suite of registration, failure, and termination tests for a TCB type.
     ///
     /// Both [`SharedTaskControlBlock`] and [`SharedTerminationTaskControlBlock`] share the same
-    /// underlying [`TaskLifecycle`] state machine, so the registration and failure semantics
-    /// are identical. This macro captures the shared test logic and parametrizes the three points
-    /// where the two types diverge:
+    /// underlying [`TaskLifecycle`] state machine, so the registration and failure semantics are
+    /// identical. This macro captures the shared test logic and parametrizes the three points where
+    /// the two types diverge:
     ///
     /// * **`build_tcb`** — how to construct the TCB with a given execution policy.
     /// * **`succeed`** — how to call `succeed_task_instance` (the regular TCB requires output

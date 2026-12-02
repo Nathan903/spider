@@ -77,12 +77,8 @@ impl<
         jcbs: Vec<SharedJobControlBlock<InboundQueueSenderType, TaskInstancePoolConnectorType>>,
     ) -> Result<(), InternalError> {
         let mut job_map = self.jobs.write().await;
-        for jcb in jcbs {
-            membership::insert_new(&mut job_map, jcb.id(), jcb)
-                .map_err(InternalError::JobAlreadyExists)?;
-        }
-        drop(job_map);
-        Ok(())
+        membership::insert_many(&mut job_map, jcbs, SharedJobControlBlock::id)
+            .map_err(InternalError::JobAlreadyExists)
     }
 
     /// Gets a job control block from the cache.

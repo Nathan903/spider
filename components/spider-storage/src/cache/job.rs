@@ -2,8 +2,6 @@ mod admission;
 
 use std::sync::Arc;
 use std::sync::PoisonError;
-use std::sync::atomic::AtomicUsize;
-use std::sync::atomic::Ordering;
 use std::time::Duration;
 use std::time::SystemTime;
 
@@ -38,6 +36,7 @@ use crate::db::RecoverableJobContext;
 use crate::inbound_queue::InboundQueueSender;
 use crate::job_submission::ValidatedJobSubmission;
 use crate::partial_mutation::PartialMutationGuard;
+use crate::state::tree_committer::AppliedToJob;
 use crate::state::tree_committer::CommittedTransition;
 use crate::state::tree_committer::Transition;
 use crate::task_instance_pool::TaskInstanceMetadata;
@@ -90,12 +89,10 @@ impl<
         hooks: TestHooks,
         tree: TreeControlBlock,
     ) -> Result<Self, CacheError> {
-        let num_tasks = job_submission.task_graph().get_num_tasks();
         let task_graph = TaskGraph::create(job_submission).await?;
         let job_execution_state = JobExecutionState {
             state: JobState::Ready,
             task_graph,
-            num_incomplete_tasks: AtomicUsize::new(num_tasks),
             inbound_queue_sender,
             task_instance_pool_connector,
         };
@@ -135,11 +132,10 @@ impl<
         let task_instance_pool_connector =
             parent_execution_state.task_instance_pool_connector.clone();
         drop(parent_execution_state);
-        let (task_graph, num_tasks) = prepared_child.into_parts();
+        let (task_graph, _) = prepared_child.into_parts();
         let job_execution_state = JobExecutionState {
             state: JobState::Running,
             task_graph,
-            num_incomplete_tasks: AtomicUsize::new(num_tasks),
             inbound_queue_sender,
             task_instance_pool_connector,
         };
@@ -196,12 +192,8 @@ impl<
             outputs,
         } = recoverable_job_context;
 
-        let (num_incomplete_tasks, task_graph) = match state {
-            JobState::Ready | JobState::Running => {
-                let num_tasks = submission.task_graph().get_num_tasks();
-                let task_graph = TaskGraph::create(submission).await?;
-                (num_tasks, task_graph)
-            }
+        let task_graph = match state {
+            JobState::Ready | JobState::Running => TaskGraph::create(submission).await?,
             JobState::CommitReady => {
                 let Some(commit_task_descriptor) =
                     submission.task_graph().get_commit_task_descriptor()
@@ -217,12 +209,11 @@ impl<
                     ))
                     .into());
                 };
-                let task_graph = TaskGraph::recover_from_commit_ready(
+                TaskGraph::recover_from_commit_ready(
                     commit_task_descriptor,
                     submission.task_graph().get_cleanup_task_descriptor(),
                     outputs,
-                );
-                (0, task_graph)
+                )
             }
             JobState::CleanupReady => {
                 let Some(cleanup_task_descriptor) =
@@ -233,8 +224,7 @@ impl<
                     ))
                     .into());
                 };
-                let task_graph = TaskGraph::recover_from_cleanup_ready(cleanup_task_descriptor);
-                (0, task_graph)
+                TaskGraph::recover_from_cleanup_ready(cleanup_task_descriptor)
             }
             other => {
                 return Err(InternalError::UnexpectedJobState {
@@ -248,7 +238,6 @@ impl<
         let job_execution_state = JobExecutionState {
             state,
             task_graph,
-            num_incomplete_tasks: AtomicUsize::new(num_incomplete_tasks),
             inbound_queue_sender,
             task_instance_pool_connector,
         };
@@ -501,7 +490,7 @@ impl<
     /// * [`InternalError::TaskGraphCorrupted`] if no incomplete tasks remain while new ready tasks
     ///   are generated.
     /// * Forwards [`JobExecutionStateHandle::read_running`]'s return values on failure.
-    /// * Forwards [`SharedTaskControlBlock::succeed_task_instance`]'s return values on failure.
+    /// * Forwards [`SharedTaskControlBlock::succeed_for_job`]'s return values on failure.
     /// * Forwards [`JobControlBlock::hit_hook`]'s return values on failure.
     /// * Forwards [`InboundQueueSender::send_task_ready`]'s return values on failure.
     /// * Forwards [`TaskGraph::read_output_payloads`]'s return values on failure.
@@ -519,8 +508,8 @@ impl<
             .task_graph
             .get_task_control_block(task_index)
             .ok_or(InternalError::TaskIndexOutOfBound)?;
-        let (ready_task_indices, partial_mutation_guard) = tcb
-            .succeed_task_instance(
+        let (done, partial_mutation_guard) = tcb
+            .succeed_for_job(
                 task_instance_id,
                 task_outputs,
                 prepared_children,
@@ -531,13 +520,9 @@ impl<
             .await?;
         jcb.hit_hook(HookPoint::TaskSuccessAfterTcbFlip, Some(task_instance_id))
             .await?;
-        // NOTE: `fetch_sub` returns the previous value, so the new count is the returned value
-        // minus 1.
-        //
-        // `AcqRel` orders every sibling's output and prepared-children writes before the last
-        // reporter reads them below.
-        let previous = job.num_incomplete_tasks.fetch_sub(1, Ordering::AcqRel);
-        match super::completion::after_task_success(previous, !ready_task_indices.is_empty()) {
+        // The counter's SeqCst decrement orders sibling output writes before final collection.
+        let (action, ready_task_indices) = done.finish().into_parts();
+        match action {
             AfterTaskSuccess::ReadyTasksAfterCompletion => {
                 return Err(InternalError::TaskGraphCorrupted(
                     "no incomplete tasks while new ready task indices are generated".to_owned(),
@@ -836,8 +821,8 @@ impl<
     /// * [`InternalError::CacheDbDivergence`] if the cached state is not `from`.
     pub(crate) async fn apply_tree_state(
         &self,
-        change: CommittedTransition<'_>,
-    ) -> Result<(), CacheError> {
+        change: CommittedTransition,
+    ) -> Result<AppliedToJob, CacheError> {
         let Transition { from, to, .. } = *change.transition();
         let jcb = &self.inner;
         let mut job = if let Some(job) = jcb.job_execution_state.try_write() {
@@ -853,13 +838,14 @@ impl<
                 .await;
             jcb.job_execution_state.write().await
         };
-        change
-            .apply(&mut job.state)
-            .map_err(|actual| InternalError::CacheDbDivergence {
-                job_id: jcb.id,
-                expected: from,
-                actual,
-            })?;
+        let applied =
+            change
+                .apply(&mut job.state)
+                .map_err(|actual| InternalError::CacheDbDivergence {
+                    job_id: jcb.id,
+                    expected: from,
+                    actual,
+                })?;
         let is_deactivated = matches!(
             to,
             JobState::Failed | JobState::Cancelled | JobState::CleanupReady
@@ -875,7 +861,7 @@ impl<
             job.task_graph.finalize();
         }
         drop(job);
-        Ok(())
+        Ok(applied)
     }
 
     #[cfg(test)]
@@ -889,8 +875,9 @@ impl<
             from,
             to,
         };
-        self.apply_tree_state(CommittedTransition::for_test(&transition))
+        self.apply_tree_state(CommittedTransition::for_test(transition))
             .await
+            .map(|_| ())
     }
 
     /// Submits an event of `kind` of this job to the job's tree, disarms `partial_mutation_guard`,
@@ -1260,8 +1247,9 @@ impl<R: InboundQueueSender, T: TaskInstancePoolConnector> JobExecutionStateHandl
     ///
     /// # Errors
     ///
-    /// Returns [`InternalError::JobNotStarted`] before start or
-    /// [`StaleStateError::JobNoLongerRunning`] after the job leaves [`JobState::Running`].
+    /// Returns an error if:
+    ///
+    /// * Forwards [`validate_and_read`]'s return values on failure.
     async fn read_running(
         &self,
     ) -> Result<RwLockReadGuard<'_, JobExecutionState<R, T>>, CacheError> {
@@ -1275,8 +1263,9 @@ impl<R: InboundQueueSender, T: TaskInstancePoolConnector> JobExecutionStateHandl
     ///
     /// # Errors
     ///
-    /// Returns [`InternalError::UnexpectedJobState`] for a ready or running job, or
-    /// [`StaleStateError::JobNoLongerCommitReady`] for any other mismatch.
+    /// Returns an error if:
+    ///
+    /// * Forwards [`validate_and_read`]'s return values on failure.
     async fn read_commit_ready(
         &self,
     ) -> Result<RwLockReadGuard<'_, JobExecutionState<R, T>>, CacheError> {
@@ -1292,8 +1281,9 @@ impl<R: InboundQueueSender, T: TaskInstancePoolConnector> JobExecutionStateHandl
     ///
     /// # Errors
     ///
-    /// Returns [`StaleStateError::JobNoLongerCleanupReady`] for a terminal or blocked job, or
-    /// [`InternalError::UnexpectedJobState`] for any other mismatch.
+    /// Returns an error if:
+    ///
+    /// * Forwards [`validate_and_read`]'s return values on failure.
     async fn read_cleanup_ready(
         &self,
     ) -> Result<RwLockReadGuard<'_, JobExecutionState<R, T>>, CacheError> {
@@ -1309,8 +1299,9 @@ impl<R: InboundQueueSender, T: TaskInstancePoolConnector> JobExecutionStateHandl
     ///
     /// # Errors
     ///
-    /// Returns [`StaleStateError::JobNotSucceeded`] for any state other than
-    /// [`JobState::Succeeded`].
+    /// Returns an error if:
+    ///
+    /// * Forwards [`validate_and_read`]'s return values on failure.
     async fn read_succeeded(
         &self,
     ) -> Result<RwLockReadGuard<'_, JobExecutionState<R, T>>, CacheError> {
@@ -1324,7 +1315,9 @@ impl<R: InboundQueueSender, T: TaskInstancePoolConnector> JobExecutionStateHandl
     ///
     /// # Errors
     ///
-    /// Returns [`StaleStateError::JobAlreadyStarted`] for any state other than [`JobState::Ready`].
+    /// Returns an error if:
+    ///
+    /// * Forwards [`validate_and_read`]'s return values on failure.
     async fn read_ready(&self) -> Result<RwLockReadGuard<'_, JobExecutionState<R, T>>, CacheError> {
         self.validate_and_read(JobState::Ready, |_| StaleStateError::JobAlreadyStarted)
             .await
@@ -1336,7 +1329,10 @@ impl<R: InboundQueueSender, T: TaskInstancePoolConnector> JobExecutionStateHandl
     ///
     /// # Errors
     ///
-    /// Converts [`admission::check`]'s rejection into the cache error for the requested operation.
+    /// Returns an error if:
+    ///
+    /// * Forwards [`admission::check`]'s return values on failure, mapped into the cache error for
+    ///   the requested operation.
     async fn validate_and_read(
         &self,
         required: JobState,
@@ -1372,7 +1368,6 @@ struct JobExecutionState<
 > {
     state: JobState,
     task_graph: TaskGraph,
-    num_incomplete_tasks: AtomicUsize,
     inbound_queue_sender: InboundQueueSenderType,
     task_instance_pool_connector: TaskInstancePoolConnectorType,
 }
@@ -1578,10 +1573,7 @@ mod tests {
                 .expect("a child's event should go to its parent's tree");
             assert_eq!(pending.event.job_id, job.id());
             let execution_state = job.inner.job_execution_state.read().await;
-            assert_eq!(
-                execution_state.num_incomplete_tasks.load(Ordering::Acquire),
-                num_tasks
-            );
+            assert_eq!(execution_state.task_graph.num_incomplete_tasks(), num_tasks);
             assert_eq!(
                 execution_state
                     .task_graph

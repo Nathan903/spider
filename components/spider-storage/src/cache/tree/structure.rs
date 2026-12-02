@@ -1,7 +1,6 @@
 //! The structure of a job tree and the planning of its rounds of events.
 
-use std::collections::HashSet;
-
+#[cfg(any(test, debug_assertions))]
 use spider_core::job::JobState;
 use spider_core::types::id::JobId;
 
@@ -10,8 +9,9 @@ use crate::cache::tree::Plan;
 use crate::cache::tree::TreeEvent;
 use crate::cache::tree::TreeNode;
 use crate::cache::tree::TreeStructure;
-use crate::cache::tree::planner::Admission;
-use crate::cache::tree::planner::RoundPlanner;
+use crate::cache::tree::changes::build_round;
+use crate::cache::tree::nodes::ChildInsertError;
+use crate::cache::tree::planner::Overlay;
 
 impl TreeStructure {
     /// Plans a round of `events` against the tree's structure, in their order, each against the
@@ -32,20 +32,15 @@ impl TreeStructure {
     ///
     /// Returns an error if:
     ///
-    /// * [`InternalError::JobChangedTwiceInRound`] if an event would change a job that an earlier
-    ///   event of the round changes.
-    /// * Forwards [`RoundPlanner::plan_event`]'s return values on failure.
+    /// * Forwards [`build_round`]'s return values on failure.
     pub fn plan_events<'event_lifetime>(
         &self,
         events: impl IntoIterator<Item = &'event_lifetime TreeEvent>,
     ) -> Result<Plan, InternalError> {
-        let mut round_planner = RoundPlanner::new(self);
-        for event in events {
-            if let Admission::JobConflict(job_id) = round_planner.plan_event(event)? {
-                return Err(InternalError::JobChangedTwiceInRound(job_id));
-            }
-        }
-        Ok(round_planner.finish())
+        Ok(build_round(
+            Overlay::new(self),
+            events.into_iter().map(|event| (event.job_id, &event.kind)),
+        )?)
     }
 
     /// Inserts `children`, the registered children of the tree's job `parent_id`, into the tree,
@@ -62,19 +57,11 @@ impl TreeStructure {
         parent_id: JobId,
         children: Vec<(JobId, TreeNode)>,
     ) -> Result<(), InternalError> {
-        let mut child_ids = HashSet::with_capacity(children.len());
-        for (child_id, _) in &children {
-            if self.nodes.contains_key(child_id) || !child_ids.insert(*child_id) {
-                return Err(InternalError::JobAlreadyExists(*child_id));
-            }
-        }
-        let parent = self
-            .nodes
-            .get_mut(&parent_id)
-            .ok_or(InternalError::JobNotFound(parent_id))?;
-        parent.num_active_children = children.len();
-        self.nodes.extend(children);
-        Ok(())
+        self.install_children(parent_id, children)
+            .map_err(|e| match e {
+                ChildInsertError::MissingParent => InternalError::JobNotFound(parent_id),
+                ChildInsertError::Duplicate(id) => InternalError::JobAlreadyExists(id),
+            })
     }
 
     /// Sets the number of active children of the tree's job `job_id` to `num_active_children`.
@@ -89,11 +76,11 @@ impl TreeStructure {
         job_id: JobId,
         num_active_children: usize,
     ) -> Result<(), InternalError> {
-        self.nodes
-            .get_mut(&job_id)
-            .ok_or(InternalError::JobNotFound(job_id))?
-            .num_active_children = num_active_children;
-        Ok(())
+        if self.set_child_count(job_id, num_active_children) {
+            Ok(())
+        } else {
+            Err(InternalError::JobNotFound(job_id))
+        }
     }
 
     /// Checks the tree invariants that the structure can break, job by job in ascending ID order.
@@ -148,6 +135,7 @@ impl TreeStructure {
     /// # Returns
     ///
     /// An iterator over the tree's jobs and their nodes, in ascending ID order.
+    #[cfg(any(test, debug_assertions))]
     pub(crate) fn nodes(&self) -> impl Iterator<Item = (JobId, &TreeNode)> {
         let mut nodes: Vec<(JobId, &TreeNode)> = self
             .nodes

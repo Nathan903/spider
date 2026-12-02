@@ -22,6 +22,7 @@
 //! an error or a panic, shuts the service down fatally.
 
 mod event_batch;
+mod ordering;
 mod planned_round;
 mod round;
 #[cfg(test)]
@@ -36,6 +37,7 @@ use std::sync::Arc;
 use spider_core::types::id::JobId;
 use spider_utils::shutdown::ShutdownHandle;
 use tokio_util::task::TaskTracker;
+pub(crate) use written::AppliedToJob;
 pub(crate) use written::CommittedTransition;
 pub(crate) use written::Transition;
 

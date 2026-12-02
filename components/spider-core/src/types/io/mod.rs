@@ -1,5 +1,7 @@
+mod payload;
 mod task_graph_input;
 
+pub use payload::TaskOutput;
 use serde::Deserialize;
 use serde::Serialize;
 use spider_utils::wire::StreamDeserializer;
@@ -25,9 +27,6 @@ use crate::types::id::TaskInstanceId;
 pub enum TaskInput {
     ValuePayload(Vec<u8>),
 }
-
-/// Represents an output of a task.
-pub type TaskOutput = Vec<u8>;
 
 /// Errors produced while (de)serializing or (un)packing [`SerializedTaskOutputs`].
 #[derive(Debug, thiserror::Error)]

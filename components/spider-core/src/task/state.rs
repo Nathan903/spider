@@ -4,7 +4,7 @@
 use vstd::prelude::*;
 
 /// Enum for all possible states of a task.
-#[derive(Debug, Clone, Eq, PartialEq)]
+#[derive(Debug, Eq, PartialEq)]
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 pub enum TaskState {
     Pending,
@@ -30,5 +30,20 @@ impl TaskState {
     ))]
     pub const fn is_terminal(&self) -> bool {
         matches!(self, Self::Succeeded | Self::Failed(..) | Self::Cancelled)
+    }
+}
+
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+impl Clone for TaskState {
+    #[cfg_attr(verus_keep_ghost, verus_spec(clone => ensures clone == *self))]
+    fn clone(&self) -> Self {
+        match self {
+            Self::Pending => Self::Pending,
+            Self::Ready => Self::Ready,
+            Self::Running => Self::Running,
+            Self::Succeeded => Self::Succeeded,
+            Self::Failed(message) => Self::Failed(message.clone()),
+            Self::Cancelled => Self::Cancelled,
+        }
     }
 }

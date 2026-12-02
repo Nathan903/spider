@@ -1,6 +1,7 @@
 //! Membership and state of the non-terminal jobs in a tree.
 
 use std::collections::HashMap;
+use std::collections::HashSet;
 
 use spider_core::job::JobState;
 use spider_core::types::id::JobId;
@@ -103,6 +104,107 @@ impl TreeStructure {
     pub fn is_quiescent(&self) -> bool {
         self.nodes.is_empty()
     }
+
+    /// Registers a batch without partially changing the tree when an ID is invalid.
+    #[cfg_attr(verus_keep_ghost, verus_spec(r =>
+        requires obeys_key_model::<JobId>(),
+        ensures final(self).root() == old(self).root(),
+            r.is_ok() == (old(self).table().contains_key(parent_id)
+                && fresh(old(self).table(), children@, children@.len() as int)),
+            match r {
+                Ok(()) => {
+                    &&& installed(old(self).table(), final(self).table(), parent_id, children@)
+                    &&& registered_under(old(self).table(), parent_id, children@) ==>
+                        resident_children(final(self).table(), parent_id).len()
+                            == final(self).table()[parent_id].num_active_children
+                },
+                Err(_) => final(self).table() == old(self).table(),
+            },
+    ))]
+    pub(super) fn install_children(
+        &mut self,
+        parent_id: JobId,
+        children: Vec<(JobId, TreeNode)>,
+    ) -> Result<(), ChildInsertError> {
+        let mut child_ids = HashSet::with_capacity(children.len());
+        let mut i = 0;
+        #[cfg_attr(verus_keep_ghost, verus_spec(
+            invariant obeys_key_model::<JobId>(), self.table() == old(self).table(),
+                self.root() == old(self).root(), i <= children.len(),
+                fresh(old(self).table(), children@, i as int),
+                forall|k: JobId| #![auto] child_ids@.contains(k) <==>
+                    exists|j: int| #![auto] 0 <= j < i && children@[j].0 == k,
+            decreases children.len() - i,
+        ))]
+        while i < children.len() {
+            let child_id = children[i].0;
+            if self.nodes.contains_key(&child_id) || !child_ids.insert(child_id) {
+                return Err(ChildInsertError::Duplicate(child_id));
+            }
+            i += 1;
+        }
+        let Some(parent) = self.nodes.get(&parent_id) else {
+            return Err(ChildInsertError::MissingParent);
+        };
+        self.nodes.insert(
+            parent_id,
+            TreeNode {
+                num_active_children: children.len(),
+                ..*parent
+            },
+        );
+        #[cfg_attr(verus_keep_ghost, verus_spec(iter =>
+            invariant obeys_key_model::<JobId>(), iter.elements == children@,
+                self.root() == old(self).root(), old(self).table().contains_key(parent_id),
+                fresh(old(self).table(), children@, children@.len() as int),
+                self.table()[parent_id] == (TreeNode {
+                    num_active_children: children.len(), ..old(self).table()[parent_id]
+                }),
+                forall|j: int| #![auto] 0 <= j < iter.pos
+                    ==> self.table().contains_key(children@[j].0)
+                    && self.table()[children@[j].0] == children@[j].1,
+                forall|k: JobId| #![auto] self.table().contains_key(k)
+                    == (old(self).table().contains_key(k)
+                    || exists|j: int| #![auto] 0 <= j < iter.pos && children@[j].0 == k),
+                forall|k: JobId| #![auto] k != parent_id && old(self).table().contains_key(k)
+                    ==> self.table()[k] == old(self).table()[k],
+        ))]
+        for (id, node) in children {
+            self.nodes.insert(id, node);
+        }
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            if registered_under(old(self).table(), parent_id, children@) {
+                count_installed(old(self).table(), self.table(), parent_id, children@);
+            }
+        }
+        Ok(())
+    }
+
+    /// # Returns
+    ///
+    /// Whether the resident parent's active-child count was set.
+    #[cfg_attr(verus_keep_ghost, verus_spec(found =>
+        requires obeys_key_model::<JobId>(),
+        ensures found == old(self).table().contains_key(job_id),
+            final(self).root() == old(self).root(),
+            final(self).table() == if found { old(self).table().insert(job_id, TreeNode {
+                num_active_children: count, ..old(self).table()[job_id]
+            }) } else { old(self).table() },
+    ))]
+    pub(super) fn set_child_count(&mut self, job_id: JobId, count: usize) -> bool {
+        let Some(node) = self.nodes.get(&job_id) else {
+            return false;
+        };
+        self.nodes.insert(
+            job_id,
+            TreeNode {
+                num_active_children: count,
+                ..*node
+            },
+        );
+        true
+    }
 }
 
 /// A non-terminal job of a tree, as the planner sees it.
@@ -172,4 +274,70 @@ impl TreeNode {
             JobState::CleanupReady
         }
     }
+}
+
+#[cfg_attr(verus_keep_ghost, verifier::verify)]
+pub(super) enum ChildInsertError {
+    Duplicate(JobId),
+    MissingParent,
+}
+
+#[cfg(verus_keep_ghost)]
+verus! {
+pub(super) open spec fn resident_children(table: Map<JobId, TreeNode>,
+    parent: JobId) -> Set<JobId> {
+    table.dom().filter(|id: JobId| table[id].parent == Some(parent))
+}
+
+/// Registration adds all of the parent's resident children to a tree that had none for it yet.
+pub(super) open spec fn registered_under(old: Map<JobId, TreeNode>, parent: JobId,
+    children: Seq<(JobId, TreeNode)>) -> bool {
+    &&& resident_children(old, parent).is_empty()
+    &&& forall|i:int| 0 <= i < children.len() ==> children[i].1.parent == Some(parent)
+}
+
+proof fn count_installed(old: Map<JobId, TreeNode>, new: Map<JobId, TreeNode>,
+    parent: JobId, children: Seq<(JobId, TreeNode)>)
+    requires old.contains_key(parent), fresh(old,children,children.len() as int),
+        installed(old,new,parent,children), registered_under(old,parent,children),
+    ensures resident_children(new,parent).len() == children.len(),
+{
+    let ids = children.map_values(|c: (JobId, TreeNode)| c.0);
+    assert forall|k: JobId| #![auto] resident_children(new,parent).contains(k)
+        == ids.to_set().contains(k) by {
+        if resident_children(new,parent).contains(k) && old.contains_key(k) {
+            assert(k == parent || new[k] == old[k]);
+            assert(old[k].parent == Some(parent));
+            assert(resident_children(old,parent).contains(k));
+        }
+        if resident_children(new,parent).contains(k) {
+            let j = choose|j:int| 0 <= j < children.len() && children[j].0 == k;
+            assert(ids[j] == k);
+        }
+        if ids.to_set().contains(k) {
+            let j = choose|j:int| 0 <= j < ids.len() && ids[j] == k;
+            assert(new[k] == children[j].1);
+        }
+    }
+    assert(resident_children(new,parent) =~= ids.to_set());
+    assert(ids.no_duplicates());
+    ids.unique_seq_to_set();
+}
+
+/// Every ID in the prefix is both new to the tree and unique within the batch.
+pub(super) open spec fn fresh(old: Map<JobId, TreeNode>,
+    children: Seq<(JobId, TreeNode)>, n: int) -> bool {
+    &&& forall|i: int| #![auto] 0 <= i < n ==> !old.contains_key(children[i].0)
+    &&& forall|i: int, j: int| #![auto] 0 <= i < j < n ==> children[i].0 != children[j].0
+}
+
+pub(super) open spec fn installed(old: Map<JobId, TreeNode>, new: Map<JobId, TreeNode>,
+    parent: JobId, children: Seq<(JobId, TreeNode)>) -> bool {
+    &&& new[parent] == TreeNode { num_active_children: children.len() as usize, ..old[parent] }
+    &&& forall|j: int| #![auto] 0 <= j < children.len() ==> new.contains_key(children[j].0)
+        && new[children[j].0] == children[j].1
+    &&& forall|k: JobId| #![auto] new.contains_key(k) == (old.contains_key(k)
+        || exists|j: int| #![auto] 0 <= j < children.len() && children[j].0 == k)
+    &&& forall|k: JobId| #![auto] k != parent && old.contains_key(k) ==> new[k] == old[k]
+}
 }
