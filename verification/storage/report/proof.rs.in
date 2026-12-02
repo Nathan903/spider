@@ -1,0 +1,391 @@
+//! Contracts on report accounting, output slots, ready scans, session checks and guard drop.
+use vstd::prelude::*;
+use vstd::set_lib::{lemma_int_range, set_int_range};
+
+verus! {
+
+// @source task_states
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+// @source job_states
+
+impl TaskState {
+    fn is_terminal(&self) -> (r: bool)
+        ensures r == matches!(self, Self::Succeeded | Self::Failed(..) | Self::Cancelled),
+    {
+        // @source task_terminal
+    }
+}
+
+impl JobState {
+    fn is_terminal(&self) -> (r: bool)
+        ensures r == matches!(self, Self::Succeeded | Self::Failed | Self::Cancelled),
+    {
+        // @source job_terminal
+    }
+
+    fn is_running(&self) -> (r: bool)
+        ensures r == (self is Running),
+    {
+        // @source running
+    }
+}
+
+#[allow(inconsistent_fields)]
+enum CacheError {
+    JobNotStarted,
+    JobNoLongerRunning,
+    JobNoLongerCommitReady,
+    JobNoLongerCleanupReady,
+    JobNotSucceeded(JobState),
+    UnexpectedJobState { current: JobState, expected: JobState },
+    TaskOutputsLengthMismatch { expected: usize, actual: usize },
+    TaskOutputAlreadyWritten,
+    TaskGraphCorrupted(()),
+}
+type InternalError = CacheError;
+type StaleStateError = CacheError;
+
+struct JobExecutionState { state: JobState }
+
+impl JobExecutionState {
+    fn ensure_running(&self) -> (r: Result<(), CacheError>)
+        ensures r.is_ok() == (self.state is Running),
+    {
+        // @source ensure_running
+    }
+
+    fn ensure_commit_ready(&self) -> (r: Result<(), CacheError>)
+        ensures r.is_ok() == (self.state is CommitReady),
+    {
+        // @source ensure_commit_ready
+    }
+
+    fn ensure_cleanup_ready(&self) -> (r: Result<(), CacheError>)
+        ensures r.is_ok() == (self.state is CleanupReady),
+    {
+        // @source ensure_cleanup_ready
+    }
+
+    fn ensure_succeeded(&self) -> (r: Result<(), CacheError>)
+        ensures r.is_ok() == (self.state is Succeeded),
+    {
+        // @source ensure_succeeded
+    }
+}
+
+struct TaskBase { state: TaskState }
+struct Task {
+    base: TaskBase,
+    index: usize,
+    num_unfinished_parents: usize,
+    outputs: Vec<Option<Vec<u8>>>,
+}
+
+/// Checks the output count before the success path can flip the task state.
+fn check_arity(tcb: &Task, task_outputs: &Vec<Vec<u8>>) -> (r: Result<(), CacheError>)
+    ensures r.is_ok() == (tcb.outputs.len() == task_outputs.len()),
+{
+    // @source check_arity
+    Ok(())
+}
+
+/// The critical section for one output slot. This also covers a repeated or aliased writer.
+fn write_slot(output: &mut Option<Vec<u8>>, task_output: Vec<u8>) -> (r: Result<(), InternalError>)
+    ensures
+        old(output).is_some() ==> r.is_err() && *final(output) == *old(output),
+        old(output).is_none() ==> r.is_ok() && *final(output) == Some(task_output),
+{
+    // @source write_slot
+    Ok(())
+}
+
+/// Processes one predecessor notification under the successor's mutex.
+fn notify_successor(child_tcb: &mut Task, ready_child_indices: &mut Vec<usize>) -> (r: Result<(), CacheError>)
+    ensures
+        final(child_tcb).num_unfinished_parents == if old(child_tcb).num_unfinished_parents == 0 {
+            0int
+        } else { old(child_tcb).num_unfinished_parents - 1 },
+        r.is_ok() == (old(child_tcb).num_unfinished_parents > 0 &&
+            !(old(child_tcb).num_unfinished_parents == 1 && matches!(old(child_tcb).base.state,
+                TaskState::Succeeded | TaskState::Failed(..) | TaskState::Cancelled))),
+        if r.is_ok() && old(child_tcb).num_unfinished_parents == 1 {
+            &&& final(child_tcb).base.state is Ready
+            &&& final(ready_child_indices)@ == old(ready_child_indices)@.push(old(child_tcb).index)
+        } else {
+            &&& final(child_tcb).base.state == old(child_tcb).base.state
+            &&& final(ready_child_indices)@ == old(ready_child_indices)@
+        },
+{
+    // @source successor
+    Ok(())
+}
+
+/// The local effect of one AcqRel RMW in the atomic's modification order. This model
+/// makes no assertion about when operations on *other* locations become visible.
+struct Counter { value: usize }
+enum Ordering { AcqRel }
+impl Counter {
+    fn fetch_sub(&mut self, amount: usize, _order: Ordering) -> (prior: usize)
+        ensures prior == old(self).value, final(self).value == prior.wrapping_sub(amount),
+    {
+        let prior = self.value;
+        self.value = prior.wrapping_sub(amount);
+        prior
+    }
+}
+struct JobCounter { num_incomplete_tasks: Counter }
+
+/// `owed` includes both tasks not yet successful and reports between the flip and the debit.
+struct History {
+    owed: Set<int>,
+    not_succeeded: Set<int>,
+    nonempty_job: bool,
+    zero_observations: nat,
+}
+
+impl History {
+    spec fn valid(self, n: usize) -> bool {
+        &&& self.owed.finite()
+        &&& self.owed.len() == n
+        &&& self.not_succeeded.subset_of(self.owed)
+        &&& !self.nonempty_job ==> self.owed.is_empty()
+        &&& self.zero_observations == (if self.nonempty_job && n == 0 { 1nat } else { 0nat })
+    }
+
+    spec fn flip(self, id: int) -> Self {
+        Self { not_succeeded: self.not_succeeded.remove(id), ..self }
+    }
+
+    spec fn debit(self, id: int, observed: usize) -> Self {
+        Self { owed: self.owed.remove(id), zero_observations: self.zero_observations
+            + (if observed == 0 { 1nat } else { 0nat }), ..self }
+    }
+}
+
+/// Initializes one outstanding debit per regular task, including the empty graph case.
+proof fn initialize(n: usize) -> (h: History)
+    ensures h.valid(n), h.not_succeeded == set_int_range(0, n as int), h.owed == h.not_succeeded,
+{
+    lemma_int_range(0, n as int);
+    let ids = set_int_range(0, n as int);
+    History { owed: ids, not_succeeded: ids, nonempty_job: n != 0, zero_observations: 0 }
+}
+
+/// A successful TCB flip does not change the job counter.
+proof fn flip(h: History, n: usize, id: int)
+    requires h.valid(n), h.not_succeeded.contains(id),
+    ensures h.flip(id).valid(n), !h.flip(id).not_succeeded.contains(id), h.flip(id).owed.contains(id),
+{}
+
+/// Each positive counter value has an undelivered debit. At rest the counter is exact.
+proof fn at_rest(h: History, n: usize)
+    requires h.valid(n), h.owed.difference(h.not_succeeded).is_empty(),
+    ensures h.not_succeeded.len() == n,
+{
+    assert forall|id| h.owed.contains(id) implies h.not_succeeded.contains(id) by {
+        assert(!h.owed.difference(h.not_succeeded).contains(id));
+    }
+    assert(h.owed =~= h.not_succeeded);
+}
+
+/// One task suffices to disprove C7's equality between a flip and its debit.
+proof fn counterexample_to_always_equal()
+{
+    let h = initialize(1);
+    flip(h, 1, 0);
+    let after = h.flip(0);
+    assert(after.not_succeeded =~= Set::empty());
+    assert(after.valid(1) && after.not_succeeded.len() == 0);
+}
+
+/// Retires exactly one flipped task from either kind of counter.
+proof fn delivered(h: History, before: usize, after: usize, id: int)
+    requires h.valid(before), h.owed.contains(id), !h.not_succeeded.contains(id), after + 1 == before,
+    ensures h.debit(id, after).valid(after), after == 0 ==> h.not_succeeded.is_empty() && h.zero_observations == 0,
+{
+    let remaining = h.owed.remove(id);
+    if after == 0 { remaining.lemma_len0_is_empty(); }
+}
+
+/// The child counter counts predecessor reports not yet delivered to this child. Each edge
+/// must occur once in the parent's successor list and the child's initial predecessor set.
+fn deliver_parent(child: &mut Task, ready: &mut Vec<usize>, Ghost(h): Ghost<History>, Ghost(parent): Ghost<int>) -> (r: Result<(), CacheError>)
+    requires h.valid(old(child).num_unfinished_parents), h.owed.contains(parent), !h.not_succeeded.contains(parent),
+    ensures
+        h.debit(parent, final(child).num_unfinished_parents).valid(final(child).num_unfinished_parents),
+        final(ready)@ != old(ready)@ ==> h.not_succeeded.is_empty() && final(child).base.state is Ready,
+{
+    let ghost before = child.num_unfinished_parents;
+    proof { assert(h.owed.remove(parent).len() + 1 == h.owed.len()); }
+    let r = notify_successor(child, ready);
+    proof { delivered(h, before, child.num_unfinished_parents, parent); }
+    r
+}
+
+/// Accounts for a successful reporter in the modification order of the job counter.
+fn debit(job: &mut JobCounter, Ghost(h): Ghost<History>, Ghost(id): Ghost<int>) -> (n: usize)
+    requires
+        h.valid(old(job).num_incomplete_tasks.value), h.owed.contains(id), !h.not_succeeded.contains(id),
+    ensures
+        n == final(job).num_incomplete_tasks.value,
+        h.debit(id, n).valid(n),
+        n == 0 ==> h.not_succeeded.is_empty() && h.zero_observations == 0,
+{
+    let ghost before = job.num_incomplete_tasks.value;
+    proof { assert(h.owed.remove(id).len() + 1 == h.owed.len()); }
+    // @source decrement
+    proof { delivered(h, before, num_incomplete_tasks, id); }
+    num_incomplete_tasks
+}
+
+enum Action { Corrupt, PublishReady, Return, ReadOutputs }
+
+/// Classifies the next effect after a report, without executing queue or output I/O.
+fn next_action(num_incomplete_tasks: usize, ready_task_indices: &Vec<usize>) -> (action: Action)
+    ensures
+        (action is ReadOutputs) == (num_incomplete_tasks == 0 && ready_task_indices.len() == 0),
+        (action is PublishReady) == (num_incomplete_tasks != 0 && ready_task_indices.len() != 0),
+{
+    // @source after_decrement
+}
+
+/// Connects the actual read branch to the report accounting invariant.
+fn finish_report(job: &mut JobCounter, ready: &Vec<usize>, Ghost(h): Ghost<History>, Ghost(id): Ghost<int>) -> (action: Action)
+    requires h.valid(old(job).num_incomplete_tasks.value), h.owed.contains(id), !h.not_succeeded.contains(id),
+    ensures (action is ReadOutputs) ==> h.not_succeeded.is_empty(),
+{
+    let n = debit(job, Ghost(h), Ghost(id));
+    next_action(n, ready)
+}
+
+/// IDs with a Ready state among the first `n` mutex observations, in scan order.
+spec fn ready_prefix(tasks: Seq<Task>, n: nat) -> Seq<usize>
+    decreases n,
+{
+    if n == 0 { Seq::empty() } else {
+        let before = ready_prefix(tasks, (n - 1) as nat);
+        let t = tasks[n - 1];
+        if t.base.state is Ready { before.push(t.index) } else { before }
+    }
+}
+
+struct TaskGraph { tasks: Vec<Task> }
+impl TaskGraph {
+    fn get_all_ready_task_indices(&self) -> (indices: Vec<usize>)
+        ensures indices@ == ready_prefix(self.tasks@, self.tasks@.len()),
+    {
+        // @source ready_scan
+    }
+}
+
+enum Publication { None, Regular(Vec<usize>), Commit, Cleanup }
+
+/// Classifies a completed resend using the three independent job-lock observations. An
+/// unchanged eligible job therefore emits exactly its work; the scan need not be atomic.
+fn resend(running: &JobExecutionState, commit_ready: &JobExecutionState, cleanup_ready: &JobExecutionState,
+          tasks: &TaskGraph) -> (sent: Publication)
+    ensures
+        if running.state is Running {
+            let ids = ready_prefix(tasks.tasks@, tasks.tasks@.len());
+            if ids.len() == 0 { sent is None } else { sent matches Publication::Regular(v) && v@ == ids }
+        } else if commit_ready.state is CommitReady {
+            sent is Commit
+        } else if cleanup_ready.state is CleanupReady {
+            sent is Cleanup
+        } else { sent is None },
+{
+    let mut sent = Publication::None;
+    // @source resend
+}
+
+// @source session_id
+struct Session { session_id: SessionId }
+struct Storage { inner: Session }
+enum StorageServerError { StaleSession(SessionId) }
+enum DbError { CorruptedDbState, Fenced { current: SessionId, newer: SessionId } }
+
+impl Storage {
+    fn validate_session(&self, session_id: SessionId) -> (r: Result<(), StorageServerError>)
+        ensures r.is_ok() == (session_id == self.inner.session_id),
+    {
+        // @source rpc_session
+    }
+}
+
+impl Session {
+    fn ensure_fence_holds(&self, fence_session_id: Option<SessionId>) -> (r: Result<(), DbError>)
+        ensures
+            r.is_ok() == (fence_session_id == Some(self.session_id)),
+            if let Some(other) = fence_session_id {
+                other != self.session_id ==> r == Err::<(), _>(DbError::Fenced { current: self.session_id, newer: other })
+            } else { r.is_err() },
+    {
+        // @source db_session
+    }
+}
+
+/// The value assigned by a successful fence bump for one deployment.
+fn bump_value(stored: SessionId, candidate: SessionId) -> (next: SessionId)
+    ensures next >= stored, next >= candidate, next == stored || next == candidate,
+{
+    // @source bump_value
+}
+
+/// A superseded connector fails a locking read of the bumped row, even if an older
+/// process has since issued another bump. MariaDB's locking and visibility are external.
+fn check_after_bump(connector: &Session, stored: SessionId, candidate: SessionId) -> (r: Result<(), DbError>)
+    requires connector.session_id < stored || connector.session_id < candidate,
+    ensures r matches Err(DbError::Fenced { current, newer }) && current == connector.session_id && newer > current,
+{
+    connector.ensure_fence_holds(Some(bump_value(stored, candidate)))
+}
+
+/// Observes the fatal-shutdown request, not the subsequent process exit.
+struct ShutdownHandle { cancelled: bool, requested_fatal: bool }
+impl ShutdownHandle {
+    fn is_cancelled(&self) -> (r: bool) ensures r == self.cancelled { self.cancelled }
+    fn is_fatal(&self) -> (r: bool) ensures r == self.requested_fatal { self.requested_fatal }
+    fn shut_down_fatally(&mut self) ensures final(self).requested_fatal { self.requested_fatal = true; }
+}
+
+struct BodyError { fatal: bool }
+impl BodyError {
+    fn is_fatal(&self) -> (r: bool) ensures r == self.fatal { self.fatal }
+}
+struct JoinError { panic: bool }
+impl JoinError {
+    fn is_panic(&self) -> (r: bool) ensures r == self.panic { self.panic }
+}
+
+/// Disposition of the spawned body's outcome after the RPC stops waiting for it.
+fn abandoned_body(shutdown_handle: &ShutdownHandle, outcome: Result<Result<(), BodyError>, JoinError>) -> (request: bool)
+    ensures match outcome {
+        Err(e) => request == e.panic,
+        Ok(Err(e)) => request == (e.fatal && (!shutdown_handle.cancelled || shutdown_handle.requested_fatal)),
+        Ok(Ok(())) => !request,
+    },
+{
+    // @source abandoned_body
+    false
+}
+struct CommitterGuard { shutdown_handle: ShutdownHandle, is_disarmed: bool }
+impl CommitterGuard {
+    fn on_drop(&mut self)
+        ensures final(self).shutdown_handle.requested_fatal ==
+            (old(self).shutdown_handle.requested_fatal || !old(self).is_disarmed),
+    {
+        // @source committer_drop
+    }
+}
+
+struct Guard { shutdown_handle: ShutdownHandle }
+impl Guard {
+    fn armed_drop(&mut self, panicking: bool)
+        ensures final(self).shutdown_handle.requested_fatal == (old(self).shutdown_handle.requested_fatal
+            || panicking || !old(self).shutdown_handle.cancelled),
+    {
+        // @source guard_drop
+    }
+}
+}

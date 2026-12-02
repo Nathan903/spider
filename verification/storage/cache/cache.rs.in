@@ -1,0 +1,206 @@
+//! Cache operations projected onto job identity, state and enqueue time.
+
+use std::collections::{HashMap, VecDeque};
+use vstd::prelude::*;
+
+verus! {
+
+broadcast use {vstd::std_specs::hash::group_hash_axioms, vstd::seq_lib::lemma_seq_contains_after_push};
+
+#[derive(Clone, Copy)]
+struct Jcb {
+    id: u64,
+    identity: u64,
+}
+
+impl Jcb {
+    fn id(&self) -> (id: u64) ensures id == self.id { self.id }
+}
+
+// vstd models contains_key and insert but not the std::collections Entry API.
+// An exclusive reference to the map spans the lookup and insertion in both versions.
+type JobMap = HashMap<u64, Jcb>;
+
+fn insert(job_map: &mut JobMap, jcb: Jcb) -> (result: Result<(), u64>)
+    ensures
+        result == if old(job_map)@.contains_key(jcb.id) { Err(jcb.id) } else { Ok(()) },
+        final(job_map)@ == if result.is_ok() { old(job_map)@.insert(jcb.id, jcb) } else { old(job_map)@ },
+{
+// @insert
+}
+
+fn insert_many(job_map: &mut JobMap, jcbs: &Vec<Jcb>) -> (result: Result<(), u64>)
+    ensures
+        forall|id| #[trigger] final(job_map)@.contains_key(id) ==> old(job_map)@.contains_key(id)
+            || exists|i: int| 0 <= i < jcbs.len() && (#[trigger] jcbs@[i]).id == id,
+        forall|id| #[trigger] old(job_map)@.contains_key(id) ==> final(job_map)@.contains_pair(id, old(job_map)@[id]),
+        result.is_ok() ==> forall|i: int| 0 <= i < jcbs.len() ==> final(job_map)@.contains_pair((#[trigger] jcbs@[i]).id, jcbs@[i]),
+        result matches Err(id) ==> final(job_map)@.contains_key(id)
+            && exists|i: int| 0 <= i < jcbs.len() && (#[trigger] jcbs@[i]).id == id
+                && (old(job_map)@.contains_key(id) || exists|j: int| 0 <= j < i && (#[trigger] jcbs@[j]).id == id)
+                && forall|j: int| 0 <= j < i ==> final(job_map)@.contains_pair((#[trigger] jcbs@[j]).id, jcbs@[j]),
+{
+// @insert_many
+}
+
+/// Once evicted, a job cannot reappear in a batch unless the ID is supplied again.
+/// The database allocator, not the cache, must exclude retired IDs from `jcbs`.
+fn register_batch(job_map: &mut JobMap, jcbs: &Vec<Jcb>, Ghost(retired): Ghost<Set<u64>>) -> (r: Result<(), u64>)
+    requires
+        old(job_map)@.dom().disjoint(retired),
+        forall|i: int| 0 <= i < jcbs.len() ==> !retired.contains((#[trigger] jcbs@[i]).id),
+    ensures final(job_map)@.dom().disjoint(retired),
+{
+    insert_many(job_map, jcbs)
+}
+
+fn remove_batch(job_map: &mut JobMap, job_ids: &Vec<u64>) -> (count: usize)
+    ensures
+        forall|id| #[trigger] final(job_map)@.contains_key(id) == (old(job_map)@.contains_key(id) && !job_ids@.contains(id)),
+        forall|id| final(job_map)@.contains_key(id) ==> #[trigger] final(job_map)@[id] == old(job_map)@[id],
+{
+// @remove_batch
+}
+
+struct TerminatedJob {
+    job_id: u64,
+    enqueued_at: u128,
+}
+
+spec fn expired_prefix(initial: Seq<TerminatedJob>, ids: Seq<u64>, now: u128, retention: u128) -> bool {
+    forall|i: int| 0 <= i < ids.len() ==> ids[i] == #[trigger] initial[i].job_id
+        && initial[i].enqueued_at + retention <= now
+}
+
+// Time is measured in a common tick unit; duration_since saturates at zero.
+fn expired_ids(terminated_jobs: &mut VecDeque<TerminatedJob>, now: u128, retention: u128) -> (ids: Vec<u64>)
+    requires retention > 0,
+    ensures
+        final(terminated_jobs)@ == old(terminated_jobs)@.skip(ids.len() as int),
+        ids.len() <= old(terminated_jobs)@.len(),
+        expired_prefix(old(terminated_jobs)@, ids@, now, retention),
+        final(terminated_jobs)@.len() != 0 ==> final(terminated_jobs)@[0].enqueued_at + retention > now,
+{
+// @expired_ids
+}
+
+/// GC leaves every cached identity untouched unless an expired queue entry names it.
+fn gc_cycle(job_map: &mut JobMap, queue: &mut VecDeque<TerminatedJob>, now: u128, retention: u128)
+    requires retention > 0,
+    ensures
+        forall|id| old(job_map)@.contains_key(id) && !final(job_map)@.contains_key(id)
+            ==> exists|i: int| 0 <= i < old(queue)@.len() && #[trigger] old(queue)@[i].job_id == id
+                && old(queue)@[i].enqueued_at + retention <= now,
+        forall|id| final(job_map)@.contains_key(id) ==> #[trigger] final(job_map)@[id] == old(job_map)@[id],
+{
+    let ids = expired_ids(queue, now, retention);
+    remove_batch(job_map, &ids);
+    assert forall|id| old(job_map)@.contains_key(id) && !job_map@.contains_key(id)
+        implies exists|i: int| 0 <= i < old(queue)@.len() && #[trigger] old(queue)@[i].job_id == id
+            && old(queue)@[i].enqueued_at + retention <= now by {
+        let i = choose|i: int| 0 <= i < ids.len() && ids@[i] == id;
+        assert(old(queue)@[i].job_id == id);
+    }
+}
+
+// @job_state
+
+/// The state filter in the SQL query for recovery excludes a nonterminal state (C1).
+fn selected_for_recovery(state: JobState) -> (selected: bool)
+    ensures selected == (!matches!(state, JobState::Succeeded | JobState::Failed | JobState::Cancelled)
+        && state != JobState::BlockingOnChildren),
+{
+// @recovery_filter
+}
+
+impl JobState {
+    fn is_terminal(&self) -> (terminal: bool)
+        ensures terminal == matches!(self, Self::Succeeded | Self::Failed | Self::Cancelled),
+    {
+// @is_terminal
+    }
+}
+
+struct Job {
+    state: JobState,
+}
+
+// The exclusive reference stands for the successful try_write or awaited write guard.
+fn apply_tree_state(job: &mut Job, from: JobState, to: JobState) -> (result: Result<(), ()>)
+    ensures
+        result.is_ok() == (old(job).state == from),
+        final(job).state == if result.is_ok() { to } else { old(job).state },
+{
+// @apply_tree_state
+}
+
+#[derive(Clone, Copy)]
+struct Transition { job_id: u64, from: JobState, to: JobState }
+
+// IDs and states are the only fields used to apply an SQL update to a JCB.
+struct JobStateUpdate { job_id: u64, from: JobState, to: JobState }
+
+impl Transition {
+    fn from(update: &JobStateUpdate) -> (transition: Self)
+        ensures transition.job_id == update.job_id, transition.from == update.from, transition.to == update.to,
+    {
+// @from_update
+    }
+}
+
+// One arbitrary JCB observed throughout a round. An enqueue records an enqueue of that JCB only.
+fn apply_to_cache(job: &mut Job, transition: Transition) -> (result: Result<bool, ()>)
+    ensures
+        result.is_ok() == (old(job).state == transition.from),
+        final(job).state == if result.is_ok() { transition.to } else { old(job).state },
+        (result matches Ok(true)) <==> result.is_ok() && matches!(transition.to, JobState::Succeeded | JobState::Failed | JobState::Cancelled),
+{
+// @apply_to_cache
+}
+
+/// Models a successful SQL write to one observed row of a batch containing that ID at most once.
+fn committed_state(updates: &Vec<Transition>, id: u64, initial: JobState) -> (db: JobState)
+    requires unique_for(updates@, id),
+    ensures
+        forall|i: int| 0 <= i < updates.len() && #[trigger] updates@[i].job_id == id ==> db == updates@[i].to,
+        !updated(updates@, id, updates.len() as int) ==> db == initial,
+{
+    let mut db = initial;
+    for i in 0..updates.len()
+        invariant
+            unique_for(updates@, id),
+            !updated(updates@, id, i as int) ==> db == initial,
+            forall|j: int| 0 <= j < i && #[trigger] updates@[j].job_id == id ==> db == updates@[j].to,
+    {
+        if updates[i].job_id == id { db = updates[i].to; }
+    }
+    db
+}
+
+spec fn updated(updates: Seq<Transition>, id: u64, end: int) -> bool {
+    exists|i: int| 0 <= i < end && #[trigger] updates[i].job_id == id
+}
+
+spec fn unique_for(updates: Seq<Transition>, id: u64) -> bool {
+    forall|i: int, j: int| 0 <= i < j < updates.len() ==>
+        !(#[trigger] updates[i].job_id == id && #[trigger] updates[j].job_id == id)
+}
+
+// The adapter supplies the effects of SQL, the plan and helper calls; the source supplies their order.
+// `stop_at` allows an opaque helper on any single transition to return an error before the JCB apply.
+fn run_round(job: &mut Job, id: u64, updates: &Vec<Transition>, has_children: bool,
+    write_result: Result<(), ()>, on_write_error: Result<(), ()>, stop_at: usize, registration_result: Result<(), ()>, publish_result: Result<(), ()>,
+    db: &mut JobState) -> (result: Result<(), ()>)
+    requires old(job).state == *old(db), unique_for(updates@, id),
+    ensures
+        final(job).state == old(job).state || final(job).state == *final(db),
+        result.is_ok() ==> final(job).state == *final(db),
+        write_result.is_err() ==> final(job).state == old(job).state,
+{
+    let mut committed = false;
+    let mut registered = false;
+    let mut applied = 0usize;
+// @run_round
+}
+
+}
