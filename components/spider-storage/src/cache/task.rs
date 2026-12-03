@@ -2257,6 +2257,75 @@ mod tests {
             .expect("registration after force_remove should succeed");
     }
 
+    // C6's diagram omits these direct cancellation edges.
+    #[tokio::test]
+    async fn c6_cancel_pending_and_ready() {
+        let mut task_graph = build_diamond_task_graph("a", "b").await;
+        let ready = task_graph.get_task_control_block(0).unwrap();
+        let pending = task_graph.get_task_control_block(1).unwrap();
+        assert_eq!(ready.inner.lock().await.base.state, TaskState::Ready);
+        assert_eq!(pending.inner.lock().await.base.state, TaskState::Pending);
+
+        task_graph.cancel_non_terminal().await;
+        assert_eq!(ready.inner.lock().await.base.state, TaskState::Cancelled);
+        assert_eq!(pending.inner.lock().await.base.state, TaskState::Cancelled);
+    }
+
+    // A report identifies an instance only by its u64 ID. Once that ID is reused, the TCB
+    // cannot distinguish a late report from the removed instance from a report by the new one.
+    #[tokio::test]
+    async fn c6_removed_instance_id_reuse_accepts_late_report() {
+        let task_graph = build_task_graph_with_single_tcb(1, 0, 0, 0).await;
+        let tcb = task_graph.get_task_control_block(0).unwrap();
+        const REUSED_ID: TaskInstanceId = 1;
+
+        tcb.register_task_instance(REUSED_ID).await.unwrap();
+        assert!(tcb.force_remove_task_instance(REUSED_ID).await);
+        assert!(matches!(
+            succeed_instance(&tcb, REUSED_ID, vec![]).await,
+            Err(CacheError::StaleState(
+                StaleStateError::InvalidTaskInstanceId
+            ))
+        ));
+
+        tcb.register_task_instance(REUSED_ID).await.unwrap();
+        succeed_instance(&tcb, REUSED_ID, vec![]).await.unwrap();
+        assert_eq!(tcb.inner.lock().await.base.state, TaskState::Succeeded);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn c6_concurrent_successes_accept_only_one() {
+        let task_graph = build_task_graph_with_single_tcb(2, 0, 0, 0).await;
+        let tcb = task_graph.get_task_control_block(0).unwrap();
+        tcb.register_task_instance(1).await.unwrap();
+        tcb.register_task_instance(2).await.unwrap();
+
+        let barrier = Arc::new(tokio::sync::Barrier::new(2));
+        let mut reports = Vec::new();
+        for id in [1, 2] {
+            let tcb = tcb.clone();
+            let barrier = barrier.clone();
+            reports.push(tokio::spawn(async move {
+                barrier.wait().await;
+                succeed_instance(&tcb, id, vec![]).await
+            }));
+        }
+
+        let mut successes = 0;
+        let mut stale = 0;
+        for report in reports {
+            match report.await.unwrap() {
+                Ok(_) => successes += 1,
+                Err(CacheError::StaleState(StaleStateError::TaskAlreadyTerminated(
+                    TaskState::Succeeded,
+                ))) => stale += 1,
+                other => panic!("unexpected success-report result: {other:?}"),
+            }
+        }
+        assert_eq!(successes, 1);
+        assert_eq!(stale, 1);
+    }
+
     /// Force-removing one of two instances keeps the task running. The removed instance can no
     /// longer succeed, but the surviving instance can.
     #[tokio::test(flavor = "multi_thread")]
