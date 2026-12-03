@@ -55,6 +55,8 @@ impl<'a, C> SuccessReport<'a, C> {
             remaining.is_none() ==> final(parents).pending_spec() == old(parents).pending_spec(),
             remaining.is_some() <==> has_next(old(self).position() as int, old(self).elements().len())
                 && old(parents).pending_spec().contains(old(self).task()),
+            // Only a successful notification to a child with one pending parent returns zero.
+            (remaining == Some(0usize)) <==> remaining.is_some() && old(parents).pending_spec().len() == 1,
             remaining.is_some() ==> crate::applied(old(parents).pending_spec(), old(self).task(),
                 final(parents).pending_spec(), remaining.unwrap() as int),
     {

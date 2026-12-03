@@ -246,7 +246,7 @@ proof fn debit(g: Job, pending: Set<Task>, p: Task)
 // Show that one event changes each counter by exactly as much as its set
 // changes. The extra postconditions justify machine-word subtraction and
 // identify the reporter whose atomic decrement changes the job count to zero.
-proof fn step_accounting(g: Job, s: State, e: Event)
+pub(super) proof fn step_accounting(g: Job, s: State, e: Event)
     requires g.well_formed(), accounting(g, s),
     ensures accounting(g, step(g, s, e)),
         match dispatch(g, s, e) {
@@ -367,6 +367,27 @@ pub open spec fn run(g: Job, trace: Seq<Event>) -> State
 {
     if trace.len() == 0 { initial(g) }
     else { step(g, run(g, trace.drop_last()), trace.last()) }
+}
+
+/// Collect the parent ID and the caller for each notification to this child
+/// that returned a remaining count of zero. Keeping a sequence counts repeated
+/// observations even if the same caller ID appears more than once.
+pub open spec fn parent_zero_observers(g: Job, trace: Seq<Event>, child: Task) -> Seq<(Task, Reporter)>
+    decreases trace.len(),
+{
+    if trace.len() == 0 {
+        Seq::empty()
+    } else {
+        let prefix = trace.drop_last();
+        let observers = parent_zero_observers(g, prefix, child);
+        let s = run(g, prefix);
+        let e = trace.last();
+        match dispatch(g, s, e) {
+            Effect::Child(parent, c) if c == child && step(g, s, e).parents_left[c] == 0 =>
+                observers.push((parent, s.calls[parent].reporter)),
+            _ => observers,
+        }
+    }
 }
 
 // Induct on the length of an arbitrary finite trace. drop_last() supplies the
