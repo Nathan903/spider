@@ -1,0 +1,22 @@
+[package]
+name = "spider-task-fsm-c6"
+version = "0.1.0"
+edition = "2021"
+
+[package.metadata.verus]
+verify = true
+
+[workspace]
+
+[dependencies]
+vstd = { path = "/home/nathan/verus/source/vstd" }
+builtin = { package = "verus_builtin", path = "/home/nathan/verus/source/builtin" }
+builtin_macros = { package = "verus_builtin_macros", path = "/home/nathan/verus/source/builtin_macros" }
+state_machines_macros = { package = "verus_state_machines_macros", path = "/home/nathan/verus/source/state_machines_macros" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = [
+  'cfg(verus_keep_ghost)',
+  'cfg(verus_verify_core)',
+  'cfg(verus_keep_ghost_body)',
+] }
