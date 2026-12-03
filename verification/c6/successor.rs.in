@@ -1,0 +1,42 @@
+
+mod successor {
+    use super::*;
+
+    verus! {
+
+    // Only the fields touched under the successor lock participate in its task view.
+    struct Child {
+        num_unfinished_parents: usize,
+        base: TaskControlBlockBase,
+    }
+
+    impl Child {
+        spec fn task(&self) -> Task {
+            self.base.task(self.num_unfinished_parents as nat)
+        }
+    }
+
+    enum InternalError { TaskGraphCorrupted(String) }
+
+    impl InternalError {
+        /// # Returns
+        /// The model's category for a corrupt graph, independent of the diagnostic text.
+        fn into(self) -> (r: Reply)
+            ensures r == Reply::OtherError,
+        {
+            Reply::OtherError
+        }
+    }
+
+    /// Checks one iteration after acquiring the successor lock. Moving to the next successor
+    /// returns from this single-successor projection.
+    fn parent_done(child_tcb: &mut Child) -> (r: Result<(), Reply>)
+        ensures (final(child_tcb).task(), match r { Ok(()) => Reply::Ok, Err(e) => e })
+            == step(old(child_tcb).task(), Op::ParentDone),
+    {
+        // @child_update
+        Ok(())
+    }
+
+    } // verus!
+}
