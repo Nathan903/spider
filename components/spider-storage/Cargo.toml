@@ -28,6 +28,7 @@ const_format = { workspace = true }
 dashmap = { workspace = true }
 secrecy = { workspace = true }
 serde = { workspace = true }
+spider-accounting = { workspace = true }
 spider-core = { workspace = true }
 spider-derive = { workspace = true }
 spider-proto-rust = { workspace = true }

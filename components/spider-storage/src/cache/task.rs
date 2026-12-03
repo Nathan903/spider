@@ -3,6 +3,9 @@ use std::collections::HashMap;
 use std::collections::HashSet;
 use std::sync::Arc;
 
+use spider_accounting::{
+    CompletionCounter, CompletionToken, ParentCounter, PropagatedSuccess, SuccessReport,
+};
 use spider_core::task::Task;
 use spider_core::task::TaskGraph as SubmittedTaskGraph;
 use spider_core::task::TaskIndex;
@@ -39,12 +42,19 @@ use crate::test_hooks::TestHooks;
 /// Represents the task graph in the cache as a collection of TCBs.
 pub struct TaskGraph {
     tasks: Vec<SharedTaskControlBlock>,
+    #[cfg(test)]
+    completion_counter: Arc<CompletionCounter>,
     outputs: Vec<OutputReader>,
     commit_task: Option<SharedTerminationTaskControlBlock>,
     cleanup_task: Option<SharedTerminationTaskControlBlock>,
 }
 
 impl TaskGraph {
+    #[cfg(test)]
+    pub(super) fn num_incomplete_tasks(&self) -> usize {
+        self.completion_counter.remaining()
+    }
+
     /// Factory function.
     ///
     /// Creates a new task graph from a validated job submission.
@@ -84,6 +94,8 @@ impl TaskGraph {
             .collect();
         Self {
             tasks: vec![],
+            #[cfg(test)]
+            completion_counter: CompletionCounter::new(0).0,
             outputs,
             commit_task: Some(SharedTerminationTaskControlBlock::create(
                 commit_task_descriptor,
@@ -103,6 +115,8 @@ impl TaskGraph {
     ) -> Self {
         Self {
             tasks: vec![],
+            #[cfg(test)]
+            completion_counter: CompletionCounter::new(0).0,
             outputs: vec![],
             commit_task: None,
             cleanup_task: Some(SharedTerminationTaskControlBlock::create(
@@ -284,13 +298,23 @@ impl TaskGraph {
             .collect::<Result<_, InternalError>>()?;
 
         let num_tasks = submitted_task_graph.get_num_tasks();
+        let (counter, tokens) = CompletionCounter::new(num_tasks);
+        #[cfg(not(test))]
+        drop(counter); // Each token retains its counter.
         let mut tcb_buffer = HashMap::new();
-        for task_index in (0..num_tasks).rev() {
+        for token in tokens {
+            let task_index = token.task_index();
             let task = submitted_task_graph.get_task(task_index).ok_or_else(|| {
                 InternalError::TaskGraphCorrupted("task index out-of-range".to_owned())
             })?;
+            if task.get_index() != task_index {
+                return Err(InternalError::TaskGraphCorrupted(
+                    "completion token and task indices differ".to_owned(),
+                ));
+            }
             let tcb =
-                SharedTaskControlBlock::create(task, &tcb_buffer, &dataflow_dep_buffer).await?;
+                SharedTaskControlBlock::create(task, token, &tcb_buffer, &dataflow_dep_buffer)
+                    .await?;
             tcb_buffer.insert(task.get_index(), tcb);
         }
 
@@ -314,6 +338,8 @@ impl TaskGraph {
 
         Ok(Self {
             tasks,
+            #[cfg(test)]
+            completion_counter: counter,
             outputs,
             commit_task,
             cleanup_task,
@@ -325,7 +351,6 @@ impl TaskGraph {
 /// before the report reaches its job.
 pub struct PreparedChild {
     graph: TaskGraph,
-    num_tasks: usize,
     submission: ValidatedCompressedJobSubmission,
 }
 
@@ -355,15 +380,10 @@ impl PreparedChild {
             compressed_serialized_task_graph,
             compressed_serialized_job_inputs,
         )?;
-        let num_tasks = validated_submission.task_graph().get_num_tasks();
         let (submitted_task_graph, task_graph_input, submission) =
             validated_submission.into_parts();
         let graph = TaskGraph::from_parts(submitted_task_graph, task_graph_input).await?;
-        Ok(Self {
-            graph,
-            num_tasks,
-            submission,
-        })
+        Ok(Self { graph, submission })
     }
 
     /// # Returns
@@ -374,17 +394,11 @@ impl PreparedChild {
         &self.submission
     }
 
-    /// Consumes the prepared child and returns its task graph and the number of tasks in it.
-    ///
-    /// # Returns
-    ///
-    /// A tuple containing:
-    ///
-    /// * The child's task graph.
-    /// * The number of tasks in the task graph.
+    /// Returns the prepared graph and the number of regular tasks it contains.
     #[must_use]
     pub fn into_parts(self) -> (TaskGraph, usize) {
-        (self.graph, self.num_tasks)
+        let num_tasks = self.graph.tasks.len();
+        (self.graph, num_tasks)
     }
 }
 
@@ -437,6 +451,7 @@ impl SharedTaskControlBlock {
     ///
     /// * A vector of indices of the child tasks that become ready after the task instance succeeds.
     /// * The guard that `new_partial_mutation_guard` created.
+    /// * The single-use token for applying this task's job decrement.
     ///
     /// # Errors
     ///
@@ -445,8 +460,8 @@ impl SharedTaskControlBlock {
     /// * [`CacheError::TaskOutputsLengthMismatch`] if the number of task outputs doesn't match the
     ///   number of outputs of the task.
     /// * [`InternalError::TaskGraphCorrupted`] if:
-    ///   * Attempting to mark a parent of a child task as completed, but the child task's
-    ///     unfinished parent counter is already 0.
+    ///   * A child has no outstanding notification from this parent.
+    ///   * The task has no completion token.
     ///   * Attempting to update a child task after parent completion, but the child task is already
     ///     in a terminal state.
     /// * Forwards [`TaskControlBlockBase::succeed_task_instance`]'s return values on failure.
@@ -460,7 +475,14 @@ impl SharedTaskControlBlock {
         new_partial_mutation_guard: impl FnOnce() -> PartialMutationGuard<'guard>,
         hooks: &TestHooks,
         context: impl FnOnce() -> HookContext,
-    ) -> Result<(Vec<TaskIndex>, PartialMutationGuard<'guard>), CacheError> {
+    ) -> Result<
+        (
+            Vec<TaskIndex>,
+            PartialMutationGuard<'guard>,
+            PropagatedSuccess,
+        ),
+        CacheError,
+    > {
         let mut tcb = self.inner.lock().await;
         if task_outputs.len() != tcb.outputs.len() {
             return Err(CacheError::TaskOutputsLengthMismatch {
@@ -479,42 +501,41 @@ impl SharedTaskControlBlock {
         hooks
             .hit(HookPoint::TaskSuccessBeforeSuccessorLock, context)
             .await?;
-        let result: Result<_, InternalError> = {
-            let mut ready_child_indices = Vec::new();
-            for child in &tcb.children {
-                let mut child_tcb = child.inner.lock().await;
-                if child_tcb.num_unfinished_parents == 0 {
-                    return Err(InternalError::TaskGraphCorrupted(
-                        "child task has no unfinished parents remaining when processing parent \
-                         completion"
-                            .to_owned(),
-                    )
-                    .into());
-                }
-                child_tcb.num_unfinished_parents -= 1;
-                if child_tcb.num_unfinished_parents != 0 {
-                    continue;
-                }
-
-                // In practice, this update is guarded by a read lock on the task graph, which
-                // guarantees that the child tasks shouldn't be terminated, as the parent is
-                // not.
-                if child_tcb.base.state.is_terminal() {
-                    return Err(InternalError::TaskGraphCorrupted(
-                        "child task is already in a terminal state when processing parent \
-                         completion"
-                            .to_owned(),
-                    )
-                    .into());
-                }
-                child_tcb.base.state = TaskState::Ready;
-                ready_child_indices.push(child_tcb.index);
+        let token = tcb.completion.take().ok_or_else(|| {
+            InternalError::TaskGraphCorrupted("missing task completion token".to_owned())
+        })?;
+        let mut report = SuccessReport::begin(token, &tcb.children);
+        let mut ready_child_indices = Vec::new();
+        while let Some(child) = report.next_child() {
+            let mut child_tcb = child.inner.lock().await;
+            let remaining = report.notify(&mut child_tcb.parents).ok_or_else(|| {
+                InternalError::TaskGraphCorrupted(
+                    "parent was already counted or is not a predecessor".to_owned(),
+                )
+            })?;
+            if remaining != 0 {
+                continue;
             }
-            drop(tcb);
 
-            Ok(ready_child_indices)
-        };
-        Ok((result?, partial_mutation_guard))
+            // In practice, this update is guarded by a read lock on the task graph, which
+            // guarantees that the child tasks shouldn't be terminated, as the parent is
+            // not.
+            if child_tcb.base.state.is_terminal() {
+                return Err(InternalError::TaskGraphCorrupted(
+                    "child task is already in a terminal state when processing parent \
+                         completion"
+                        .to_owned(),
+                )
+                .into());
+            }
+            child_tcb.base.state = TaskState::Ready;
+            ready_child_indices.push(child_tcb.index);
+        }
+        let completion = report.finish().ok_or_else(|| {
+            InternalError::TaskGraphCorrupted("incomplete child notifications".to_owned())
+        })?;
+        drop(tcb);
+        Ok((ready_child_indices, partial_mutation_guard, completion))
     }
 
     /// Marks a task instance as failed.
@@ -546,23 +567,6 @@ impl SharedTaskControlBlock {
     pub async fn force_remove_task_instance(&self, instance_id: TaskInstanceId) -> bool {
         let mut tcb = self.inner.lock().await;
         tcb.base.force_remove_task_instance(instance_id)
-    }
-
-    /// Resets the task control block to the initial state.
-    pub async fn reset(&self) {
-        let mut tcb = self.inner.lock().await;
-        tcb.base.instance_pool.reset();
-        tcb.base.retry_counter.reset();
-        tcb.num_unfinished_parents = tcb.num_parents;
-        tcb.base.state = if tcb.num_parents == 0 {
-            TaskState::Ready
-        } else {
-            TaskState::Pending
-        };
-        for output_writer in &tcb.outputs {
-            *output_writer.write().await = None;
-        }
-        tcb.prepared_children.clear();
     }
 
     /// Marks the TCB state cancelled.
@@ -603,12 +607,13 @@ impl SharedTaskControlBlock {
     ///   * Any input task has an unset input, or any non-input task has an input set.
     async fn create(
         task: &Task,
+        token: CompletionToken,
         tcb_buffer: &HashMap<TaskIndex, Self>,
         dataflow_dep_buffer: &[SharedRw<ValuePayload>],
     ) -> Result<Self, InternalError> {
         let index = task.get_index();
-        let num_parents = task.get_parent_indices().len();
-        let state = if num_parents == 0 {
+        let parents = ParentCounter::new(task.get_parent_indices());
+        let state = if parents.remaining() == 0 {
             TaskState::Ready
         } else {
             TaskState::Pending
@@ -677,8 +682,8 @@ impl SharedTaskControlBlock {
                 timeout_policy,
             },
             index,
-            num_parents,
-            num_unfinished_parents: num_parents,
+            parents,
+            completion: Some(token),
             children,
             inputs: input_readers,
             outputs: output_writers,
@@ -878,15 +883,10 @@ impl InstancePool {
     fn is_empty(&self) -> bool {
         self.instance_ids.is_empty()
     }
-
-    fn reset(&mut self) {
-        self.instance_ids.clear();
-    }
 }
 
 /// A counter for tracking the number of retries left for a task.
 struct RetryCounter {
-    max_num_retries_allowed: usize,
     retry_count: usize,
 }
 
@@ -898,7 +898,6 @@ impl RetryCounter {
     /// A newly created instance of [`RetryCounter`].
     const fn new(max_num_retries_allowed: usize) -> Self {
         Self {
-            max_num_retries_allowed,
             retry_count: max_num_retries_allowed,
         }
     }
@@ -916,10 +915,6 @@ impl RetryCounter {
         let num_retries_left = self.retry_count;
         self.retry_count -= 1;
         num_retries_left
-    }
-
-    const fn reset(&mut self) {
-        self.retry_count = self.max_num_retries_allowed;
     }
 }
 
@@ -1098,8 +1093,8 @@ impl TaskControlBlockBase {
 struct TaskControlBlock {
     base: TaskControlBlockBase,
     index: TaskIndex,
-    num_parents: usize,
-    num_unfinished_parents: usize,
+    parents: ParentCounter,
+    completion: Option<CompletionToken>,
     children: Vec<SharedTaskControlBlock>,
     inputs: Vec<InputReader>,
     outputs: Vec<OutputWriter>,
@@ -1218,7 +1213,7 @@ mod tests {
         prepared_children: Vec<PreparedChild>,
     ) -> Result<Vec<TaskIndex>, CacheError> {
         let shutdown_handle = ShutdownHandle::new();
-        let (ready_task_indices, partial_mutation_guard) = tcb
+        let (ready_task_indices, partial_mutation_guard, completion) = tcb
             .succeed_task_instance(
                 id,
                 task_outputs,
@@ -1228,6 +1223,7 @@ mod tests {
                 HookContext::default,
             )
             .await?;
+        let _ = completion.complete();
         partial_mutation_guard.disarm();
         Ok(ready_task_indices)
     }
@@ -1275,7 +1271,8 @@ mod tests {
     where
         RegisterFuncType: Fn(TaskInstanceId) -> FutureType + Send + Clone + 'static,
         FutureType: Future<Output = ReturnType> + Send + 'static,
-        ReturnType: Send + 'static, {
+        ReturnType: Send + 'static,
+    {
         (0..count)
             .map(|_| {
                 let barrier = barrier.clone();
@@ -1944,6 +1941,45 @@ mod tests {
                 build_termination_tcb(max_instances, max_retry).await,
             succeed(tcb, id) => tcb.succeed_task_instance(id).await,
         }
+    }
+
+    #[tokio::test]
+    async fn child_notifications_precede_the_job_decrement() -> anyhow::Result<()> {
+        let graph = build_diamond_task_graph("a", "b").await;
+        let root = &graph.tasks[0];
+        let instance = next_instance_id();
+        root.register_task_instance(instance).await?;
+        let children = root.inner.lock().await.children.clone();
+        let blocked_child = children[1].inner.lock().await;
+        let shutdown = ShutdownHandle::new();
+        let hooks = TestHooks::default();
+        let report = root.succeed_task_instance(
+            instance,
+            vec![vec![0], vec![1]],
+            Vec::new(),
+            || PartialMutationGuard::new(&shutdown, JobId::random()),
+            &hooks,
+            HookContext::default,
+        );
+        tokio::pin!(report);
+        // Poll the handler until it suspends on the second child's held lock.
+        tokio::select! {
+            biased;
+            _ = &mut report => panic!("report completed with a child still locked"),
+            () = std::future::ready(()) => {}
+        }
+        assert_eq!(children[0].inner.lock().await.parents.remaining(), 0);
+        assert_eq!(blocked_child.parents.remaining(), 1);
+        assert_eq!(graph.num_incomplete_tasks(), 4);
+        drop(blocked_child);
+
+        let (ready, guard, completion) = report.await?;
+        assert_eq!(ready.len(), 2);
+        assert_eq!(children[1].inner.lock().await.parents.remaining(), 0);
+        assert_eq!(graph.num_incomplete_tasks(), 4);
+        assert_eq!(completion.complete().remaining, 3);
+        guard.disarm();
+        Ok(())
     }
 
     #[tokio::test]

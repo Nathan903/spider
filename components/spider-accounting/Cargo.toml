@@ -1,0 +1,17 @@
+[package]
+name = "spider-accounting"
+version = { workspace = true }
+edition = { workspace = true }
+
+[lib]
+name = "spider_accounting"
+path = "src/lib.rs"
+
+[dependencies]
+vstd = "=0.0.0-2026-04-20-1748"
+
+[package.metadata.verus]
+verify = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(verus_only)'] }

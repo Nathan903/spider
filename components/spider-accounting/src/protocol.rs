@@ -1,40 +1,33 @@
-//! Verify from the repository root with `python3 verification/verify_job_counters.py`.
-//! The driver builds the handler module from Spider's Rust sources.
-//
-// Start with `counters_and_unique_reporter` for the claim about a completed job.
-// Then read `in_flight_counters` for the claim that also holds halfway through
-// a report. Both follow from `step_accounting`, which checks one handler action.
-//
-// In Verus, a `spec fn` defines a mathematical value or condition. A `proof fn`
-// establishes a claim. Read `requires` as the assumptions the caller must supply
-// and `ensures` as the conclusions the proof must establish.
+//! Success-report protocol for a fixed regular-task graph.
 use vstd::prelude::*;
+#[cfg(verus_only)]
 use vstd::set_lib::{lemma_len_subset, lemma_set_disjoint_lens, lemma_set_subset_finite};
 
-mod handler;
+#[cfg(verus_only)]
+use crate::decremented;
 
 verus! {
 
-type Task = nat;
-type Reporter = nat;
+pub type Task = usize;
+pub type Reporter = nat;
 
 // One running job's regular graph. Commit and cleanup have separate handlers.
-struct Job {
+pub struct Job {
     // For an edge A -> B, A's reporter visits B in children[A], and A
     // contributes one to B's initial count because A belongs to predecessors[B].
     // Child order matters because a report can pause partway through this list.
-    children: Map<Task, Seq<Task>>,
-    predecessors: Map<Task, Set<Task>>,
+    pub children: Map<Task, Seq<Task>>,
+    pub predecessors: Map<Task, Set<Task>>,
 }
 
 impl Job {
-    spec fn tasks(self) -> Set<Task> { self.children.dom() }
+    pub open spec fn tasks(self) -> Set<Task> { self.children.dom() }
 
     // These are assumptions about the input graph. For example, visiting B
     // twice in A's child list would debit B twice for its one predecessor A.
     // `&&&` joins requirements. `forall` means every value satisfying the
     // premise, and `#[trigger]` helps the solver decide when to use that fact.
-    spec fn well_formed(self) -> bool {
+    pub open spec fn well_formed(self) -> bool {
         &&& self.tasks().finite()
         &&& self.tasks().len() <= usize::MAX
         &&& self.predecessors.dom() == self.tasks()
@@ -58,23 +51,23 @@ impl Job {
 //
 // In general, cursors from 0 through len count child decrements already
 // applied. At len the job decrement is still owed. At len+1 it is complete.
-struct Call {
-    cursor: int,
-    reporter: Reporter,
-    stopped: bool,
+pub struct Call {
+    pub cursor: int,
+    pub reporter: Reporter,
+    pub stopped: bool,
 }
 
-struct State {
-    succeeded: Set<Task>,
-    calls: Map<Task, Call>,
-    job_left: int,
-    parents_left: Map<Task, int>,
+pub struct State {
+    pub succeeded: Set<Task>,
+    pub calls: Map<Task, Call>,
+    pub job_left: int,
+    pub parents_left: Map<Task, int>,
     // Log a reporter ID once per decrement that observes zero. A sequence
     // would expose a second observation even if it came from the same ID.
-    zero_observers: Seq<Reporter>,
+    pub zero_observers: Seq<Reporter>,
 }
 
-spec fn initial(g: Job) -> State {
+pub open spec fn initial(g: Job) -> State {
     State {
         succeeded: Set::empty(),
         calls: g.tasks().mk_map(|_task| Call { cursor: -1, reporter: 0, stopped: false }),
@@ -86,20 +79,20 @@ spec fn initial(g: Job) -> State {
 
 // Which tasks still contribute one to the stored job counter? This includes
 // both tasks awaiting success and successful tasks whose job decrement is owed.
-spec fn uncharged(g: Job, s: State) -> Set<Task> {
+pub open spec fn uncharged(g: Job, s: State) -> Set<Task> {
     g.tasks().filter(|p| s.calls[p].cursor <= g.children[p].len())
 }
 
 // A child at index i has been visited once its parent's cursor passes i.
 // Equality matters here. At cursor 0 the first child still awaits its update.
-spec fn unnotified(g: Job, s: State, child: Task) -> Set<Task> {
+pub open spec fn unnotified(g: Job, s: State, child: Task) -> Set<Task> {
     g.predecessors[child].filter(|p| s.calls[p].cursor <= g.children[p].index_of(child))
 }
 
 // Drained means every accepted success has finished its counter updates. Even
 // a newly initialized job is drained. An abandoned report with work owed
 // keeps the job from being drained even after its handler has stopped running.
-spec fn drained(g: Job, s: State) -> bool {
+pub open spec fn drained(g: Job, s: State) -> bool {
     forall|p| g.tasks().contains(p) ==>
         (#[trigger] s.calls[p].cursor < 0 || s.calls[p].cursor > g.children[p].len())
 }
@@ -107,7 +100,7 @@ spec fn drained(g: Job, s: State) -> bool {
 // This is the invariant we maintain across every step. The first clauses keep
 // the task IDs, success flags and cursors consistent. The last three connect
 // that bookkeeping to the two stored counts and the history of zero observations.
-spec fn accounting(g: Job, s: State) -> bool {
+pub open spec fn accounting(g: Job, s: State) -> bool {
     &&& s.calls.dom() == g.tasks()
     &&& s.parents_left.dom() == g.tasks()
     &&& s.succeeded.subset_of(g.tasks())
@@ -123,8 +116,8 @@ spec fn accounting(g: Job, s: State) -> bool {
 
 // A trace can schedule an attempt for any task or let an earlier report take
 // one more step. The bool summarizes the handler's other eligibility checks,
-// such as whether the reported instance exists. See accept! in handler_projection.rs.
-enum Event {
+// such as whether the reported instance exists.
+pub enum Event {
     Attempt(Task, Reporter, bool),
     Resume(Task, Reporter),
     Abandon(Task, Reporter),
@@ -133,7 +126,7 @@ enum Event {
 
 // dispatch decides what an event actually does to the counters and task state.
 // A second attempt on a successful task, for instance, produces Idle.
-enum Effect {
+pub enum Effect {
     Flip(Task, Reporter),
     Child(Task, Task),
     Job(Task),
@@ -144,14 +137,17 @@ enum Effect {
 // Project execution at the handler's three mutation sites. A rejected attempt,
 // an await or a stop performs no accounting. Dropping a partial report can
 // leave its cursor parked indefinitely. Finishing the updates is a condition.
-spec fn dispatch(g: Job, s: State, event: Event) -> Effect {
+pub open spec fn dispatch(g: Job, s: State, event: Event) -> Effect {
     match event {
         Event::Attempt(t, r, eligible) =>
-            if g.tasks().contains(t) { handler::attempt(t, r, s.succeeded.contains(t), eligible) }
+            if g.tasks().contains(t) { if !s.succeeded.contains(t) && eligible { Effect::Flip(t, r) } else { Effect::Idle } }
             else { Effect::Idle },
         Event::Resume(t, r) => {
             if g.tasks().contains(t) && s.calls[t].reporter == r && !s.calls[t].stopped {
-                handler::next_update(t, g.children[t], s.calls[t].cursor)
+                let i = s.calls[t].cursor;
+                if crate::children::has_next(i, g.children[t].len()) { Effect::Child(t, g.children[t][i]) }
+                else if i == g.children[t].len() { Effect::Job(t) }
+                else { Effect::Idle }
             } else { Effect::Idle }
         },
         Event::Abandon(t, r) => {
@@ -164,11 +160,11 @@ spec fn dispatch(g: Job, s: State, event: Event) -> Effect {
     }
 }
 
-spec fn advance(s: State, t: Task) -> Map<Task, Call> {
+pub open spec fn advance(s: State, t: Task) -> Map<Task, Call> {
     s.calls.insert(t, Call { cursor: s.calls[t].cursor + 1, ..s.calls[t] })
 }
 
-spec fn step(g: Job, s: State, event: Event) -> State {
+pub open spec fn step(g: Job, s: State, event: Event) -> State {
     match dispatch(g, s, event) {
         Effect::Idle => s,
         Effect::Stop(t) => State {
@@ -181,13 +177,13 @@ spec fn step(g: Job, s: State, event: Event) -> State {
         },
         Effect::Child(t, child) => State {
             calls: advance(s, t),
-            parents_left: s.parents_left.insert(child, handler::parent_after(s.parents_left[child])),
+            parents_left: s.parents_left.insert(child, decremented(s.parents_left[child])),
             ..s
         },
         Effect::Job(t) => State {
             calls: advance(s, t),
-            job_left: handler::job_after(s.job_left),
-            zero_observers: if handler::observed(s.job_left) == 0 {
+            job_left: decremented(s.job_left),
+            zero_observers: if decremented(s.job_left) == 0 {
                 s.zero_observers.push(s.calls[t].reporter)
             } else { s.zero_observers },
             ..s
@@ -253,12 +249,17 @@ proof fn step_accounting(g: Job, s: State, e: Event)
     requires g.well_formed(), accounting(g, s),
     ensures accounting(g, step(g, s, e)),
         match dispatch(g, s, e) {
-            Effect::Child(_, c) => 0 < s.parents_left[c] <= usize::MAX,
+            Effect::Child(p, c) => {
+                let n = step(g, s, e);
+                &&& 0 < s.parents_left[c] <= usize::MAX
+                &&& crate::applied(unnotified(g, s, c), p, unnotified(g, n, c), n.parents_left[c])
+            },
             Effect::Job(p) => {
                 let n = step(g, s, e);
+                &&& crate::applied(uncharged(g, s), p, uncharged(g, n), n.job_left)
                 &&& 0 < s.job_left <= usize::MAX
-                &&& handler::observed(s.job_left) == n.job_left
-                &&& (handler::observed(s.job_left) == 0 <==> s.job_left == 1)
+                &&& decremented(s.job_left) == n.job_left
+                &&& (decremented(s.job_left) == 0 <==> s.job_left == 1)
                 &&& n.zero_observers == (if s.job_left == 1 {
                     s.zero_observers.push(s.calls[p].reporter)
                 } else { s.zero_observers })
@@ -299,6 +300,8 @@ proof fn step_accounting(g: Job, s: State, e: Event)
             assert(pending.contains(p));
             assert(g.predecessors[child].subset_of(g.tasks()));
             debit(g, pending, p);
+            assert(unnotified(g, n, child) =~= pending.remove(p));
+            assert(crate::applied(pending, p, unnotified(g, n, child), n.parents_left[child]));
             assert(uncharged(g, n) =~= uncharged(g, s));
             assert forall|c| g.tasks().contains(c) implies
                 #[trigger] n.parents_left[c] == unnotified(g, n, c).len() by {
@@ -338,7 +341,32 @@ proof fn step_accounting(g: Job, s: State, e: Event)
     }
 }
 
-spec fn run(g: Job, trace: Seq<Event>) -> State
+/// Forward simulation at a counter mutation. Supply the concrete before/after
+/// sets from ParentCounter::finish or CompletionToken::complete. Agreement
+/// before the operation implies agreement on the affected set and value after it.
+pub proof fn debit_refines_protocol(
+    g: Job, s: State, e: Event, task: usize, before: Set<usize>, after: Set<usize>, value: usize,
+)
+    requires
+        g.well_formed(), accounting(g, s), crate::applied(before, task, after, value as int),
+        match dispatch(g, s, e) {
+            Effect::Child(p, c) => task == p && before == unnotified(g, s, c),
+            Effect::Job(p) => task == p && before == uncharged(g, s),
+            _ => false,
+        },
+    ensures ({
+        let n = step(g, s, e);
+        match dispatch(g, s, e) {
+            Effect::Child(_, c) => after == unnotified(g, n, c) && value == n.parents_left[c],
+            Effect::Job(_) => after == uncharged(g, n) && value == n.job_left,
+            _ => false,
+        }
+    }),
+{
+    step_accounting(g, s, e);
+}
+
+pub open spec fn run(g: Job, trace: Seq<Event>) -> State
     decreases trace.len(),
 {
     if trace.len() == 0 { initial(g) }
@@ -378,7 +406,7 @@ proof fn split_pending(group: Set<Task>, pending: Set<Task>, succeeded: Set<Task
 // but still owing the job a decrement". Apply the same split to each child's
 // predecessors. Just after A succeeds in A -> B, the job equation is 2 = 1 + 1
 // and B's parent equation is 1 = 0 + 1.
-proof fn in_flight_counters(g: Job, trace: Seq<Event>)
+pub(super) proof fn partition_counts(g: Job, trace: Seq<Event>)
     requires g.well_formed(),
     ensures ({
         let s = run(g, trace);
@@ -411,7 +439,7 @@ proof fn in_flight_counters(g: Job, trace: Seq<Event>)
 // the counts obtained by inspecting task success directly. A nonempty job has
 // exactly one zero observer when all its regular tasks succeed and their updates finish.
 // An empty job starts at zero, so no reporter performs a 1-to-0 decrement.
-proof fn counters_and_unique_reporter(g: Job, trace: Seq<Event>)
+pub(super) proof fn finish_accounting(g: Job, trace: Seq<Event>)
     requires g.well_formed(),
     ensures ({
         let s = run(g, trace);
