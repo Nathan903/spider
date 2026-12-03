@@ -17,7 +17,7 @@ use crate::cache::tree::TreeEventReply;
 use crate::db::InternalJobOrchestration;
 use crate::inbound_queue::InboundQueueSender;
 use crate::limits::MAX_EVENTS_PER_ROUND;
-use crate::state::recovery::RecoveredJobTree;
+use crate::state::recovery::InstalledJobTree;
 use crate::state::tree_committer::CommitterEnv;
 use crate::state::tree_committer::round::Committer;
 use crate::task_instance_pool::TaskInstancePoolConnector;
@@ -69,7 +69,7 @@ pub(in crate::state) fn spawn_recovered_committer<
 >(
     task_tracker: &TaskTracker,
     env: Arc<CommitterEnv<InboundQueueSenderType, DbConnectorType, TaskInstancePoolConnectorType>>,
-    tree: RecoveredJobTree<InboundQueueSenderType, TaskInstancePoolConnectorType>,
+    tree: InstalledJobTree<InboundQueueSenderType, TaskInstancePoolConnectorType>,
 ) {
     let root_id = tree.root_id();
     let (committer, receivers) = Committer::new_recovered(Arc::clone(&env), tree);
@@ -126,11 +126,7 @@ impl PendingQueue {
             std::mem::take(&mut self.fast_forward)
                 .into_iter()
                 .partition(|pending| matches!(pending.event.kind, TreeEventKind::CancelRoot));
-        let mut events = Vec::new();
-        for queue in [&mut cancels, &mut failures, &mut self.regular] {
-            let num_taken = queue.len().min(MAX_EVENTS_PER_ROUND - events.len());
-            events.extend(queue.drain(..num_taken));
-        }
+        let events = super::event_batch::take_round(&mut cancels, &mut failures, &mut self.regular);
         cancels.append(&mut failures);
         self.fast_forward = cancels;
         events

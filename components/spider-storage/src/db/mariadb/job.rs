@@ -16,7 +16,6 @@ use crate::db::ChildStateCount;
 use crate::db::DbError;
 use crate::db::ExternalJobOrchestration;
 use crate::db::InternalJobOrchestration;
-use crate::db::JobLineage;
 use crate::db::RecoverableJobContext;
 use crate::db::TreeTransition;
 use crate::db::error::ExpectedStates;
@@ -26,6 +25,10 @@ use crate::db::mariadb::mysql_error::MYSQL_ER_FK_CONSTRAINT;
 use crate::db::mariadb::mysql_error::has_mysql_error_number;
 use crate::db::mariadb::schema::JOBS_TABLE_NAME;
 use crate::db::mariadb::schema::STORAGE_FENCE_TABLE_NAME;
+use crate::db::recovery::LineageError;
+use crate::db::recovery::RecoverableJobRowProjection;
+use crate::db::recovery::RowFailure;
+use crate::db::recovery::{self};
 use crate::job_submission::CompressedJobSubmission;
 use crate::job_submission::ValidatedCompressedJobSubmission;
 use crate::job_submission::ValidatedJobSubmission;
@@ -296,23 +299,18 @@ impl InternalJobOrchestration for MariaDbStorageConnector {
         const SELECT_QUERY: &str = formatcp!(
             "SELECT `id`, `resource_group_id`, `state`, `compressed_serialized_task_graph`, \
              `compressed_serialized_job_inputs`, `serialized_job_outputs`, `parent_id`, `root_id` \
-             FROM `{table}` WHERE `state` IN \
-             ('{ready_state}','{running_state}','{blocking_on_children_state}','\
-             {commit_ready_state}','{cleanup_ready_state}');",
+             FROM `{table}` WHERE `state` IN (?, ?, ?, ?, ?);",
             table = JOBS_TABLE_NAME,
-            ready_state = JobState::Ready.as_str(),
-            running_state = JobState::Running.as_str(),
-            blocking_on_children_state = JobState::BlockingOnChildren.as_str(),
-            commit_ready_state = JobState::CommitReady.as_str(),
-            cleanup_ready_state = JobState::CleanupReady.as_str(),
         );
 
-        sqlx::query_as::<_, RecoverableJobRowProjection>(SELECT_QUERY)
-            .fetch_all(&self.pool)
-            .await?
-            .into_iter()
-            .map(RecoverableJobContext::try_from)
-            .collect()
+        let query = recovery::bind_recovery_states(
+            sqlx::query_as::<_, RecoverableJobRowProjection>(SELECT_QUERY),
+            sqlx::query::QueryAs::bind,
+        );
+        recovery::decode_all(
+            query.fetch_all(&self.pool).await?,
+            RecoverableJobContext::try_from,
+        )
     }
 
     async fn count_children_by_state(
@@ -384,19 +382,6 @@ impl TryFrom<ChildStateCountRowProjection> for ChildStateCount {
     }
 }
 
-/// A raw row selected from the job table representing a recoverable job.
-#[derive(sqlx::FromRow)]
-struct RecoverableJobRowProjection {
-    id: JobId,
-    resource_group_id: ResourceGroupId,
-    state: JobState,
-    compressed_serialized_task_graph: Vec<u8>,
-    compressed_serialized_job_inputs: Vec<u8>,
-    serialized_job_outputs: Option<Vec<u8>>,
-    parent_id: Option<JobId>,
-    root_id: Option<JobId>,
-}
-
 impl TryFrom<RecoverableJobRowProjection> for RecoverableJobContext {
     type Error = DbError;
 
@@ -414,44 +399,35 @@ impl TryFrom<RecoverableJobRowProjection> for RecoverableJobContext {
     /// * Forwards [`SerializedTaskOutputs::deserialize_from_raw`]'s return values on failure.
     /// * Forwards [`ValidatedJobSubmission::create`]'s return values as
     ///   [`DbError::CorruptedDbState`] on failure.
-    /// * Forwards [`RecoverableJobContext::create`]'s return values on failure.
+    /// * [`DbError::CorruptedDbState`] if the persisted state lacks required data or is terminal.
     fn try_from(row: RecoverableJobRowProjection) -> Result<Self, Self::Error> {
         let job_id = row.id;
-        let corrupted = |what: &str| DbError::CorruptedDbState(format!("job `{job_id}` {what}"));
-        let lineage = match (row.parent_id, row.root_id) {
-            (None, None) => None,
-            (Some(parent_id), Some(root_id)) => Some(JobLineage { parent_id, root_id }),
-            (Some(parent_id), None) => {
-                return Err(corrupted(&format!(
-                    "has the parent `{parent_id}` but no root"
-                )));
-            }
-            (None, Some(root_id)) => {
-                return Err(corrupted(&format!(
-                    "has the root `{root_id}` but no parent"
-                )));
-            }
-        };
-        let submission = ValidatedJobSubmission::create(CompressedJobSubmission {
-            compressed_serialized_task_graph: row.compressed_serialized_task_graph,
-            compressed_serialized_job_inputs: row.compressed_serialized_job_inputs,
-        })
-        .map_err(|e| DbError::CorruptedDbState(e.to_string()))?;
-        let outputs = row
-            .serialized_job_outputs
-            .map(|outputs| {
-                SerializedTaskOutputs::deserialize_from_raw(&outputs)
-                    .map_err(|e| DbError::ValueDeserializationFailure(Box::new(e)))
-            })
-            .transpose()?;
-        Self::create(
-            job_id,
-            row.resource_group_id,
-            row.state,
-            submission,
-            outputs,
-            lineage,
+        let state = row.state;
+        recovery::decode(
+            row,
+            |graph, inputs| {
+                ValidatedJobSubmission::create(CompressedJobSubmission {
+                    compressed_serialized_task_graph: graph,
+                    compressed_serialized_job_inputs: inputs,
+                })
+                .map_err(|error| DbError::CorruptedDbState(error.to_string()))
+            },
+            |bytes| {
+                SerializedTaskOutputs::deserialize_from_raw(&bytes)
+                    .map_err(|error| DbError::ValueDeserializationFailure(Box::new(error)))
+            },
+            crate::db::protocol::termination_task,
         )
+        .map_err(|error| match error {
+            RowFailure::Lineage(LineageError::MissingRoot(parent)) => DbError::CorruptedDbState(
+                format!("job `{job_id}` has the parent `{parent}` but no root"),
+            ),
+            RowFailure::Lineage(LineageError::MissingParent(root)) => DbError::CorruptedDbState(
+                format!("job `{job_id}` has the root `{root}` but no parent"),
+            ),
+            RowFailure::Submission(error) | RowFailure::Outputs(error) => error,
+            RowFailure::State(error) => error.for_job(job_id, state),
+        })
     }
 }
 

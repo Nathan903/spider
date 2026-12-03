@@ -21,6 +21,8 @@
 //! The committer exits once its tree is quiescent or the service shuts down. Any other exit, from
 //! an error or a panic, shuts the service down fatally.
 
+mod event_batch;
+mod ordering;
 mod planned_round;
 mod round;
 mod run;
@@ -28,10 +30,14 @@ mod run;
 mod test_utils;
 #[cfg(test)]
 mod tests;
+mod written;
 
 pub use run::spawn_committer;
 pub(super) use run::spawn_recovered_committer;
 use spider_utils::shutdown::ShutdownHandle;
+pub(crate) use written::AppliedToJob;
+pub(crate) use written::CommittedTransition;
+pub(crate) use written::Transition;
 
 use crate::db::InternalJobOrchestration;
 use crate::inbound_queue::InboundQueueSender;

@@ -1,7 +1,15 @@
+mod numeric;
+
 use std::fmt::Debug;
 use std::fmt::Display;
-use std::marker::PhantomData;
 
+pub use numeric::Id;
+pub use numeric::JobId;
+pub use numeric::JobIdMarker;
+pub use numeric::ResourceGroupId;
+pub use numeric::ResourceGroupIdMarker;
+pub use numeric::SessionId;
+pub use numeric::TaskInstanceId;
 use serde::Deserialize;
 use serde::Deserializer;
 use serde::Serialize;
@@ -11,27 +19,6 @@ use sqlx::encode::IsNull;
 
 use crate::task::TaskIndex;
 
-/// A generic identifier type that wraps a numeric ID and a type marker.
-///
-/// # Type Parameters
-///
-/// * `TypeMarker` - A marker type used to differentiate between different types of IDs.
-///
-/// # Examples
-///
-/// ```rust
-/// use spider_core::types::id::Id;
-///
-/// #[derive(Debug, PartialEq, Eq)]
-/// enum SomeTypeIdMarker {}
-/// type SomeTypeId = Id<SomeTypeIdMarker>;
-/// ```
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Id<TypeMarker: Debug + PartialEq + Eq> {
-    raw: u64,
-    _marker: PhantomData<TypeMarker>,
-}
-
 impl<TypeMarker: Debug + PartialEq + Eq> Id<TypeMarker> {
     /// Creates a random ID for tests.
     ///
@@ -39,19 +26,6 @@ impl<TypeMarker: Debug + PartialEq + Eq> Id<TypeMarker> {
     #[must_use]
     pub fn random() -> Self {
         Self::from(rand::random())
-    }
-
-    #[must_use]
-    pub const fn from(id: u64) -> Self {
-        Self {
-            raw: id,
-            _marker: PhantomData,
-        }
-    }
-
-    #[must_use]
-    pub const fn get(&self) -> u64 {
-        self.raw
     }
 }
 
@@ -124,10 +98,6 @@ impl<'deserializer_lifetime, TypeMarker: Debug + PartialEq + Eq> Deserialize<'de
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ResourceGroupIdMarker {}
-pub type ResourceGroupId = Id<ResourceGroupIdMarker>;
-
 /// Identifier of a task inside a job.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum TaskId {
@@ -152,10 +122,6 @@ impl Display for TaskId {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum JobIdMarker {}
-pub type JobId = Id<JobIdMarker>;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DataIdMarker {}
 pub type DataId = Id<DataIdMarker>;
 
@@ -170,10 +136,6 @@ pub type SchedulerId = Id<SchedulerIdMarker>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TaskAssignmentIdMarker {}
 pub type TaskAssignmentId = Id<TaskAssignmentIdMarker>;
-
-pub type SessionId = u64;
-
-pub type TaskInstanceId = u64;
 
 /// Represents a signed ID.
 ///

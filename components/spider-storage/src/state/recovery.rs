@@ -1,6 +1,7 @@
 //! The recovery of job trees at startup.
 
-use spider_core::types::id::JobId;
+pub(super) mod groups;
+pub(super) mod startup;
 use spider_utils::shutdown::ShutdownHandle;
 
 use crate::cache::error::CacheError;
@@ -10,72 +11,40 @@ use crate::cache::tree::EventReceivers;
 use crate::cache::tree::RecoveredRow;
 use crate::cache::tree::RecoveredTree;
 use crate::cache::tree::TreeControlBlock;
-use crate::cache::tree::TreeStructure;
 use crate::db::InternalJobOrchestration;
 use crate::db::RecoverableJobContext;
 use crate::inbound_queue::InboundQueueSender;
 use crate::state::StorageServerError;
+use crate::state::job_cache::InstalledJobs;
 use crate::task_instance_pool::TaskInstancePoolConnector;
 use crate::test_hooks::TestHooks;
 
-/// A job tree recovered at startup, before its committer starts: its structure, which is not
-/// quiescent, the control blocks of its non-terminal jobs, one per job of the structure, and the
-/// receivers of the events of its tree control block. Only [`recover_trees`] builds one.
+/// Reconstructed job handles awaiting installation in the session cache.
 ///
 /// # Type Parameters
 ///
-/// * `InboundQueueSenderType` - The inbound queue sender type.
-/// * `TaskInstancePoolConnectorType` - The task instance pool connector type.
-pub(super) struct RecoveredJobTree<
-    InboundQueueSenderType: InboundQueueSender,
-    TaskInstancePoolConnectorType: TaskInstancePoolConnector,
-> {
-    structure: TreeStructure,
-    jcbs: Vec<SharedJobControlBlock<InboundQueueSenderType, TaskInstancePoolConnectorType>>,
-    receivers: EventReceivers,
-}
-
-impl<
-    InboundQueueSenderType: InboundQueueSender,
-    TaskInstancePoolConnectorType: TaskInstancePoolConnector,
-> RecoveredJobTree<InboundQueueSenderType, TaskInstancePoolConnectorType>
-{
-    /// # Returns
-    ///
-    /// The ID of the tree's root.
-    #[must_use]
-    pub(super) const fn root_id(&self) -> JobId {
-        self.structure.root_id()
-    }
-
-    /// # Returns
-    ///
-    /// The control blocks of the tree's non-terminal jobs.
-    #[must_use]
-    pub(super) fn jcbs(
-        &self,
-    ) -> &[SharedJobControlBlock<InboundQueueSenderType, TaskInstancePoolConnectorType>] {
-        &self.jcbs
-    }
-
-    /// # Returns
-    ///
-    /// A tuple containing:
-    ///
-    /// * The tree's structure.
-    /// * The control blocks of the tree's non-terminal jobs, one per job of the structure.
-    /// * The receivers of the tree's events.
-    #[must_use]
-    pub(super) fn into_parts(
-        self,
-    ) -> (
-        TreeStructure,
-        Vec<SharedJobControlBlock<InboundQueueSenderType, TaskInstancePoolConnectorType>>,
+/// * `InboundQueueSenderType` - The inbound queue used by the recovered jobs.
+/// * `TaskInstancePoolConnectorType` - Their task instance pool connector.
+pub(super) type RecoveredJobTree<InboundQueueSenderType, TaskInstancePoolConnectorType> =
+    startup::TreeJobs<
+        Vec<(
+            spider_core::types::id::JobId,
+            SharedJobControlBlock<InboundQueueSenderType, TaskInstancePoolConnectorType>,
+        )>,
         EventReceivers,
-    ) {
-        (self.structure, self.jcbs, self.receivers)
-    }
-}
+    >;
+
+/// A recovered committer can only be started with successfully installed handles.
+///
+/// # Type Parameters
+///
+/// * `InboundQueueSenderType` - The inbound queue used by the recovered jobs.
+/// * `TaskInstancePoolConnectorType` - Their task instance pool connector.
+pub(super) type InstalledJobTree<InboundQueueSenderType, TaskInstancePoolConnectorType> =
+    startup::TreeJobs<
+        InstalledJobs<SharedJobControlBlock<InboundQueueSenderType, TaskInstancePoolConnectorType>>,
+        EventReceivers,
+    >;
 
 /// Recovers every job tree that has a recoverable job from the database, with `hooks` as the test
 /// hooks of their jobs:
@@ -117,28 +86,25 @@ pub(super) async fn recover_trees<
     StorageServerError,
 > {
     let contexts = db.get_recoverable_jobs().await?;
-    let mut recovered_trees = Vec::new();
-    for tree in RecoveredTree::group(contexts, |context| RecoveredRow::from(context)) {
-        recovered_trees.push(
-            recover_tree(
-                tree,
-                shutdown_handle,
-                inbound_queue_sender,
-                task_instance_pool_connector,
-                hooks,
-            )
-            .await?,
-        );
-    }
-    Ok(recovered_trees)
+    let trees = RecoveredTree::group(contexts, |context| RecoveredRow::from(context));
+    groups::in_order(trees, |tree| {
+        recover_tree(
+            tree,
+            shutdown_handle,
+            inbound_queue_sender,
+            task_instance_pool_connector,
+            hooks,
+        )
+    })
+    .await
 }
 
 /// Recovers `tree`, whose rows carry the contexts of their loaded jobs:
 ///
 /// 1. Rebuilds the tree's structure from its rows (see [`RecoveredTree::rebuild_structure`]).
 /// 2. Recovers the control block of each loaded job, under the job's parent at its depth in the
-///    structure (see [`TreeStructure::depth`]), with its job-level events going to a new control
-///    block of the tree.
+///    structure (see [`TreeStructure::depth`](crate::cache::tree::TreeStructure::depth)), with its
+///    job-level events going to a new control block of the tree.
 ///
 /// # Type Parameters
 ///
@@ -170,47 +136,40 @@ async fn recover_tree<
     StorageServerError,
 > {
     let root_id = tree.root_id();
-    let structure = tree.rebuild_structure();
+    let plan = startup::prepare_tree(tree);
     let (tree_control_block, receivers) = TreeControlBlock::new(shutdown_handle.clone());
-    let contexts = tree.into_jobs();
-    let mut jcbs = Vec::with_capacity(contexts.len());
-    for context in contexts {
-        let (job_id, state, parent_id) = (
-            context.id(),
-            context.state().job_state(),
-            context.lineage().map(|lineage| lineage.parent_id),
-        );
-        let depth = structure
-            .depth(job_id)
-            .ok_or(CacheError::Internal(InternalError::JobNotFound(job_id)))?;
-        let jcb = SharedJobControlBlock::recover(
-            context,
-            depth,
-            inbound_queue_sender.clone(),
-            task_instance_pool_connector.clone(),
-            hooks.clone(),
-            tree_control_block.clone(),
-        )
-        .await
-        .map_err(|source| {
-            CacheError::Internal(InternalError::JobRecoveryFailure {
+    startup::build_jobs(plan, receivers, |context, depth| {
+        let tree_handle = tree_control_block.clone();
+        async move {
+            let (job_id, state, parent_id) = (
+                context.id(),
+                context.state().job_state(),
+                context.lineage().map(|lineage| lineage.parent_id),
+            );
+            let jcb = SharedJobControlBlock::recover(
+                context,
+                depth,
+                inbound_queue_sender.clone(),
+                task_instance_pool_connector.clone(),
+                hooks.clone(),
+                tree_handle,
+            )
+            .await?;
+            tracing::info!(job_id = ? job_id, job_state = ? state, parent_id = ? parent_id,
+                depth, "Job recovered.");
+            Ok(jcb)
+        }
+    })
+    .await
+    .map_err(|error| {
+        CacheError::Internal(match error {
+            startup::Failure::Missing(job_id) => InternalError::JobNotFound(job_id),
+            startup::Failure::Build(job_id, source) => InternalError::JobRecoveryFailure {
                 job_id,
                 root_id,
                 source: Box::new(source),
-            })
-        })?;
-        tracing::info!(
-            job_id = ? job_id,
-            job_state = ? state,
-            parent_id = ? parent_id,
-            depth = depth,
-            "Job recovered.",
-        );
-        jcbs.push(jcb);
-    }
-    Ok(RecoveredJobTree {
-        structure,
-        jcbs,
-        receivers,
+            },
+        })
+        .into()
     })
 }

@@ -1,5 +1,7 @@
 //! Success reports of a job's tasks, and the child job quota that their children count against.
 
+mod admission;
+
 use spider_core::types::io::TaskOutput;
 use tokio::sync::Mutex;
 use tokio::sync::MutexGuard;
@@ -42,52 +44,35 @@ impl CheckedSuccessReport {
     /// * [`ReportRejection::OutputsTooLarge`] if the outputs exceed [`MAX_REPORT_OUTPUTS_SIZE`].
     /// * [`ReportRejection::ChildTooLarge`] if a child exceeds `max_child_size`.
     /// * [`ReportRejection::ChildrenTooLarge`] if the children exceed [`MAX_TASK_CHILDREN_SIZE`].
-    ///
-    /// # Panics
-    ///
-    /// Panics if an output's length doesn't fit in `u64`.
     pub fn create(
         task_outputs: Vec<TaskOutput>,
         children: Vec<CompressedJobSubmission>,
         max_child_size: u64,
     ) -> Result<Self, ReportRejection> {
-        let outputs_size: u64 = task_outputs
-            .iter()
-            .map(|output| u64::try_from(output.len()).expect("`usize` should fit in `u64`"))
-            .sum();
-        if outputs_size > MAX_REPORT_OUTPUTS_SIZE {
-            return Err(ReportRejection::OutputsTooLarge {
-                size: outputs_size,
+        let usage = admission::check_sizes(
+            &task_outputs,
+            &children,
+            MAX_REPORT_OUTPUTS_SIZE,
+            max_child_size,
+        )
+        .map_err(|error| match error {
+            admission::SizeRejection::Outputs(size) => ReportRejection::OutputsTooLarge {
+                size,
                 limit: MAX_REPORT_OUTPUTS_SIZE,
-            });
-        }
-        if let Some((index, child)) = children
-            .iter()
-            .enumerate()
-            .find(|(_, child)| child.size() > max_child_size)
-        {
-            return Err(ReportRejection::ChildTooLarge {
+            },
+            admission::SizeRejection::Child { index, size } => ReportRejection::ChildTooLarge {
                 index,
-                size: child.size(),
+                size,
                 limit: max_child_size,
-            });
-        }
-        let children_size: u64 = children.iter().map(CompressedJobSubmission::size).sum();
-        if children_size > MAX_TASK_CHILDREN_SIZE {
-            return Err(ReportRejection::ChildrenTooLarge {
-                size: children_size,
+            },
+            admission::SizeRejection::Children(size) => ReportRejection::ChildrenTooLarge {
+                size,
                 limit: MAX_TASK_CHILDREN_SIZE,
-            });
-        }
+            },
+        })?;
         Ok(Self {
             task_outputs,
-            reported_children: ReportedChildren {
-                usage: ChildJobUsage {
-                    count: children.len(),
-                    size: children_size,
-                },
-                children,
-            },
+            reported_children: ReportedChildren { children, usage },
         })
     }
 
@@ -256,44 +241,45 @@ impl<'quota> ChildJobQuotaGuard<'quota> {
     ///
     /// Returns an error if:
     ///
-    /// * [`ReportRejection::JobChildrenTooLarge`] if the children of the job's succeeded tasks
-    ///   leave no room for `reported_children`.
-    /// * [`CacheError::ServiceStopping`] if the runtime shuts down before the children are decoded.
-    /// * [`InternalError::ChildDecodingPanicked`] if decoding the children panics.
-    /// * Forwards [`ReportedChildren::decode`]'s return values on failure.
-    /// * Forwards [`PreparedChild::create`]'s return values on failure.
+    /// * Forwards [`admission::prepare`]'s return values on failure.
     pub(super) async fn prepare_children(
         self,
         reported_children: ReportedChildren,
     ) -> Result<PreparedChildren<'quota>, CacheError> {
-        let usage = *self.applied_usage + reported_children.usage;
-        if !usage.is_within_job_limits() {
-            return Err(ReportRejection::JobChildrenTooLarge {
-                count: usage.count,
-                size: usage.size,
-                count_limit: MAX_CHILDREN_PER_JOB,
-                size_limit: MAX_JOB_CHILDREN_SIZE,
-            }
-            .into());
-        }
-        let validated_submissions = tokio::task::spawn_blocking(move || {
-            reported_children.decode(MAX_CHILD_JOB_DECOMPRESSED_SIZE)
-        })
-        .await
-        .map_err(decoding_join_error_to_cache_error)??;
-        let mut children = Vec::with_capacity(validated_submissions.len());
-        for validated_submission in validated_submissions {
-            // Building a child is CPU-bound and its awaits complete immediately, so without this
-            // yield, a report of many children would hold its runtime worker until all are built.
-            tokio::task::yield_now().await;
-            let prepared_child_future = Box::pin(PreparedChild::create(validated_submission));
-            children.push(prepared_child_future.await?);
-        }
-        Ok(PreparedChildren {
-            quota_guard: self,
-            children,
-            usage_after_apply: usage,
-        })
+        let applied = *self.applied_usage;
+        let prepared = admission::prepare(
+            self,
+            applied,
+            reported_children.usage,
+            |usage| {
+                CacheError::ReportRejected(ReportRejection::JobChildrenTooLarge {
+                    count: usage.count,
+                    size: usage.size,
+                    count_limit: MAX_CHILDREN_PER_JOB,
+                    size_limit: MAX_JOB_CHILDREN_SIZE,
+                })
+            },
+            || async move {
+                let validated_submissions = tokio::task::spawn_blocking(move || {
+                    reported_children.decode(MAX_CHILD_JOB_DECOMPRESSED_SIZE)
+                })
+                .await
+                .map_err(decoding_join_error_to_cache_error)??;
+                let mut children = Vec::with_capacity(validated_submissions.len());
+                for validated_submission in validated_submissions {
+                    // Building a child is CPU-bound and its awaits complete immediately, so without
+                    // this yield, a report of many children would hold its runtime worker until all
+                    // are built.
+                    tokio::task::yield_now().await;
+                    let prepared_child_future =
+                        Box::pin(PreparedChild::create(validated_submission));
+                    children.push(prepared_child_future.await?);
+                }
+                Ok(children)
+            },
+        )
+        .await?;
+        Ok(PreparedChildren(prepared))
     }
 }
 
@@ -306,11 +292,9 @@ impl<'quota> ChildJobQuotaGuard<'quota> {
 ///
 /// * `'quota` - The lifetime of the locked quota.
 #[must_use = "dropping the prepared children unlocks the quota without applying them"]
-pub(super) struct PreparedChildren<'quota> {
-    quota_guard: ChildJobQuotaGuard<'quota>,
-    children: Vec<PreparedChild>,
-    usage_after_apply: ChildJobUsage,
-}
+pub(super) struct PreparedChildren<'quota>(
+    admission::Prepared<ChildJobQuotaGuard<'quota>, PreparedChild>,
+);
 
 impl PreparedChildren<'_> {
     /// Applies the children of a report whose task instance has succeeded: counts them against the
@@ -319,9 +303,9 @@ impl PreparedChildren<'_> {
     /// # Returns
     ///
     /// The prepared children, in report order, for the task to store.
-    pub(super) fn apply(mut self) -> Vec<PreparedChild> {
-        *self.quota_guard.applied_usage = self.usage_after_apply;
-        self.children
+    pub(super) fn apply(self) -> Vec<PreparedChild> {
+        self.0
+            .apply(|mut guard, charge| charge.apply(&mut guard.applied_usage))
     }
 }
 

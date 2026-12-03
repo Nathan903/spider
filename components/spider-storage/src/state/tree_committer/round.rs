@@ -1,10 +1,8 @@
 //! A round of a tree's committer: its events planned, written, applied, answered and published.
 
-use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use spider_core::job::JobState;
 use spider_core::types::id::JobId;
 
 use crate::cache::error::CacheError;
@@ -19,12 +17,14 @@ use crate::cache::tree::TreeStructure;
 use crate::db::ChildJobInsertion;
 use crate::db::DbError;
 use crate::db::InternalJobOrchestration;
-use crate::db::JobStateUpdate;
 use crate::db::TreeTransition;
 use crate::inbound_queue::InboundQueueSender;
-use crate::state::recovery::RecoveredJobTree;
+use crate::state::recovery::InstalledJobTree;
+use crate::state::tree_committer::CommittedTransition;
 use crate::state::tree_committer::CommitterEnv;
+use crate::state::tree_committer::Transition;
 use crate::state::tree_committer::planned_round::PlannedRound;
+use crate::state::tree_committer::written;
 use crate::task_instance_pool::TaskInstancePoolConnector;
 use crate::test_hooks::HookContext;
 use crate::test_hooks::HookPoint;
@@ -96,13 +96,13 @@ impl<
         env: Arc<
             CommitterEnv<InboundQueueSenderType, DbConnectorType, TaskInstancePoolConnectorType>,
         >,
-        tree: RecoveredJobTree<InboundQueueSenderType, TaskInstancePoolConnectorType>,
+        tree: InstalledJobTree<InboundQueueSenderType, TaskInstancePoolConnectorType>,
     ) -> (Self, EventReceivers) {
         let (structure, jcbs, receivers) = tree.into_parts();
         let committer = Self {
             env,
             structure,
-            jcbs: jcbs.into_iter().map(|jcb| (jcb.id(), jcb)).collect(),
+            jcbs: jcbs.into_map(),
         };
         (committer, receivers)
     }
@@ -141,7 +141,7 @@ impl<
     ) -> Result<(), CacheError> {
         let Plan {
             updates,
-            mut publications,
+            publications,
             num_active_children,
             outcomes,
             ..
@@ -150,48 +150,60 @@ impl<
             .plan_events(in_flight.iter().map(|pending| &pending.event))?;
         let mut round = PlannedRound::new(in_flight, outcomes)?;
 
-        if !updates.is_empty() {
-            let mut transitions: Vec<Transition> = updates.iter().map(Transition::from).collect();
-            // The cache applies the round's changes one job at a time, so a reader can see some
-            // jobs changed and others not yet. Applying each job after its descendants means a
-            // reader that sees a job's new state also sees the new states of the jobs below it.
-            transitions.sort_by_key(|transition| Reverse(self.jcb(transition.job_id).depth()));
-            let child_ids = match self
-                .env
-                .db
-                .apply_tree_transition(TreeTransition {
-                    updates,
-                    child_insertions: self.child_insertions(&round),
+        let sort_by_depth = updates.len() > 1;
+        let ready = match written::prepare(
+            updates,
+            publications,
+            round.has_child_registration(),
+            |id| {
+                if sort_by_depth {
+                    self.jcb(id).depth()
+                } else {
+                    0
+                }
+            },
+        ) {
+            written::Start::ReadOnly(ready) => ready,
+            written::Start::Write(plan) => {
+                let (mut batch, child_ids) = match written::confirm(plan, |updates| {
+                    self.env.db.apply_tree_transition(TreeTransition {
+                        updates,
+                        child_insertions: self.child_insertions(&round),
+                    })
                 })
                 .await
-            {
-                Ok(child_ids) => child_ids,
-                Err(error) => {
-                    return round.fail_job_with_oversized_payload(error);
+                {
+                    Ok(result) => result,
+                    Err(error) => return round.fail_job_with_oversized_payload(error),
+                };
+                self.hit_hook(HookPoint::CommitterRoundAfterDbWrite, batch.transitions())
+                    .await;
+                for (job_id, count) in num_active_children {
+                    self.structure.apply_num_active_children(job_id, count)?;
                 }
-            };
-            self.hit_hook(HookPoint::CommitterRoundAfterDbWrite, &transitions)
-                .await;
-            for (job_id, new_num_active_children) in num_active_children {
-                self.structure
-                    .apply_num_active_children(job_id, new_num_active_children)?;
+                let applied = loop {
+                    match batch.next() {
+                        written::Next::Change(change) => {
+                            batch = self.apply_to_cache(change).await?;
+                        }
+                        written::Next::Applied(applied) => break applied,
+                    }
+                };
+                written::finish(applied, || {
+                    self.insert_registered_children_into_tree(&mut round, &child_ids)
+                })
+                .await?
             }
-            for transition in transitions {
-                self.apply_to_cache(transition).await?;
-            }
-            if round.has_child_registration() {
-                let publications_of_registered_child_jobs = self
-                    .insert_registered_children_into_tree(&mut round, &child_ids)
-                    .await?;
-                publications.extend(publications_of_registered_child_jobs);
-            }
-        }
-
-        round.answer();
-
-        for publication in publications {
-            self.publish(publication).await?;
-        }
+        };
+        written::answer_and_publish(
+            ready,
+            || {
+                round.answer();
+                &*self
+            },
+            Self::publish,
+        )
+        .await?;
         #[cfg(any(test, debug_assertions))]
         self.assert_invariants().await;
         Ok(())
@@ -217,15 +229,20 @@ impl<
     /// # Panics
     ///
     /// Panics if [`Self::jcb`] or [`TreeStructure::apply_state`] panics.
-    async fn apply_to_cache(&mut self, transition: Transition) -> Result<(), CacheError> {
-        let Transition { job_id, from, to } = transition;
-        self.jcb(job_id).apply_tree_state(from, to).await?;
-        self.structure.apply_state(job_id, to);
-        if to.is_terminal() {
+    async fn apply_to_cache(
+        &mut self,
+        change: CommittedTransition,
+    ) -> Result<written::WrittenRound, CacheError> {
+        let applied = self
+            .jcb(change.transition().job_id)
+            .apply_tree_state(change)
+            .await?;
+        let (batch, expired) = applied.apply_to_tree(&mut self.structure);
+        if let Some(job_id) = expired {
             self.jcbs.remove(&job_id);
             self.env.job_cache_gc_handle.enqueue_terminated_job(job_id);
         }
-        Ok(())
+        Ok(batch)
     }
 
     /// # Type Parameters
@@ -448,7 +465,7 @@ impl<
     }
 
     /// Fires the committer's hooks at `point` for the jobs of `transitions`.
-    async fn hit_hook(&self, point: HookPoint, transitions: &[Transition]) {
+    async fn hit_hook(&self, point: HookPoint, transitions: &[(u32, Transition)]) {
         // A pause that the service's shutdown ends lets the round go on, as the round would without
         // the hook.
         let _ = self
@@ -457,7 +474,7 @@ impl<
             .hit(point, || HookContext {
                 job_ids: transitions
                     .iter()
-                    .map(|transition| transition.job_id)
+                    .map(|(_, transition)| transition.job_id)
                     .collect(),
                 ..HookContext::default()
             })
@@ -465,25 +482,9 @@ impl<
     }
 }
 
-/// The state change of one job that a round applies after its write.
-struct Transition {
-    job_id: JobId,
-    from: JobState,
-    to: JobState,
-}
-
-impl From<&JobStateUpdate> for Transition {
-    fn from(update: &JobStateUpdate) -> Self {
-        Self {
-            job_id: update.job_id,
-            from: update.from,
-            to: update.to,
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    use spider_core::job::JobState;
     use spider_core::types::id::ExecutionManagerId;
     use spider_core::types::id::TaskId;
     use spider_utils::shutdown::ShutdownHandle;
@@ -725,7 +726,7 @@ mod tests {
         );
 
         tree.jcb
-            .apply_tree_state(JobState::Ready, JobState::Running)
+            .apply_tree_state_for_test(JobState::Ready, JobState::Running)
             .await?;
         let start = reply(tree.submit(start())).await;
         assert!(
@@ -751,7 +752,7 @@ mod tests {
         reply(tree.submit(TreeEventKind::CommitDone)).await?;
 
         tree.jcb
-            .apply_tree_state(JobState::Ready, JobState::Running)
+            .apply_tree_state_for_test(JobState::Ready, JobState::Running)
             .await?;
         let commit_done = reply(tree.submit(TreeEventKind::CommitDone)).await;
         assert!(
@@ -786,7 +787,7 @@ mod tests {
     #[tokio::test]
     async fn a_committer_started_with_a_terminal_root_poisons_the_service() -> anyhow::Result<()> {
         let (root, receivers) = create_test_jcb(ROOT_ID).await;
-        root.apply_tree_state(JobState::Ready, JobState::Cancelled)
+        root.apply_tree_state_for_test(JobState::Ready, JobState::Cancelled)
             .await?;
         let shutdown_handle = ShutdownHandle::new();
         let task_tracker = TaskTracker::new();

@@ -11,6 +11,7 @@ use crate::db::mariadb::MariaDbStorageConnector;
 use crate::db::mariadb::mysql_error::is_access_denied;
 use crate::db::mariadb::mysql_error::is_lock_wait_timeout;
 use crate::db::mariadb::schema::STORAGE_FENCE_TABLE_NAME;
+use crate::session::FenceError;
 
 impl MariaDbStorageConnector {
     /// Checks that no newer storage session has fenced the current session off.
@@ -19,7 +20,6 @@ impl MariaDbStorageConnector {
     ///
     /// Returns an error if:
     ///
-    /// * Forwards [`sqlx::query::QueryScalar::fetch_optional`]'s return values on failure.
     /// * Forwards [`Self::ensure_fence_holds`]'s return values on failure.
     pub(super) async fn check_fence(
         &self,
@@ -30,11 +30,10 @@ impl MariaDbStorageConnector {
             table = STORAGE_FENCE_TABLE_NAME,
         );
 
-        let fence_session_id = sqlx::query_scalar::<_, SessionId>(QUERY)
+        let read = sqlx::query_scalar::<_, SessionId>(QUERY)
             .bind(self.fence_id)
-            .fetch_optional(connection)
-            .await?;
-        self.ensure_fence_holds(fence_session_id)
+            .fetch_optional(connection);
+        self.ensure_fence_holds(read).await
     }
 
     /// Reads the fence row without locking it to tell why a previous write with the fence in its
@@ -44,7 +43,6 @@ impl MariaDbStorageConnector {
     ///
     /// Returns an error if:
     ///
-    /// * Forwards [`sqlx::query::QueryScalar::fetch_optional`]'s return values on failure.
     /// * Forwards [`Self::ensure_fence_holds`]'s return values on failure.
     pub(super) async fn probe_fence(
         &self,
@@ -55,11 +53,10 @@ impl MariaDbStorageConnector {
             table = STORAGE_FENCE_TABLE_NAME,
         );
 
-        let fence_session_id = sqlx::query_scalar::<_, SessionId>(QUERY)
+        let read = sqlx::query_scalar::<_, SessionId>(QUERY)
             .bind(self.fence_id)
-            .fetch_optional(connection)
-            .await?;
-        self.ensure_fence_holds(fence_session_id)
+            .fetch_optional(connection);
+        self.ensure_fence_holds(read).await
     }
 
     /// # Returns
@@ -78,20 +75,26 @@ impl MariaDbStorageConnector {
     ///
     /// Returns an error if:
     ///
-    /// * [`DbError::Fenced`] if `fence_session_id` is a session ID other than this connector's.
-    /// * [`DbError::CorruptedDbState`] if `fence_session_id` is `None`, that is, the fence row does
-    ///   not exist.
-    fn ensure_fence_holds(&self, fence_session_id: Option<SessionId>) -> Result<(), DbError> {
-        let fence_session_id = fence_session_id.ok_or_else(|| {
-            DbError::CorruptedDbState(format!("storage fence `{}` does not exist", self.fence_id))
-        })?;
-        if fence_session_id != self.session_id {
-            return Err(DbError::Fenced {
-                current: self.session_id,
-                newer: fence_session_id,
-            });
-        }
-        Ok(())
+    /// * [`DbError::Fenced`] if the fence holds a session other than this connector's.
+    /// * [`DbError::CorruptedDbState`] if the fence row does not exist.
+    /// * Forwards [`check_fence_read`]'s return values on failure.
+    async fn ensure_fence_holds(
+        &self,
+        read: impl Future<Output = Result<Option<SessionId>, sqlx::Error>>,
+    ) -> Result<(), DbError> {
+        crate::session::check_fence_read(self.session_id, read)
+            .await
+            .map_err(|e| match e {
+                FenceError::Read(error) => DbError::from(error),
+                FenceError::Missing => DbError::CorruptedDbState(format!(
+                    "storage fence `{}` does not exist",
+                    self.fence_id,
+                )),
+                FenceError::Mismatch(mismatch) => DbError::Fenced {
+                    current: mismatch.current,
+                    newer: mismatch.observed,
+                },
+            })
     }
 }
 

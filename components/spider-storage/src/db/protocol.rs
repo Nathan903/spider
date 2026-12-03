@@ -13,7 +13,12 @@ use spider_core::types::io::TaskOutput;
 use spider_core::types::resource_group::ExternalResourceGroupCredentials;
 use spider_core::types::scheduler::RegisteredScheduler;
 
+use crate::db::JobLineage;
+use crate::db::JobStateUpdate;
+use crate::db::RecoveryRow;
 use crate::db::error::DbError;
+use crate::db::recovery::StateError;
+use crate::db::recovery::assemble;
 use crate::job_submission::ValidatedCompressedJobSubmission;
 use crate::job_submission::ValidatedJobSubmission;
 
@@ -25,15 +30,7 @@ use crate::job_submission::ValidatedJobSubmission;
 /// * [`JobState::BlockingOnChildren`]
 /// * [`JobState::CommitReady`]
 /// * [`JobState::CleanupReady`]
-pub struct RecoverableJobContext {
-    id: JobId,
-    resource_group_id: ResourceGroupId,
-    state: RecoverableJobState,
-    submission: ValidatedJobSubmission,
-
-    /// The job's parent and its tree's root, or [`None`] for a root.
-    lineage: Option<JobLineage>,
-}
+pub type RecoverableJobContext = RecoveryRow<ValidatedJobSubmission>;
 
 impl RecoverableJobContext {
     /// Factory function.
@@ -61,128 +58,30 @@ impl RecoverableJobContext {
         outputs: Option<Vec<TaskOutput>>,
         lineage: Option<JobLineage>,
     ) -> Result<Self, DbError> {
-        let corrupted = |what: &str| DbError::CorruptedDbState(format!("job `{id}` {what}"));
-        let task_graph = submission.task_graph();
-        let state = match state {
-            JobState::Ready => RecoverableJobState::Ready,
-            JobState::Running => RecoverableJobState::Running,
-            JobState::BlockingOnChildren => RecoverableJobState::BlockingOnChildren {
-                outputs: outputs
-                    .ok_or_else(|| corrupted("blocks on its children without outputs"))?,
-            },
-            JobState::CommitReady => RecoverableJobState::CommitReady {
-                commit_task: task_graph
-                    .get_commit_task_descriptor()
-                    .cloned()
-                    .ok_or_else(|| corrupted("is commit-ready without a commit task"))?,
-                outputs: outputs.ok_or_else(|| corrupted("is commit-ready without outputs"))?,
-            },
-            JobState::CleanupReady => RecoverableJobState::CleanupReady {
-                cleanup_task: task_graph
-                    .get_cleanup_task_descriptor()
-                    .cloned()
-                    .ok_or_else(|| corrupted("is cleanup-ready without a cleanup task"))?,
-            },
-            state @ (JobState::Succeeded | JobState::Failed | JobState::Cancelled) => {
-                return Err(corrupted(&format!("is loaded for recovery while {state}")));
-            }
-        };
-        Ok(Self {
+        assemble(
             id,
             resource_group_id,
             state,
             submission,
+            outputs,
             lineage,
-        })
-    }
-
-    #[must_use]
-    pub const fn id(&self) -> JobId {
-        self.id
-    }
-
-    #[must_use]
-    pub const fn state(&self) -> &RecoverableJobState {
-        &self.state
-    }
-
-    /// # Returns
-    ///
-    /// A tuple containing:
-    ///
-    /// * The job's ID.
-    /// * The job's resource group ID.
-    /// * The job's state, with the data that the state needs.
-    /// * The job's submission.
-    /// * The job's parent and its tree's root, or [`None`] for a root.
-    #[must_use]
-    pub fn into_parts(
-        self,
-    ) -> (
-        JobId,
-        ResourceGroupId,
-        RecoverableJobState,
-        ValidatedJobSubmission,
-        Option<JobLineage>,
-    ) {
-        (
-            self.id,
-            self.resource_group_id,
-            self.state,
-            self.submission,
-            self.lineage,
+            termination_task,
         )
-    }
-
-    #[must_use]
-    pub(crate) const fn submission(&self) -> &ValidatedJobSubmission {
-        &self.submission
-    }
-
-    #[must_use]
-    pub(crate) const fn lineage(&self) -> Option<JobLineage> {
-        self.lineage
+        .map_err(|error| error.for_job(id, state))
     }
 }
 
-/// The state of a recoverable job, with the data that the state needs.
-#[derive(Debug, PartialEq, Eq)]
-pub enum RecoverableJobState {
-    Ready,
-    Running,
-    BlockingOnChildren {
-        outputs: Vec<TaskOutput>,
-    },
-    CommitReady {
-        commit_task: TerminationTaskDescriptor,
-        outputs: Vec<TaskOutput>,
-    },
-    CleanupReady {
-        cleanup_task: TerminationTaskDescriptor,
-    },
-}
-
-impl RecoverableJobState {
-    /// # Returns
-    ///
-    /// The job state.
-    #[must_use]
-    pub const fn job_state(&self) -> JobState {
-        match self {
-            Self::Ready => JobState::Ready,
-            Self::Running => JobState::Running,
-            Self::BlockingOnChildren { .. } => JobState::BlockingOnChildren,
-            Self::CommitReady { .. } => JobState::CommitReady,
-            Self::CleanupReady { .. } => JobState::CleanupReady,
-        }
+impl StateError {
+    pub(super) fn for_job(self, id: JobId, state: JobState) -> DbError {
+        let message = match self {
+            Self::BlockedWithoutOutputs => "blocks on its children without outputs".to_owned(),
+            Self::CommitWithoutTask => "is commit-ready without a commit task".to_owned(),
+            Self::CommitWithoutOutputs => "is commit-ready without outputs".to_owned(),
+            Self::CleanupWithoutTask => "is cleanup-ready without a cleanup task".to_owned(),
+            Self::Terminal => format!("is loaded for recovery while {state}"),
+        };
+        DbError::CorruptedDbState(format!("job `{id}` {message}"))
     }
-}
-
-/// The parent of a child job and the root of its tree.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct JobLineage {
-    pub parent_id: JobId,
-    pub root_id: JobId,
 }
 
 /// The number of child rows of a job in one state.
@@ -190,41 +89,6 @@ pub struct JobLineage {
 pub struct ChildStateCount {
     pub state: JobState,
     pub num_children: u64,
-}
-
-/// One guarded job state update of a tree transition.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct JobStateUpdate {
-    pub job_id: JobId,
-
-    /// The exact state the job's row must be in.
-    pub from: JobState,
-
-    pub to: JobState,
-
-    /// The job outputs to persist, if any.
-    pub outputs: Option<Vec<TaskOutput>>,
-
-    /// The error message to persist, if any.
-    pub error_message: Option<String>,
-}
-
-impl JobStateUpdate {
-    /// Factory function.
-    ///
-    /// # Returns
-    ///
-    /// An update of `job_id` from `from` to `to` that writes no outputs and no error message.
-    #[must_use]
-    pub const fn new(job_id: JobId, from: JobState, to: JobState) -> Self {
-        Self {
-            job_id,
-            from,
-            to,
-            outputs: None,
-            error_message: None,
-        }
-    }
 }
 
 /// One child job row to insert in [`JobState::Running`] in a tree transition, under `parent_id` in
@@ -792,6 +656,18 @@ pub trait SessionManagement {
     fn session_id(&self) -> SessionId;
 }
 
+pub(super) fn termination_task(
+    submission: &ValidatedJobSubmission,
+    commit: bool,
+) -> Option<TerminationTaskDescriptor> {
+    let graph = submission.task_graph();
+    if commit {
+        graph.get_commit_task_descriptor().cloned()
+    } else {
+        graph.get_cleanup_task_descriptor().cloned()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use spider_core::job::JobState;
@@ -802,7 +678,7 @@ mod tests {
     use spider_core::types::io::TaskOutput;
 
     use super::RecoverableJobContext;
-    use super::RecoverableJobState;
+    use crate::db::RecoverableJobState;
     use crate::db::error::DbError;
     use crate::job_submission::ValidatedJobSubmission;
     use crate::job_submission::create_validated_submission;

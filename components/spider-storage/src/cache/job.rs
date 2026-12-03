@@ -1,9 +1,11 @@
+mod admission;
+mod restoration;
+
 use std::sync::Arc;
-use std::sync::atomic::AtomicUsize;
-use std::sync::atomic::Ordering;
 use std::time::Duration;
 use std::time::SystemTime;
 
+use restoration::JobIdentity;
 use spider_core::job::JobState;
 use spider_core::task::TaskIndex;
 use spider_core::task::TaskState;
@@ -22,6 +24,7 @@ use crate::cache::child_job_quota::CheckedSuccessReport;
 use crate::cache::child_job_quota::ChildJobQuota;
 use crate::cache::child_job_quota::PreparedChildren;
 use crate::cache::child_job_quota::ReportedChildren;
+use crate::cache::completion::AfterTaskSuccess;
 use crate::cache::error::CacheError;
 use crate::cache::error::InternalError;
 use crate::cache::error::ReportRejection;
@@ -36,11 +39,13 @@ use crate::cache::tree::TreeEventKind;
 use crate::cache::tree::TreeEventOutcome;
 use crate::cache::tree::TreeNode;
 use crate::db::RecoverableJobContext;
-use crate::db::RecoverableJobState;
 use crate::inbound_queue::InboundQueueSender;
 use crate::job_submission::ValidatedJobSubmission;
 use crate::limits::MAX_DEPTH;
 use crate::partial_mutation::PartialMutationGuard;
+use crate::state::tree_committer::AppliedToJob;
+use crate::state::tree_committer::CommittedTransition;
+use crate::state::tree_committer::Transition;
 use crate::task_instance_pool::TaskInstanceMetadata;
 use crate::task_instance_pool::TaskInstancePoolConnector;
 use crate::test_hooks::HookContext;
@@ -91,21 +96,21 @@ impl<
         hooks: TestHooks,
         tree: TreeControlBlock,
     ) -> Result<Self, CacheError> {
-        let num_tasks = job_submission.task_graph().get_num_tasks();
         let task_graph = TaskGraph::create(job_submission).await?;
         let job_execution_state = JobExecutionState {
             state: JobState::Ready,
             task_graph,
-            num_incomplete_tasks: AtomicUsize::new(num_tasks),
             inbound_queue_sender,
             task_instance_pool_connector,
         };
         Ok(Self {
             inner: Arc::new(JobControlBlock {
-                id,
-                owner_id,
-                parent_id: None,
-                depth: 0,
+                identity: JobIdentity {
+                    id,
+                    owner_id,
+                    parent_id: None,
+                    depth: 0,
+                },
                 child_job_quota: ChildJobQuota::default(),
                 hooks,
                 tree,
@@ -136,20 +141,21 @@ impl<
         let task_instance_pool_connector =
             parent_execution_state.task_instance_pool_connector.clone();
         drop(parent_execution_state);
-        let (task_graph, num_tasks) = prepared_child.into_parts();
+        let (task_graph, _) = prepared_child.into_parts();
         let job_execution_state = JobExecutionState {
             state: JobState::Running,
             task_graph,
-            num_incomplete_tasks: AtomicUsize::new(num_tasks),
             inbound_queue_sender,
             task_instance_pool_connector,
         };
         Self {
             inner: Arc::new(JobControlBlock {
-                id,
-                owner_id: parent_jcb.owner_id,
-                parent_id: Some(parent_jcb.id),
-                depth: parent_jcb.depth + 1,
+                identity: JobIdentity {
+                    id,
+                    owner_id: parent_jcb.identity.owner_id,
+                    parent_id: Some(parent_jcb.identity.id),
+                    depth: parent_jcb.identity.depth + 1,
+                },
                 child_job_quota: ChildJobQuota::default(),
                 hooks: parent_jcb.hooks.clone(),
                 tree: parent_jcb.tree.clone(),
@@ -176,7 +182,7 @@ impl<
     ///
     /// Returns an error if:
     ///
-    /// * Forwards [`TaskGraph::create`]'s return values on failure.
+    /// * Forwards [`restoration::build`]'s return values on failure.
     pub async fn recover(
         recoverable_job_context: RecoverableJobContext,
         depth: u32,
@@ -185,61 +191,29 @@ impl<
         hooks: TestHooks,
         tree: TreeControlBlock,
     ) -> Result<Self, CacheError> {
-        let (id, resource_group_id, recoverable_state, submission, lineage) =
-            recoverable_job_context.into_parts();
-        let state = recoverable_state.job_state();
-        let (num_incomplete_tasks, task_graph) = match recoverable_state {
-            RecoverableJobState::Ready | RecoverableJobState::Running => {
-                let num_tasks = submission.task_graph().get_num_tasks();
-                let task_graph = TaskGraph::create(submission).await?;
-                (num_tasks, task_graph)
-            }
-            RecoverableJobState::BlockingOnChildren { outputs } => {
-                let task_graph = TaskGraph::recover_without_regular_tasks(
-                    submission
-                        .task_graph()
-                        .get_commit_task_descriptor()
-                        .cloned(),
-                    submission
-                        .task_graph()
-                        .get_cleanup_task_descriptor()
-                        .cloned(),
-                    outputs,
-                );
-                (0, task_graph)
-            }
-            RecoverableJobState::CommitReady {
-                commit_task,
-                outputs,
-            } => {
-                let task_graph = TaskGraph::recover_without_regular_tasks(
-                    Some(commit_task),
-                    submission
-                        .task_graph()
-                        .get_cleanup_task_descriptor()
-                        .cloned(),
-                    outputs,
-                );
-                (0, task_graph)
-            }
-            RecoverableJobState::CleanupReady { cleanup_task } => {
-                (0, TaskGraph::recover_from_cleanup_ready(cleanup_task))
-            }
-        };
+        let (identity, state, tasks) = restoration::restore(
+            recoverable_job_context,
+            depth,
+            |s| s.task_graph().get_commit_task_descriptor().cloned(),
+            |s| s.task_graph().get_cleanup_task_descriptor().cloned(),
+        );
+        let task_graph = restoration::build(
+            tasks,
+            TaskGraph::create,
+            TaskGraph::recover_without_regular_tasks,
+            TaskGraph::recover_from_cleanup_ready,
+        )
+        .await?;
 
         let job_execution_state = JobExecutionState {
             state,
             task_graph,
-            num_incomplete_tasks: AtomicUsize::new(num_incomplete_tasks),
             inbound_queue_sender,
             task_instance_pool_connector,
         };
         Ok(Self {
             inner: Arc::new(JobControlBlock {
-                id,
-                owner_id: resource_group_id,
-                parent_id: lineage.map(|lineage| lineage.parent_id),
-                depth,
+                identity,
                 child_job_quota: ChildJobQuota::default(),
                 hooks,
                 tree,
@@ -253,7 +227,7 @@ impl<
     /// Returns the job ID.
     #[must_use]
     pub fn id(&self) -> JobId {
-        self.inner.id
+        self.inner.identity.id
     }
 
     /// # Returns
@@ -268,7 +242,7 @@ impl<
     /// The ID of the resource group that owns the job.
     #[must_use]
     pub fn owner_id(&self) -> ResourceGroupId {
-        self.inner.owner_id
+        self.inner.identity.owner_id
     }
 
     /// # Returns
@@ -276,7 +250,7 @@ impl<
     /// The ID of the job's parent, or [`None`] for a root.
     #[must_use]
     pub fn parent_id(&self) -> Option<JobId> {
-        self.inner.parent_id
+        self.inner.identity.parent_id
     }
 
     /// # Returns
@@ -284,7 +258,7 @@ impl<
     /// Whether the job is a root, i.e., has no parent.
     #[must_use]
     pub fn is_root(&self) -> bool {
-        self.inner.parent_id.is_none()
+        self.inner.identity.parent_id.is_none()
     }
 
     /// # Returns
@@ -292,7 +266,7 @@ impl<
     /// The job's depth in its tree, 0 for a root.
     #[must_use]
     pub fn depth(&self) -> u32 {
-        self.inner.depth
+        self.inner.identity.depth
     }
 
     /// Gets the outputs of the job from the in-memory task graph.
@@ -367,7 +341,7 @@ impl<
             let ready_task_indices = job.task_graph.get_all_ready_task_indices().await;
             if !ready_task_indices.is_empty() {
                 job.inbound_queue_sender
-                    .send_task_ready(jcb.owner_id, jcb.id, ready_task_indices)
+                    .send_task_ready(jcb.identity.owner_id, jcb.identity.id, ready_task_indices)
                     .await?;
             }
             return Ok(());
@@ -375,14 +349,14 @@ impl<
 
         if let Ok(job) = jcb.job_execution_state.read_commit_ready().await {
             job.inbound_queue_sender
-                .send_commit_ready(jcb.owner_id, jcb.id)
+                .send_commit_ready(jcb.identity.owner_id, jcb.identity.id)
                 .await?;
             return Ok(());
         }
 
         if let Ok(job) = jcb.job_execution_state.read_cleanup_ready().await {
             job.inbound_queue_sender
-                .send_cleanup_ready(jcb.owner_id, jcb.id)
+                .send_cleanup_ready(jcb.identity.owner_id, jcb.identity.id)
                 .await?;
             return Ok(());
         }
@@ -603,7 +577,7 @@ impl<
                 let partial_mutation_guard = jcb.partial_mutation_guard(task_id, task_instance_id);
                 if matches!(task_state, TaskState::Ready | TaskState::Running) {
                     job.inbound_queue_sender
-                        .send_task_ready(jcb.owner_id, jcb.id, vec![task_index])
+                        .send_task_ready(jcb.identity.owner_id, jcb.identity.id, vec![task_index])
                         .await?;
                     partial_mutation_guard.disarm();
                     return Ok(job.state);
@@ -623,7 +597,7 @@ impl<
                 let partial_mutation_guard = jcb.partial_mutation_guard(task_id, task_instance_id);
                 if matches!(task_state, TaskState::Ready | TaskState::Running) {
                     job.inbound_queue_sender
-                        .send_commit_ready(jcb.owner_id, jcb.id)
+                        .send_commit_ready(jcb.identity.owner_id, jcb.identity.id)
                         .await?;
                     partial_mutation_guard.disarm();
                     return Ok(job.state);
@@ -643,7 +617,7 @@ impl<
                 let partial_mutation_guard = jcb.partial_mutation_guard(task_id, task_instance_id);
                 if matches!(task_state, TaskState::Ready | TaskState::Running) {
                     job.inbound_queue_sender
-                        .send_cleanup_ready(jcb.owner_id, jcb.id)
+                        .send_cleanup_ready(jcb.identity.owner_id, jcb.identity.id)
                         .await?;
                     partial_mutation_guard.disarm();
                     return Ok(job.state);
@@ -699,7 +673,7 @@ impl<
         let job = self.inner.job_execution_state.read().await;
         let node = TreeNode {
             state: job.state,
-            parent: self.inner.parent_id,
+            parent: self.inner.identity.parent_id,
             has_commit: job.task_graph.has_commit_task(),
             has_cleanup: job.task_graph.has_cleanup_task(),
             num_active_children: 0,
@@ -738,9 +712,9 @@ impl<
     /// * [`InternalError::CacheDbDivergence`] if the cached state is not `from`.
     pub(crate) async fn apply_tree_state(
         &self,
-        from: JobState,
-        to: JobState,
-    ) -> Result<(), CacheError> {
+        change: CommittedTransition,
+    ) -> Result<AppliedToJob, CacheError> {
+        let Transition { from, to, .. } = *change.transition();
         let jcb = &self.inner;
         let mut job = if let Some(job) = jcb.job_execution_state.try_write() {
             job
@@ -755,15 +729,14 @@ impl<
                 .await;
             jcb.job_execution_state.write().await
         };
-        if job.state != from {
-            return Err(InternalError::CacheDbDivergence {
-                job_id: jcb.id,
-                expected: from,
-                actual: job.state,
-            }
-            .into());
-        }
-        job.state = to;
+        let applied =
+            change
+                .apply(&mut job.state)
+                .map_err(|actual| InternalError::CacheDbDivergence {
+                    job_id: jcb.identity.id,
+                    expected: from,
+                    actual,
+                })?;
         let is_deactivated = matches!(
             to,
             JobState::Failed | JobState::Cancelled | JobState::CleanupReady
@@ -779,7 +752,23 @@ impl<
             job.task_graph.finalize();
         }
         drop(job);
-        Ok(())
+        Ok(applied)
+    }
+
+    #[cfg(test)]
+    pub(crate) async fn apply_tree_state_for_test(
+        &self,
+        from: JobState,
+        to: JobState,
+    ) -> Result<(), CacheError> {
+        let transition = Transition {
+            job_id: self.id(),
+            from,
+            to,
+        };
+        self.apply_tree_state(CommittedTransition::for_test(transition))
+            .await
+            .map(|_| ())
     }
 
     /// Prepares `reported_children`, the children of a success report with `task_outputs`, while no
@@ -822,7 +811,7 @@ impl<
         reported_children: ReportedChildren,
     ) -> Result<PreparedChildren<'_>, CacheError> {
         let jcb = &self.inner;
-        let child_depth = jcb.depth + 1;
+        let child_depth = jcb.identity.depth + 1;
         if child_depth > MAX_DEPTH {
             return Err(ReportRejection::TooDeep {
                 depth: child_depth,
@@ -857,9 +846,8 @@ impl<
     ///
     /// Returns an error if:
     ///
-    /// * [`InternalError::TaskGraphCorrupted`] if:
-    ///   * The job's count of incomplete tasks is already 0.
-    ///   * No incomplete tasks remain while new ready tasks are generated.
+    /// * [`InternalError::TaskGraphCorrupted`] if no incomplete tasks remain while new ready tasks
+    ///   are generated.
     /// * Forwards [`JobExecutionStateHandle::read_running`]'s return values on failure.
     /// * Forwards [`SharedTaskControlBlock::succeed_task_instance`]'s return values on failure.
     /// * Forwards [`JobControlBlock::hit_hook`]'s return values on failure.
@@ -875,7 +863,7 @@ impl<
     ) -> Result<JobState, CacheError> {
         let jcb = &self.inner;
         let job = jcb.job_execution_state.read_running().await?;
-        let (ready_task_indices, partial_mutation_guard) = tcb
+        let (done, partial_mutation_guard) = tcb
             .succeed_task_instance(
                 task_instance_id,
                 task_outputs,
@@ -887,38 +875,27 @@ impl<
             .await?;
         jcb.hit_hook(HookPoint::TaskSuccessAfterTcbFlip, Some(task_instance_id))
             .await?;
-        // NOTE: `try_update` returns the previous value, so the new count is the returned value
-        // minus 1.
-        //
-        // `AcqRel` orders every sibling's output and prepared-children writes before the last
-        // reporter reads them below.
-        let num_incomplete_tasks = job
-            .num_incomplete_tasks
-            .try_update(Ordering::AcqRel, Ordering::Acquire, |count| {
-                count.checked_sub(1)
-            })
-            .map(|previous| previous - 1)
-            .map_err(|_| {
-                InternalError::TaskGraphCorrupted("incomplete-task counter underflow".to_owned())
-            })?;
-
-        if !ready_task_indices.is_empty() {
-            if num_incomplete_tasks == 0 {
+        // The counter's SeqCst decrement orders sibling output writes before final collection.
+        let (action, ready_task_indices) = done.finish().into_parts();
+        match action {
+            AfterTaskSuccess::ReadyTasksAfterCompletion => {
                 return Err(InternalError::TaskGraphCorrupted(
                     "no incomplete tasks while new ready task indices are generated".to_owned(),
                 )
                 .into());
             }
-            job.inbound_queue_sender
-                .send_task_ready(jcb.owner_id, jcb.id, ready_task_indices)
-                .await?;
-            partial_mutation_guard.disarm();
-            return Ok(job.state);
-        }
-
-        if num_incomplete_tasks != 0 {
-            partial_mutation_guard.disarm();
-            return Ok(job.state);
+            AfterTaskSuccess::PublishReadyTasks => {
+                job.inbound_queue_sender
+                    .send_task_ready(jcb.identity.owner_id, jcb.identity.id, ready_task_indices)
+                    .await?;
+                partial_mutation_guard.disarm();
+                return Ok(job.state);
+            }
+            AfterTaskSuccess::WaitForTasks => {
+                partial_mutation_guard.disarm();
+                return Ok(job.state);
+            }
+            AfterTaskSuccess::CollectOutputs => (),
         }
 
         let outputs = job.task_graph.read_output_payloads().await?;
@@ -963,7 +940,7 @@ impl<
         let jcb = &self.inner;
         let state_requirement = kind.state_requirement();
         let reply = jcb.tree.submit(TreeEvent {
-            job_id: jcb.id,
+            job_id: jcb.identity.id,
             kind,
         });
         if let Some(partial_mutation_guard) = partial_mutation_guard {
@@ -983,7 +960,7 @@ impl<
                 match state_requirement.ensure_met(state) {
                     Err(error) => Err(error.into()),
                     Ok(()) => Err(InternalError::UntrackedLiveJob {
-                        job_id: jcb.id,
+                        job_id: jcb.identity.id,
                         state,
                     }
                     .into()),
@@ -1031,8 +1008,8 @@ impl<
         )
         .await?;
         let registration = TaskInstanceMetadata {
-            resource_group_id: jcb.owner_id,
-            job_id: jcb.id,
+            resource_group_id: jcb.identity.owner_id,
+            job_id: jcb.identity.id,
             task_id: TaskId::Index(task_index),
             task_instance_id,
             execution_manager_id,
@@ -1091,8 +1068,8 @@ impl<
 
         let partial_mutation_guard = jcb.partial_mutation_guard(TaskId::Commit, task_instance_id);
         let registration = TaskInstanceMetadata {
-            resource_group_id: jcb.owner_id,
-            job_id: jcb.id,
+            resource_group_id: jcb.identity.owner_id,
+            job_id: jcb.identity.id,
             task_id: TaskId::Commit,
             task_instance_id,
             execution_manager_id,
@@ -1146,8 +1123,8 @@ impl<
 
         let partial_mutation_guard = jcb.partial_mutation_guard(TaskId::Cleanup, task_instance_id);
         let registration = TaskInstanceMetadata {
-            resource_group_id: jcb.owner_id,
-            job_id: jcb.id,
+            resource_group_id: jcb.identity.owner_id,
+            job_id: jcb.identity.id,
             task_id: TaskId::Cleanup,
             task_instance_id,
             execution_manager_id,
@@ -1184,10 +1161,7 @@ struct JobControlBlock<
     InboundQueueSenderType: InboundQueueSender,
     TaskInstancePoolConnectorType: TaskInstancePoolConnector,
 > {
-    id: JobId,
-    owner_id: ResourceGroupId,
-    parent_id: Option<JobId>,
-    depth: u32,
+    identity: JobIdentity,
     child_job_quota: ChildJobQuota,
     hooks: TestHooks,
     tree: TreeControlBlock,
@@ -1224,7 +1198,7 @@ impl<
     fn hook_context(&self, task_instance_id: Option<TaskInstanceId>) -> HookContext {
         HookContext {
             task_instance_id,
-            ..HookContext::job(self.id)
+            ..HookContext::job(self.identity.id)
         }
     }
 
@@ -1238,7 +1212,7 @@ impl<
     ) -> PartialMutationGuard<'_> {
         PartialMutationGuard::for_task_instance(
             self.tree.shutdown_handle(),
-            self.id,
+            self.identity.id,
             task_id,
             task_instance_id,
         )
@@ -1299,97 +1273,111 @@ impl<R: InboundQueueSender, T: TaskInstancePoolConnector> JobExecutionStateHandl
 
     /// # Returns
     ///
-    /// A reader guard of the underlying job execution state on success.
+    /// The guard for a running job on success.
     ///
     /// # Errors
     ///
     /// Returns an error if:
     ///
-    /// * Forwards [`JobExecutionState::ensure_running`]'s return values on failure.
+    /// * Forwards [`validate_and_read`]'s return values on failure.
     async fn read_running(
         &self,
     ) -> Result<RwLockReadGuard<'_, JobExecutionState<R, T>>, CacheError> {
-        self.validate_and_read(JobExecutionState::ensure_running)
+        self.validate_and_read(JobState::Running, |_| StaleStateError::JobNoLongerRunning)
             .await
     }
 
     /// # Returns
     ///
-    /// A reader guard of the underlying job execution state on success.
+    /// The guard for a commit-ready job on success.
     ///
     /// # Errors
     ///
     /// Returns an error if:
     ///
-    /// * Forwards [`JobExecutionState::ensure_commit_ready`]'s return values on failure.
+    /// * Forwards [`validate_and_read`]'s return values on failure.
     async fn read_commit_ready(
         &self,
     ) -> Result<RwLockReadGuard<'_, JobExecutionState<R, T>>, CacheError> {
-        self.validate_and_read(JobExecutionState::ensure_commit_ready)
-            .await
+        self.validate_and_read(JobState::CommitReady, |_| {
+            StaleStateError::JobNoLongerCommitReady
+        })
+        .await
     }
 
     /// # Returns
     ///
-    /// A reader guard of the underlying job execution state on success.
+    /// The guard for a cleanup-ready job on success.
     ///
     /// # Errors
     ///
     /// Returns an error if:
     ///
-    /// * Forwards [`JobExecutionState::ensure_cleanup_ready`]'s return values on failure.
+    /// * Forwards [`validate_and_read`]'s return values on failure.
     async fn read_cleanup_ready(
         &self,
     ) -> Result<RwLockReadGuard<'_, JobExecutionState<R, T>>, CacheError> {
-        self.validate_and_read(JobExecutionState::ensure_cleanup_ready)
-            .await
+        self.validate_and_read(JobState::CleanupReady, |_| {
+            StaleStateError::JobNoLongerCleanupReady
+        })
+        .await
     }
 
     /// # Returns
     ///
-    /// A reader guard of the underlying job execution state on success.
+    /// The guard for a successful job on success.
     ///
     /// # Errors
     ///
     /// Returns an error if:
     ///
-    /// * Forwards [`JobExecutionState::ensure_succeeded`]'s return values on failure.
+    /// * Forwards [`validate_and_read`]'s return values on failure.
     async fn read_succeeded(
         &self,
     ) -> Result<RwLockReadGuard<'_, JobExecutionState<R, T>>, CacheError> {
-        self.validate_and_read(JobExecutionState::ensure_succeeded)
+        self.validate_and_read(JobState::Succeeded, StaleStateError::JobNotSucceeded)
             .await
     }
 
     /// # Returns
     ///
-    /// A reader guard of the underlying job execution state on success.
+    /// The guard for a job awaiting start on success.
     ///
     /// # Errors
     ///
     /// Returns an error if:
     ///
-    /// * Forwards [`JobExecutionState::ensure_ready`]'s return values on failure.
+    /// * Forwards [`validate_and_read`]'s return values on failure.
     async fn read_ready(&self) -> Result<RwLockReadGuard<'_, JobExecutionState<R, T>>, CacheError> {
-        self.validate_and_read(JobExecutionState::ensure_ready)
+        self.validate_and_read(JobState::Ready, |_| StaleStateError::JobAlreadyStarted)
             .await
     }
 
     /// # Returns
     ///
-    /// A reader guard of the underlying job execution state on success.
+    /// The job's read guard if its state matches `required`.
     ///
     /// # Errors
     ///
     /// Returns an error if:
     ///
-    /// * Forwards `validator`'s return values on failure.
+    /// * Forwards [`admission::check`]'s return values on failure, mapped into the cache error for
+    ///   the requested operation.
     async fn validate_and_read(
         &self,
-        validator: fn(&JobExecutionState<R, T>) -> Result<(), CacheError>,
+        required: JobState,
+        stale_error: fn(JobState) -> StaleStateError,
     ) -> Result<RwLockReadGuard<'_, JobExecutionState<R, T>>, CacheError> {
         let guard = self.inner.read().await;
-        validator(&guard)?;
+        admission::check(guard.state, required).map_err(|mismatch| match mismatch {
+            admission::Mismatch::NotStarted => CacheError::from(InternalError::JobNotStarted),
+            admission::Mismatch::Unexpected => InternalError::UnexpectedJobState {
+                current: guard.state,
+                expected: required,
+            }
+            .into(),
+            admission::Mismatch::Stale => stale_error(guard.state).into(),
+        })?;
         Ok(guard)
     }
 }
@@ -1410,112 +1398,8 @@ struct JobExecutionState<
 > {
     state: JobState,
     task_graph: TaskGraph,
-    num_incomplete_tasks: AtomicUsize,
     inbound_queue_sender: InboundQueueSenderType,
     task_instance_pool_connector: TaskInstancePoolConnectorType,
-}
-
-impl<
-    InboundQueueSenderType: InboundQueueSender,
-    TaskInstancePoolConnectorType: TaskInstancePoolConnector,
-> JobExecutionState<InboundQueueSenderType, TaskInstancePoolConnectorType>
-{
-    /// Ensures that the job is currently in the [`JobState::Running`] state.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if:
-    ///
-    /// * [`InternalError::JobNotStarted`] if the job hasn't been started yet.
-    /// * [`StaleStateError::JobNoLongerRunning`] if the job is no longer running.
-    fn ensure_running(&self) -> Result<(), CacheError> {
-        if !self.state.is_running() {
-            if matches!(self.state, JobState::Ready) {
-                return Err(InternalError::JobNotStarted.into());
-            }
-            return Err(StaleStateError::JobNoLongerRunning.into());
-        }
-        Ok(())
-    }
-
-    /// Ensures that the job is currently in the [`JobState::CommitReady`] state.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if:
-    ///
-    /// * [`InternalError::UnexpectedJobState`] if the job is in an unexpected state.
-    /// * [`StaleStateError::JobNoLongerCommitReady`] if the job is not commit-ready and the request
-    ///   is stale.
-    fn ensure_commit_ready(&self) -> Result<(), CacheError> {
-        if !matches!(self.state, JobState::CommitReady) {
-            if self.state.is_terminal()
-                || matches!(
-                    self.state,
-                    JobState::CleanupReady | JobState::BlockingOnChildren
-                )
-            {
-                return Err(StaleStateError::JobNoLongerCommitReady.into());
-            }
-            return Err(InternalError::UnexpectedJobState {
-                current: self.state,
-                expected: JobState::CommitReady,
-            }
-            .into());
-        }
-        Ok(())
-    }
-
-    /// Ensures that the job is currently in the [`JobState::CleanupReady`] state.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if:
-    ///
-    /// * [`InternalError::UnexpectedJobState`] if the job is in an unexpected state.
-    /// * [`StaleStateError::JobNoLongerCleanupReady`] if the job is not cleanup-ready and the
-    ///   request is stale.
-    fn ensure_cleanup_ready(&self) -> Result<(), CacheError> {
-        if !matches!(self.state, JobState::CleanupReady) {
-            if self.state.is_terminal() || matches!(self.state, JobState::BlockingOnChildren) {
-                return Err(StaleStateError::JobNoLongerCleanupReady.into());
-            }
-            return Err(InternalError::UnexpectedJobState {
-                current: self.state,
-                expected: JobState::CleanupReady,
-            }
-            .into());
-        }
-        Ok(())
-    }
-
-    /// Ensures that the job is currently in the [`JobState::Succeeded`] state.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if:
-    ///
-    /// * [`StaleStateError::JobNotSucceeded`] if the job is not in [`JobState::Succeeded`].
-    fn ensure_succeeded(&self) -> Result<(), CacheError> {
-        if !matches!(self.state, JobState::Succeeded) {
-            return Err(StaleStateError::JobNotSucceeded(self.state).into());
-        }
-        Ok(())
-    }
-
-    /// Ensures that the job is currently in [`JobState::Ready`] state.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if:
-    ///
-    /// * [`StaleStateError::JobAlreadyStarted`] if the job has already started.
-    fn ensure_ready(&self) -> Result<(), CacheError> {
-        if !matches!(self.state, JobState::Ready) {
-            return Err(StaleStateError::JobAlreadyStarted.into());
-        }
-        Ok(())
-    }
 }
 
 #[cfg(test)]
@@ -1565,7 +1449,7 @@ mod tests {
         let (jcb, _receivers) = create_test_jcb(JOB_ID).await;
 
         let result = jcb
-            .apply_tree_state(JobState::Running, JobState::Succeeded)
+            .apply_tree_state_for_test(JobState::Running, JobState::Succeeded)
             .await;
         assert!(
             matches!(
@@ -1592,7 +1476,7 @@ mod tests {
         ] {
             let (jcb, _receivers) = create_test_jcb(JOB_ID).await;
             if from == JobState::Running {
-                jcb.apply_tree_state(JobState::Ready, JobState::Running)
+                jcb.apply_tree_state_for_test(JobState::Ready, JobState::Running)
                     .await?;
             }
             let tcb = jcb
@@ -1604,7 +1488,7 @@ mod tests {
                 .get_task_control_block(0)
                 .expect("the job should have a task 0");
 
-            jcb.apply_tree_state(from, to).await?;
+            jcb.apply_tree_state_for_test(from, to).await?;
             assert_eq!(tcb.is_terminal().await, is_cancelled, "{from} to {to}");
             let is_task_released = jcb
                 .inner
@@ -1788,7 +1672,7 @@ mod tests {
         );
         tokio::time::timeout(
             WAIT_TIMEOUT,
-            jcb.apply_tree_state(JobState::Running, JobState::Failed),
+            jcb.apply_tree_state_for_test(JobState::Running, JobState::Failed),
         )
         .await
         .expect("the job should leave running while a report waits for the quota lock")?;
@@ -1910,7 +1794,7 @@ mod tests {
             },
         )
         .await;
-        jcb.apply_tree_state(JobState::Ready, JobState::Running)
+        jcb.apply_tree_state_for_test(JobState::Ready, JobState::Running)
             .await?;
         register_test_task_instance(&jcb, 0, SUCCEEDED_TASK_INSTANCE_ID).await?;
         register_test_task_instance(&jcb, 0, STALE_TASK_INSTANCE_ID).await?;
@@ -2002,7 +1886,7 @@ mod tests {
                 },
             )
             .await;
-            jcb.apply_tree_state(JobState::Ready, JobState::Running)
+            jcb.apply_tree_state_for_test(JobState::Ready, JobState::Running)
                 .await?;
             register_test_task_instance(&jcb, 0, SUCCEEDED_TASK_INSTANCE_ID).await?;
             register_test_task_instance(&jcb, 0, STALE_TASK_INSTANCE_ID).await?;
@@ -2053,7 +1937,7 @@ mod tests {
     -> anyhow::Result<()> {
         for to in [JobState::CommitReady, JobState::Failed, JobState::Cancelled] {
             let (jcb, _receivers) = create_test_jcb_with_independent_tasks(JOB_ID, 2).await;
-            jcb.apply_tree_state(JobState::Ready, JobState::Running)
+            jcb.apply_tree_state_for_test(JobState::Ready, JobState::Running)
                 .await?;
             let tcb = jcb
                 .inner
@@ -2079,7 +1963,7 @@ mod tests {
             assert_eq!(state, JobState::Running, "Running to {to}");
             assert_eq!(tcb.num_prepared_children().await, 1, "Running to {to}");
 
-            jcb.apply_tree_state(JobState::Running, to).await?;
+            jcb.apply_tree_state_for_test(JobState::Running, to).await?;
             assert_eq!(tcb.num_prepared_children().await, 0, "Running to {to}");
         }
         Ok(())
@@ -2131,10 +2015,7 @@ mod tests {
                 .expect("a child's event should go to its parent's tree");
             assert_eq!(pending.event.job_id, job.id());
             let execution_state = job.inner.job_execution_state.read().await;
-            assert_eq!(
-                execution_state.num_incomplete_tasks.load(Ordering::Acquire),
-                num_tasks
-            );
+            assert_eq!(execution_state.task_graph.num_incomplete_tasks(), num_tasks);
             assert_eq!(
                 execution_state
                     .task_graph
@@ -2203,10 +2084,7 @@ mod tests {
             }
         );
         let execution_state = jcb.inner.job_execution_state.read().await;
-        assert_eq!(
-            execution_state.num_incomplete_tasks.load(Ordering::Acquire),
-            0
-        );
+        assert_eq!(execution_state.task_graph.num_incomplete_tasks(), 0);
         assert_eq!(
             execution_state
                 .task_graph
@@ -2249,10 +2127,10 @@ mod tests {
     ///
     /// Returns an error if:
     ///
-    /// * Forwards [`SharedJobControlBlock::apply_tree_state`]'s return values on failure.
+    /// * Forwards [`SharedJobControlBlock::apply_tree_state_for_test`]'s return values on failure.
     async fn create_running_test_jcb(job_id: JobId) -> Result<TestJcb, CacheError> {
         let (jcb, _receivers) = create_test_jcb_with_independent_tasks(job_id, 2).await;
-        jcb.apply_tree_state(JobState::Ready, JobState::Running)
+        jcb.apply_tree_state_for_test(JobState::Ready, JobState::Running)
             .await?;
         Ok(jcb)
     }

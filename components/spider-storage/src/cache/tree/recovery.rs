@@ -1,53 +1,19 @@
 //! The rows of job trees loaded at startup, and the rebuild of the trees' structures.
 
-use std::collections::BTreeMap;
-
-use spider_core::job::JobState;
-use spider_core::types::id::JobId;
-
-use crate::cache::tree::TreeStructure;
-use crate::db::JobLineage;
+use crate::cache::tree::RecoveredRow;
+use crate::cache::tree::RecoveredTree;
 use crate::db::RecoverableJobContext;
-
-/// A job row loaded at startup, as a tree's rebuild sees it.
-pub struct RecoveredRow {
-    pub(super) id: JobId,
-    pub(super) lineage: Option<JobLineage>,
-    pub(super) state: JobState,
-    pub(super) has_commit: bool,
-    pub(super) has_cleanup: bool,
-}
-
-impl RecoveredRow {
-    /// # Returns
-    ///
-    /// The ID of the root of the row's tree: the row's root, or the row's own ID if it has none.
-    fn tree_id(&self) -> JobId {
-        self.lineage.map_or(self.id, |lineage| lineage.root_id)
-    }
-}
 
 impl From<&RecoverableJobContext> for RecoveredRow {
     fn from(context: &RecoverableJobContext) -> Self {
-        let task_graph = context.submission().task_graph();
-        Self {
-            id: context.id(),
-            lineage: context.lineage(),
-            state: context.state().job_state(),
-            has_commit: task_graph.get_commit_task_descriptor().is_some(),
-            has_cleanup: task_graph.get_cleanup_task_descriptor().is_some(),
-        }
+        super::rebuilt::project(context, |submission| {
+            let graph = submission.task_graph();
+            (
+                graph.get_commit_task_descriptor().is_some(),
+                graph.get_cleanup_task_descriptor().is_some(),
+            )
+        })
     }
-}
-
-/// The loaded rows of one job tree, each with a job.
-///
-/// # Type Parameters
-///
-/// * `JobType` - The type of the job of each row.
-pub struct RecoveredTree<JobType> {
-    root_id: JobId,
-    rows: Vec<(RecoveredRow, JobType)>,
 }
 
 impl<JobType> RecoveredTree<JobType> {
@@ -65,56 +31,13 @@ impl<JobType> RecoveredTree<JobType> {
     #[must_use]
     pub fn group<RowOfType: FnMut(&JobType) -> RecoveredRow>(
         jobs: Vec<JobType>,
-        mut row_of: RowOfType,
+        row_of: RowOfType,
     ) -> Vec<Self> {
-        let mut rows: Vec<(RecoveredRow, JobType)> =
-            jobs.into_iter().map(|job| (row_of(&job), job)).collect();
+        let mut rows = super::rebuilt::attach_rows(jobs, row_of);
         rows.sort_unstable_by_key(|(row, _)| row.id.get());
-        let mut rows_by_tree: BTreeMap<u64, Vec<(RecoveredRow, JobType)>> = BTreeMap::new();
-        for (row, job) in rows {
-            rows_by_tree
-                .entry(row.tree_id().get())
-                .or_default()
-                .push((row, job));
-        }
-        rows_by_tree
-            .into_iter()
-            .map(|(root_id, rows)| Self {
-                root_id: JobId::from(root_id),
-                rows,
-            })
-            .collect()
-    }
-
-    /// # Returns
-    ///
-    /// The ID of the tree's root.
-    #[must_use]
-    pub const fn root_id(&self) -> JobId {
-        self.root_id
-    }
-
-    /// # Returns
-    ///
-    /// The structure of the tree, rebuilt from its rows (see [`TreeStructure::from_rows`]).
-    #[must_use]
-    pub fn rebuild_structure(&self) -> TreeStructure {
-        TreeStructure::from_rows(self.root_id, self.rows())
-    }
-
-    /// # Returns
-    ///
-    /// The jobs of the tree's rows, in the order of the rows.
-    #[must_use]
-    pub fn into_jobs(self) -> Vec<JobType> {
-        self.rows.into_iter().map(|(_, job)| job).collect()
-    }
-
-    /// # Returns
-    ///
-    /// An iterator over the tree's rows, by ascending ID.
-    fn rows(&self) -> impl Iterator<Item = &RecoveredRow> + Clone {
-        self.rows.iter().map(|(row, _)| row)
+        // Group by root without disturbing the established order of rows within each tree.
+        rows.sort_by_key(|(row, _)| row.tree_id().get());
+        super::rebuilt::from_sorted(rows)
     }
 }
 
@@ -160,7 +83,7 @@ mod tests {
         let groups: Vec<(JobId, Vec<JobId>, Vec<JobId>)> = trees
             .into_iter()
             .map(|tree| {
-                let row_ids = tree.rows().map(|row| row.id).collect();
+                let row_ids = tree.rows.iter().map(|(row, _)| row.id).collect();
                 (tree.root_id(), row_ids, tree.into_jobs())
             })
             .collect();

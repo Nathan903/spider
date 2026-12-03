@@ -1,47 +1,19 @@
 //! The structure of a job tree and the planning of its rounds of events.
 
-use std::collections::HashMap;
-use std::collections::HashSet;
-
+#[cfg(any(test, debug_assertions))]
 use spider_core::job::JobState;
 use spider_core::types::id::JobId;
 
 use crate::cache::error::InternalError;
 use crate::cache::tree::Plan;
-use crate::cache::tree::RecoveredRow;
 use crate::cache::tree::TreeEvent;
-use crate::cache::tree::planner::Admission;
-use crate::cache::tree::planner::RoundPlanner;
-
-/// The structure of a tree: its root's ID, and its non-terminal jobs and their states.
-#[derive(Debug)]
-pub struct TreeStructure {
-    root_id: JobId,
-    nodes: HashMap<JobId, TreeNode>,
-}
+use crate::cache::tree::TreeNode;
+use crate::cache::tree::TreeStructure;
+use crate::cache::tree::changes::build_round;
+use crate::cache::tree::nodes::ChildInsertError;
+use crate::cache::tree::planner::Overlay;
 
 impl TreeStructure {
-    /// Factory function.
-    ///
-    /// # Returns
-    ///
-    /// The structure of a tree that holds only its root.
-    #[must_use]
-    pub fn new_root(root_id: JobId, root: TreeNode) -> Self {
-        Self {
-            root_id,
-            nodes: HashMap::from([(root_id, root)]),
-        }
-    }
-
-    /// # Returns
-    ///
-    /// The ID of the tree's root.
-    #[must_use]
-    pub const fn root_id(&self) -> JobId {
-        self.root_id
-    }
-
     /// Plans a round of `events` against the tree's structure, in their order, each against the
     /// result of the round's earlier events. An event is deferred to a later round if its outputs
     /// and children would push the round's payload over
@@ -60,28 +32,15 @@ impl TreeStructure {
     ///
     /// Returns an error if:
     ///
-    /// * [`InternalError::JobChangedTwiceInRound`] if an event would change a job that an earlier
-    ///   event of the round changes.
-    /// * Forwards [`RoundPlanner::plan_event`]'s return values on failure.
+    /// * Forwards [`build_round`]'s return values on failure.
     pub fn plan_events<'event_lifetime>(
         &self,
         events: impl IntoIterator<Item = &'event_lifetime TreeEvent>,
     ) -> Result<Plan, InternalError> {
-        let mut round_planner = RoundPlanner::new(self);
-        for event in events {
-            if let Admission::JobConflict(job_id) = round_planner.plan_event(event)? {
-                return Err(InternalError::JobChangedTwiceInRound(job_id));
-            }
-        }
-        Ok(round_planner.finish())
-    }
-
-    /// # Returns
-    ///
-    /// The node of the tree's job `job_id`, or [`None`] if the job is not in the tree.
-    #[must_use]
-    pub fn node(&self, job_id: JobId) -> Option<&TreeNode> {
-        self.nodes.get(&job_id)
+        Ok(build_round(
+            Overlay::new(self),
+            events.into_iter().map(|event| (event.job_id, &event.kind)),
+        )?)
     }
 
     /// Inserts `children`, the registered children of the tree's job `parent_id`, into the tree,
@@ -98,19 +57,11 @@ impl TreeStructure {
         parent_id: JobId,
         children: Vec<(JobId, TreeNode)>,
     ) -> Result<(), InternalError> {
-        let mut child_ids = HashSet::with_capacity(children.len());
-        for (child_id, _) in &children {
-            if self.nodes.contains_key(child_id) || !child_ids.insert(*child_id) {
-                return Err(InternalError::JobAlreadyExists(*child_id));
-            }
-        }
-        let parent = self
-            .nodes
-            .get_mut(&parent_id)
-            .ok_or(InternalError::JobNotFound(parent_id))?;
-        parent.num_active_children = children.len();
-        self.nodes.extend(children);
-        Ok(())
+        self.install_children(parent_id, children)
+            .map_err(|e| match e {
+                ChildInsertError::MissingParent => InternalError::JobNotFound(parent_id),
+                ChildInsertError::Duplicate(id) => InternalError::JobAlreadyExists(id),
+            })
     }
 
     /// Sets the number of active children of the tree's job `job_id` to `num_active_children`.
@@ -125,11 +76,11 @@ impl TreeStructure {
         job_id: JobId,
         num_active_children: usize,
     ) -> Result<(), InternalError> {
-        self.nodes
-            .get_mut(&job_id)
-            .ok_or(InternalError::JobNotFound(job_id))?
-            .num_active_children = num_active_children;
-        Ok(())
+        if self.set_child_count(job_id, num_active_children) {
+            Ok(())
+        } else {
+            Err(InternalError::JobNotFound(job_id))
+        }
     }
 
     /// Checks the tree invariants that the structure can break, job by job in ascending ID order.
@@ -181,36 +132,10 @@ impl TreeStructure {
         Ok(())
     }
 
-    /// Sets the state of the tree's job `job_id` to `state`. A terminal state drops the job from
-    /// the structure.
-    ///
-    /// # Panics
-    ///
-    /// Panics if `job_id` is not in the tree.
-    pub fn apply_state(&mut self, job_id: JobId, state: JobState) {
-        if state.is_terminal() {
-            self.nodes
-                .remove(&job_id)
-                .expect("a job whose state is applied should be in the tree");
-        } else {
-            self.nodes
-                .get_mut(&job_id)
-                .expect("a job whose state is applied should be in the tree")
-                .state = state;
-        }
-    }
-
-    /// # Returns
-    ///
-    /// Whether the tree has no job left.
-    #[must_use]
-    pub fn is_quiescent(&self) -> bool {
-        self.nodes.is_empty()
-    }
-
     /// # Returns
     ///
     /// An iterator over the tree's jobs and their nodes, in ascending ID order.
+    #[cfg(any(test, debug_assertions))]
     pub(crate) fn nodes(&self) -> impl Iterator<Item = (JobId, &TreeNode)> {
         let mut nodes: Vec<(JobId, &TreeNode)> = self
             .nodes
@@ -219,134 +144,6 @@ impl TreeStructure {
             .collect();
         nodes.sort_unstable_by_key(|(job_id, _)| job_id.get());
         nodes.into_iter()
-    }
-
-    /// # Returns
-    ///
-    /// The depth of the tree's job `job_id`, or [`None`] if the job is not in the tree. The root's
-    /// depth is 0, and every other job's depth is its parent's depth plus 1. A parent that is not
-    /// in the tree, or whose ID is not below its child's, counts as depth 0. In a consistent tree,
-    /// only a terminal parent is not in the tree, and a job under it can't register children, so
-    /// its depth bounds nothing. Any other such parent comes from a corrupted database.
-    #[must_use]
-    pub(crate) fn depth(&self, job_id: JobId) -> Option<u32> {
-        let mut node = self.nodes.get(&job_id)?;
-        let mut node_id = job_id;
-        let mut depth = 0;
-        while let Some(parent_id) = node.parent {
-            depth += 1;
-            match self.nodes.get(&parent_id) {
-                Some(parent) if parent_id.get() < node_id.get() => {
-                    node = parent;
-                    node_id = parent_id;
-                }
-                _ => break,
-            }
-        }
-        Some(depth)
-    }
-
-    /// Factory function.
-    ///
-    /// Rebuilds the structure of the tree rooted at `root_id` from `rows`, the rows of its jobs:
-    ///
-    /// * Each row becomes a node, with the row's state, parent, and commit and cleanup flags.
-    /// * Each node counts its children among the rows that are not [`JobState::CleanupReady`] as
-    ///   its active children.
-    ///
-    /// # Type Parameters
-    ///
-    /// * `'row_lifetime` - The lifetime of the rows.
-    ///
-    /// # Returns
-    ///
-    /// The rebuilt structure.
-    #[must_use]
-    pub(super) fn from_rows<'row_lifetime>(
-        root_id: JobId,
-        rows: impl Iterator<Item = &'row_lifetime RecoveredRow> + Clone,
-    ) -> Self {
-        let mut nodes: HashMap<JobId, TreeNode> = rows
-            .clone()
-            .map(|row| {
-                (
-                    row.id,
-                    TreeNode {
-                        state: row.state,
-                        parent: row.lineage.map(|lineage| lineage.parent_id),
-                        has_commit: row.has_commit,
-                        has_cleanup: row.has_cleanup,
-                        num_active_children: 0,
-                    },
-                )
-            })
-            .collect();
-        for row in rows {
-            if row.state == JobState::CleanupReady {
-                continue;
-            }
-            if let Some(parent) = row
-                .lineage
-                .and_then(|lineage| nodes.get_mut(&lineage.parent_id))
-            {
-                parent.num_active_children += 1;
-            }
-        }
-        Self { root_id, nodes }
-    }
-}
-
-/// A non-terminal job of a tree, as the planner sees it.
-#[derive(Debug, PartialEq, Eq)]
-pub struct TreeNode {
-    pub state: JobState,
-    pub parent: Option<JobId>,
-    pub has_commit: bool,
-    pub has_cleanup: bool,
-    pub num_active_children: usize,
-}
-
-impl TreeNode {
-    /// # Returns
-    ///
-    /// The state that the job moves to once its regular tasks and its children are done:
-    /// [`JobState::CommitReady`] if the job has a commit task, otherwise [`JobState::Succeeded`].
-    pub(super) const fn completion_target(&self) -> JobState {
-        if self.has_commit {
-            JobState::CommitReady
-        } else {
-            JobState::Succeeded
-        }
-    }
-
-    /// # Returns
-    ///
-    /// Whether an abort of the tree deactivates the job in its walk over the jobs that it has not
-    /// already planned to change (see `EventPlan::deactivate_rest`): whether it is
-    /// [`JobState::Running`], [`JobState::BlockingOnChildren`] or [`JobState::CommitReady`].
-    pub(super) const fn is_abortable(&self) -> bool {
-        match self.state {
-            JobState::Running | JobState::BlockingOnChildren | JobState::CommitReady => true,
-            JobState::Ready
-            | JobState::CleanupReady
-            | JobState::Succeeded
-            | JobState::Failed
-            | JobState::Cancelled => false,
-        }
-    }
-
-    /// # Returns
-    ///
-    /// The state that an abort moves the job to: [`JobState::Cancelled`] if the job is
-    /// [`JobState::Ready`] or has no cleanup task, otherwise [`JobState::CleanupReady`]. A
-    /// [`JobState::Ready`] job never moves to [`JobState::CleanupReady`]: none of its tasks ran,
-    /// and the edge is not a valid job state transition.
-    pub(super) const fn abort_target(&self) -> JobState {
-        if matches!(self.state, JobState::Ready) || !self.has_cleanup {
-            JobState::Cancelled
-        } else {
-            JobState::CleanupReady
-        }
     }
 }
 
@@ -405,6 +202,7 @@ mod tests {
     use crate::cache::tree::TreeNode;
     use crate::cache::tree::TreeStructure;
     use crate::cache::tree::Violation;
+    use crate::cache::tree::rebuilt::from_rows;
     use crate::cache::tree::test_utils::REGISTRATION_OUTPUT;
     use crate::cache::tree::test_utils::ROOT_ID;
     use crate::cache::tree::test_utils::ROOT_ROW;
@@ -555,9 +353,9 @@ mod tests {
 
     #[test]
     fn from_rows_rebuilds_the_nodes_and_counts_only_active_children() {
-        let structure = TreeStructure::from_rows(
+        let structure = from_rows(
             ROOT_ROW.id,
-            [
+            &[
                 RecoveredRow {
                     has_commit: true,
                     ..ROOT_ROW
@@ -574,7 +372,7 @@ mod tests {
                 row(5, 1, JobState::CleanupReady),
                 row(7, 6, JobState::CleanupReady),
             ]
-            .iter(),
+            .map(|row| (row, ())),
         );
         let node = |state, parent: Option<u64>, num_active_children| TreeNode {
             state,
@@ -618,9 +416,9 @@ mod tests {
 
     #[test]
     fn a_depth_counts_the_ancestors_up_to_the_root_or_to_a_parent_that_is_not_in_the_tree() {
-        let structure = TreeStructure::from_rows(
+        let structure = from_rows(
             ROOT_ROW.id,
-            [
+            &[
                 ROOT_ROW,
                 row(2, 1, JobState::BlockingOnChildren),
                 row(3, 2, JobState::BlockingOnChildren),
@@ -630,7 +428,7 @@ mod tests {
                 row(8, 9, JobState::Running),
                 row(9, 8, JobState::Running),
             ]
-            .iter(),
+            .map(|row| (row, ())),
         );
         let depths: Vec<(u64, Option<u32>)> = (1..=9)
             .map(|job_id| (job_id, structure.depth(JobId::from(job_id))))

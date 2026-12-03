@@ -1,5 +1,7 @@
 //! The guard that makes a handler body's partial mutation of the cache or the database fatal.
 
+pub mod supervision;
+
 use spider_core::types::id::JobId;
 use spider_core::types::id::TaskId;
 use spider_core::types::id::TaskInstanceId;
@@ -80,7 +82,9 @@ impl Drop for PartialMutationGuard<'_> {
                 )
             })
             .unzip();
-        if !std::thread::panicking() && self.shutdown_handle.is_cancelled() {
+        if !supervision::partial_mutation_is_fatal(std::thread::panicking(), || {
+            self.shutdown_handle.is_cancelled()
+        }) {
             tracing::warn!(
                 job_id = ? self.job_id,
                 task_id = ? task_id,

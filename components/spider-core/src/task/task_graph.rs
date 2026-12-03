@@ -1,3 +1,12 @@
+mod nodes;
+
+pub use nodes::DataflowDependencyIndex;
+pub use nodes::ExecutionPolicy;
+pub use nodes::Task;
+pub use nodes::TaskIndex;
+pub use nodes::TdlContext;
+pub use nodes::TerminationTaskDescriptor;
+pub use nodes::TimeoutPolicy;
 use semver::Version;
 use semver::VersionReq;
 use serde::Deserialize;
@@ -18,64 +27,12 @@ use crate::compression::encode_zstd_bytes;
 use crate::task::DataTypeDescriptor;
 use crate::task::Error;
 
-/// A unique identifier for a task within a task graph, assigned based on insertion order.
-///
-/// The task graph maintains tasks in topologically sorted order according to their insertion
-/// sequence, ensuring that dependencies are always inserted before their dependents.
-///
-/// # Note
-///
-/// This type differs from [`crate::types::id::TaskId`]:
-///
-/// * [`TaskIndex`]: Local to a specific task graph instance, zero-based sequential identifier.
-/// * [`crate::types::id::TaskId`]: Globally unique identifier for persisted tasks in storage.
-pub type TaskIndex = usize;
-
-/// A unique identifier for a data-flow dependency within a task graph, assigned based on insertion
-/// order.
-pub type DataflowDependencyIndex = usize;
-
 /// A unique identifier for a task input/output in the task graph, including the task index and the
 /// position of the input/output within that task.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TaskInputOutputIndex {
     pub task_idx: TaskIndex,
     pub position: usize,
-}
-
-/// The TDL context for a task, containing the package name and task function name.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct TdlContext {
-    /// The TDL package containing the task function to execute.
-    pub package: String,
-
-    /// The TDL function name to execute within the package.
-    pub task_func: String,
-}
-
-/// Timeout policy for a task.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct TimeoutPolicy {
-    /// The soft timeout for the task, in milliseconds. If the task's execution exceeds this
-    /// duration, Spider may create a new task instance to mitigate potential blocking or stalled
-    /// executions.
-    ///
-    /// Default to 150,000ms (2.5 minutes).
-    ///
-    /// Must be within the range of [[`MIN_TIMEOUT_MS`], [`MAX_TIMEOUT_MS`]] (inclusive).
-    pub soft_timeout_ms: u64,
-
-    /// The hard timeout for the task, in milliseconds. If the task's execution exceeds this
-    /// duration, the task will be terminated and considered failed.
-    ///
-    /// Default to 300,000ms (5 minutes).
-    ///
-    /// Must be greater than or equal to [`MIN_TIMEOUT_MS`].
-    ///
-    /// Must be greater than `soft_timeout_ms`.
-    ///
-    /// Must be smaller than or equal to [`MAX_TIMEOUT_MS`].
-    pub hard_timeout_ms: u64,
 }
 
 impl TimeoutPolicy {
@@ -128,24 +85,6 @@ impl Default for TimeoutPolicy {
     }
 }
 
-/// Execution policy for a task.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ExecutionPolicy {
-    /// The maximum number of retry attempts for a task in case of failure.
-    ///
-    /// Default to 0.
-    pub max_num_retry: u32,
-
-    /// The maximum number of concurrent task instances allowed for a task.
-    ///
-    /// Default to 1.
-    pub max_num_instances: u32,
-
-    /// The timeout policy for task execution.
-    #[serde(default)]
-    pub timeout_policy: TimeoutPolicy,
-}
-
 impl ExecutionPolicy {
     /// Validates the execution policy.
     ///
@@ -173,119 +112,6 @@ impl Default for ExecutionPolicy {
             max_num_instances: 1,
             timeout_policy: TimeoutPolicy::default(),
         }
-    }
-}
-
-/// An in-memory representation of a task within a task graph.
-///
-/// This structure maintains:
-///
-/// * TDL context (including package name and task function name).
-/// * Execution policy (e.g., retry and concurrency settings).
-/// * Task inputs and outputs, represented as data-flow dependencies (positionally).
-/// * Parent and child tasks which imply control-flow dependencies.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Task {
-    idx: TaskIndex,
-    tdl_context: TdlContext,
-    execution_policy: ExecutionPolicy,
-    parent_indices: Vec<TaskIndex>,
-    child_indices: Vec<TaskIndex>,
-    input_dep_indices: Vec<DataflowDependencyIndex>,
-    output_dep_indices: Vec<DataflowDependencyIndex>,
-}
-
-impl Task {
-    #[must_use]
-    pub const fn get_index(&self) -> TaskIndex {
-        self.idx
-    }
-
-    #[must_use]
-    pub const fn get_num_parents(&self) -> usize {
-        self.parent_indices.len()
-    }
-
-    #[must_use]
-    pub const fn get_num_children(&self) -> usize {
-        self.child_indices.len()
-    }
-
-    /// # Returns
-    ///
-    /// Whether this task has no parent tasks. A task with no parent tasks is considered an input
-    /// task.
-    #[must_use]
-    pub const fn is_input_task(&self) -> bool {
-        self.parent_indices.is_empty()
-    }
-
-    /// # Returns
-    ///
-    /// Whether this task has no child tasks. A task with no child tasks is considered an output
-    /// task.
-    #[must_use]
-    pub const fn is_output_task(&self) -> bool {
-        self.child_indices.is_empty()
-    }
-
-    #[must_use]
-    pub const fn get_parent_indices(&self) -> &Vec<TaskIndex> {
-        &self.parent_indices
-    }
-
-    #[must_use]
-    pub const fn get_child_indices(&self) -> &Vec<TaskIndex> {
-        &self.child_indices
-    }
-
-    #[must_use]
-    pub const fn get_input_dep_indices(&self) -> &Vec<DataflowDependencyIndex> {
-        &self.input_dep_indices
-    }
-
-    #[must_use]
-    pub const fn get_output_dep_indices(&self) -> &Vec<DataflowDependencyIndex> {
-        &self.output_dep_indices
-    }
-
-    #[must_use]
-    pub const fn get_tdl_context(&self) -> &TdlContext {
-        &self.tdl_context
-    }
-
-    #[must_use]
-    pub const fn get_execution_policy(&self) -> &ExecutionPolicy {
-        &self.execution_policy
-    }
-
-    fn new(
-        idx: TaskIndex,
-        tdl_context: TdlContext,
-        execution_policy: Option<ExecutionPolicy>,
-        input_dep_indices: Vec<DataflowDependencyIndex>,
-        output_dep_indices: Vec<DataflowDependencyIndex>,
-        parent_indices: Vec<TaskIndex>,
-    ) -> Self {
-        Self {
-            idx,
-            tdl_context,
-            execution_policy: execution_policy.unwrap_or_default(),
-            parent_indices,
-            child_indices: Vec::new(),
-            input_dep_indices,
-            output_dep_indices,
-        }
-    }
-
-    /// Adds a task index as a child.
-    ///
-    /// # NOTE
-    ///
-    /// There is no validation on the uniqueness of the child index. The caller must ensure that the
-    /// index is unique to avoid duplicate child relationships.
-    fn add_child(&mut self, idx: TaskIndex) {
-        self.child_indices.push(idx);
     }
 }
 
@@ -377,20 +203,6 @@ pub struct TaskDescriptor {
     /// * `None`: All inputs are graph inputs (i.e., external inputs with no source tasks). This
     ///   indicates the task is an input task to the graph.
     pub input_sources: Option<Vec<TaskInputOutputIndex>>,
-}
-
-/// A self-contained descriptor of a termination task that captures all information needed for a
-/// termination task creation.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct TerminationTaskDescriptor {
-    /// The TDL context containing the package name and task function name.
-    pub tdl_context: TdlContext,
-
-    /// The execution policy for the task.
-    ///
-    /// Defaults to `None` for using the default execution policy.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub execution_policy: Option<ExecutionPolicy>,
 }
 
 /// An in-memory representation of a directed acyclic graph (DAG) of tasks and their dependencies.
@@ -581,14 +393,17 @@ impl TaskGraph {
             output_dep_indices.push(output_dep_idx);
         }
 
-        self.tasks.push(Task::new(
-            task_idx,
-            task_descriptor.tdl_context,
-            task_descriptor.execution_policy,
-            input_dep_indices,
-            output_dep_indices,
-            parent_indices,
-        ));
+        nodes::append_task(
+            &mut self.tasks,
+            nodes::new_task(
+                task_idx,
+                task_descriptor.tdl_context,
+                task_descriptor.execution_policy.unwrap_or_default(),
+                input_dep_indices,
+                output_dep_indices,
+                parent_indices,
+            ),
+        );
         Ok(task_idx)
     }
 
@@ -612,7 +427,7 @@ impl TaskGraph {
         self.tasks
             .iter()
             .filter(|task| task.is_input_task())
-            .flat_map(|task| task.input_dep_indices.clone())
+            .flat_map(|task| task.get_input_dep_indices().clone())
             .collect()
     }
 
@@ -625,7 +440,7 @@ impl TaskGraph {
         self.tasks
             .iter()
             .filter(|task| task.is_output_task())
-            .flat_map(|task| task.output_dep_indices.clone())
+            .flat_map(|task| task.get_output_dep_indices().clone())
             .collect()
     }
 
@@ -639,7 +454,7 @@ impl TaskGraph {
     pub fn get_task_input(&self, index: TaskInputOutputIndex) -> Option<&DataflowDependency> {
         let input_dep_idx = self
             .get_task(index.task_idx)?
-            .input_dep_indices
+            .get_input_dep_indices()
             .get(index.position)?;
         self.dataflow_deps.get(*input_dep_idx)
     }
@@ -654,7 +469,7 @@ impl TaskGraph {
     pub fn get_task_output(&self, index: TaskInputOutputIndex) -> Option<&DataflowDependency> {
         let output_dep_idx = self
             .get_task(index.task_idx)?
-            .output_dep_indices
+            .get_output_dep_indices()
             .get(index.position)?;
         self.dataflow_deps.get(*output_dep_idx)
     }
@@ -682,9 +497,8 @@ impl TaskGraph {
     /// Computes the input data-flow dependencies and parent task indices for a task based on its
     /// inputs.
     ///
-    /// On success, this method also updates the task graph by registering the given task as a child
-    /// of the computed parent tasks. This mutation occurs **after** all inputs have been validated.
-    /// If input validation fails, the task graph remains unchanged.
+    /// Updates the destinations of the data-flow dependencies after validating all inputs. If input
+    /// validation fails, the task graph remains unchanged.
     ///
     /// # Returns
     ///
@@ -733,12 +547,6 @@ impl TaskGraph {
             }
             parent_indices.sort_unstable();
             parent_indices.dedup();
-            for parent_idx in &parent_indices {
-                self.tasks
-                    .get_mut(*parent_idx)
-                    .expect("parent indices should be validated in the previous step")
-                    .add_child(task_idx);
-            }
             Ok((input_dep_indices, parent_indices))
         } else {
             let mut input_dep_indices = Vec::new();
@@ -880,13 +688,13 @@ impl TaskGraph {
                         .collect(),
                 )
             };
-            let execution_policy = if task.execution_policy == ExecutionPolicy::default() {
+            let execution_policy = if *task.get_execution_policy() == ExecutionPolicy::default() {
                 None
             } else {
-                Some(task.execution_policy.clone())
+                Some(task.get_execution_policy().clone())
             };
             let task_descriptor = TaskDescriptor {
-                tdl_context: task.tdl_context.clone(),
+                tdl_context: task.get_tdl_context().clone(),
                 execution_policy,
                 inputs,
                 outputs,

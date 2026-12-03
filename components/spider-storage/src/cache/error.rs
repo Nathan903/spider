@@ -1,7 +1,9 @@
+mod stale;
+
 use spider_core::job::JobState;
-use spider_core::task::TaskState;
 use spider_core::types::id::JobId;
 use spider_utils::wire::WireError;
+pub use stale::StaleStateError;
 use tokio::task::JoinError;
 
 use crate::db::DbError;
@@ -173,52 +175,6 @@ pub enum InternalError {
 
     #[error(transparent)]
     Db(#[from] crate::db::DbError),
-}
-
-/// Enums for all errors representing operations that are rejected due to stale cache state.
-///
-/// A stale-state error indicates that the operation cannot be applied to the current cache state:
-/// either the state has changed since the operation was issued, or it has not yet reached the state
-/// the operation requires.
-///
-/// These errors are typically caused by stale requests (e.g., outdated cache session or concurrent
-/// updates), or by requests made too early (e.g., reading the outputs of a job that has not
-/// succeeded). They are expected during normal operation and should be propagated to the caller for
-/// notification.
-#[derive(thiserror::Error, Debug, PartialEq, Eq)]
-pub enum StaleStateError {
-    #[error("the number of living task instances has reached the upper limit")]
-    TaskInstanceLimitExceeded,
-
-    #[error("task already in terminal state {0:?}")]
-    TaskAlreadyTerminated(TaskState),
-
-    #[error("the task instance ID is not valid")]
-    InvalidTaskInstanceId,
-
-    #[error("job no longer running")]
-    JobNoLongerRunning,
-
-    #[error("job no longer in the commit-ready state")]
-    JobNoLongerCommitReady,
-
-    #[error("job no longer in the cleanup-ready state")]
-    JobNoLongerCleanupReady,
-
-    #[error("job already terminated in state {0:?}")]
-    JobAlreadyTerminated(JobState),
-
-    #[error("job already requested for cancellation")]
-    JobCancellationAlreadyRequested,
-
-    #[error("job already cancelled")]
-    JobAlreadyCancelled,
-
-    #[error("job already started")]
-    JobAlreadyStarted,
-
-    #[error("job not succeeded: in state {0:?}")]
-    JobNotSucceeded(JobState),
 }
 
 /// Reasons to reject a task's success report. The rejection's message is the failure message of the

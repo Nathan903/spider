@@ -1,7 +1,10 @@
+mod membership;
+pub(super) mod recovered;
+
 use std::collections::HashMap;
-use std::collections::hash_map::Entry;
 use std::sync::Arc;
 
+pub(super) use recovered::InstalledJobs;
 use spider_core::types::id::JobId;
 use tokio::sync::RwLock;
 
@@ -10,6 +13,9 @@ use crate::cache::error::InternalError;
 use crate::cache::job::SharedJobControlBlock;
 use crate::inbound_queue::InboundQueueSender;
 use crate::state::StorageServerError;
+use crate::state::recovery::InstalledJobTree;
+use crate::state::recovery::RecoveredJobTree;
+use crate::state::recovery::startup;
 use crate::task_instance_pool::TaskInstancePoolConnector;
 
 /// An in-memory cache for job control blocks.
@@ -54,16 +60,12 @@ impl<
         &self,
         jcb: SharedJobControlBlock<InboundQueueSenderType, TaskInstancePoolConnectorType>,
     ) -> Result<(), StorageServerError> {
-        let job_id = jcb.id();
-        match self.jobs.write().await.entry(job_id) {
-            Entry::Vacant(e) => {
-                e.insert(jcb);
-                Ok(())
-            }
-            Entry::Occupied(_) => Err(StorageServerError::Cache(CacheError::Internal(
-                InternalError::JobAlreadyExists(job_id),
-            ))),
-        }
+        let mut jobs = self.jobs.write().await;
+        membership::insert_new(&mut jobs, jcb.id(), jcb).map_err(|job_id| {
+            StorageServerError::Cache(CacheError::Internal(InternalError::JobAlreadyExists(
+                job_id,
+            )))
+        })
     }
 
     /// Inserts job control blocks into the cache under one write lock.
@@ -80,18 +82,8 @@ impl<
         jcbs: Vec<SharedJobControlBlock<InboundQueueSenderType, TaskInstancePoolConnectorType>>,
     ) -> Result<(), InternalError> {
         let mut job_map = self.jobs.write().await;
-        for jcb in jcbs {
-            match job_map.entry(jcb.id()) {
-                Entry::Vacant(entry) => {
-                    entry.insert(jcb);
-                }
-                Entry::Occupied(entry) => {
-                    return Err(InternalError::JobAlreadyExists(*entry.key()));
-                }
-            }
-        }
-        drop(job_map);
-        Ok(())
+        membership::insert_many(&mut job_map, jcbs, SharedJobControlBlock::id)
+            .map_err(InternalError::JobAlreadyExists)
     }
 
     /// Gets a job control block from the cache.
@@ -125,10 +117,7 @@ impl<
     /// The number of job control blocks that existed and were removed.
     pub async fn remove_batch(&self, job_ids: &[JobId]) -> usize {
         let mut jobs = self.jobs.write().await;
-        job_ids
-            .iter()
-            .filter(|job_id| jobs.remove(job_id).is_some())
-            .count()
+        membership::remove_batch(&mut jobs, job_ids)
     }
 
     /// Resends all ready tasks for every job in the cache to the inbound queue.
@@ -143,6 +132,31 @@ impl<
             jcb.resend_ready_tasks().await?;
         }
         Ok(())
+    }
+
+    /// Installs the startup snapshot under one cache write lock. The callback spawns but does not
+    /// await a committer.
+    ///
+    /// # Type Parameters
+    ///
+    /// * `Start` - Spawns one committer from the installed handles and matching receivers.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if:
+    ///
+    /// * [`InternalError::JobAlreadyExists`] if an ID collides with this cache or repeats among the
+    ///   loaded jobs.
+    pub(super) async fn install_recovered<Start>(
+        &self,
+        trees: Vec<RecoveredJobTree<InboundQueueSenderType, TaskInstancePoolConnectorType>>,
+        start: Start,
+    ) -> Result<(), InternalError>
+    where
+        Start: Fn(InstalledJobTree<InboundQueueSenderType, TaskInstancePoolConnectorType>) + Send,
+    {
+        let mut jobs = self.jobs.write().await;
+        startup::install_forest(&mut jobs, trees, start).map_err(InternalError::JobAlreadyExists)
     }
 }
 
@@ -485,7 +499,7 @@ mod tests {
         )
         .await
         .expect("JCB creation should succeed");
-        jcb.apply_tree_state(JobState::Ready, JobState::Running)
+        jcb.apply_tree_state_for_test(JobState::Ready, JobState::Running)
             .await?;
 
         let cache: JobCache<TrackingInboundQueueSender, MockTaskInstancePoolConnector> =

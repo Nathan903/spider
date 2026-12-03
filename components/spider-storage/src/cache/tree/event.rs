@@ -1,18 +1,14 @@
 //! The job-level events of a job tree and their outcomes.
 
 use std::fmt;
-use std::ops::Add;
 
-use spider_core::job::JobState;
-use spider_core::task::TaskIndex;
 use spider_core::types::id::JobId;
-use spider_core::types::io::TaskOutput;
 
 use crate::cache::error::CacheError;
-use crate::cache::error::StaleStateError;
 use crate::cache::task::PreparedChild;
-use crate::limits::MAX_CHILDREN_PER_JOB;
-use crate::limits::MAX_JOB_CHILDREN_SIZE;
+use crate::cache::tree::changes::ChildJobUsage;
+use crate::cache::tree::changes::EventKind;
+use crate::cache::tree::changes::TreeEventOutcome;
 
 /// A job-level event of one job of a tree.
 #[derive(Debug)]
@@ -21,71 +17,8 @@ pub struct TreeEvent {
     pub kind: TreeEventKind,
 }
 
-/// The kind of a job-level event.
-///
-/// A variant may carry the inputs that planning the event needs, e.g., the outputs of a job whose
-/// regular tasks are done.
-#[derive(strum::IntoStaticStr)]
-pub enum TreeEventKind {
-    /// The root is started. Carries the root's ready task indices.
-    Start { ready_task_indices: Vec<TaskIndex> },
-
-    /// The job's last regular task succeeded. Carries the job's outputs and the children that its
-    /// tasks prepared, in task order.
-    RegularTasksDone {
-        outputs: Vec<TaskOutput>,
-        children: Vec<PreparedChild>,
-    },
-
-    /// The job's commit task succeeded.
-    CommitDone,
-
-    /// The job's cleanup task succeeded.
-    CleanupDone,
-
-    /// A task of the job in the [`Lane`] `lane` failed with no retry left.
-    TerminalFailure { lane: Lane, message: String },
-
-    /// The root is cancelled.
-    CancelRoot,
-}
-
-impl TreeEventKind {
-    /// # Returns
-    ///
-    /// Whether an event of this kind travels on its tree's fast-forward channel: a
-    /// [`Self::CancelRoot`] or a [`Self::TerminalFailure`].
-    #[must_use]
-    pub const fn is_fast_forward(&self) -> bool {
-        matches!(self, Self::CancelRoot | Self::TerminalFailure { .. })
-    }
-
-    /// # Returns
-    ///
-    /// The job state that an event of this kind requires.
-    #[must_use]
-    pub const fn state_requirement(&self) -> StateRequirement {
-        match self {
-            Self::Start { .. } => StateRequirement::Ready,
-            Self::RegularTasksDone { .. } => StateRequirement::Lane(Lane::Regular),
-            Self::CommitDone => StateRequirement::Lane(Lane::Commit),
-            Self::CleanupDone => StateRequirement::Lane(Lane::Cleanup),
-            Self::TerminalFailure { lane, .. } => StateRequirement::Lane(*lane),
-            Self::CancelRoot => StateRequirement::Cancellable,
-        }
-    }
-
-    /// Checks that a job in `state` accepts an event of this kind.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if:
-    ///
-    /// * Forwards [`StateRequirement::ensure_met`]'s return values on failure.
-    pub const fn ensure_accepts(&self, state: JobState) -> Result<(), StaleStateError> {
-        self.state_requirement().ensure_met(state)
-    }
-}
+/// The planner event carrying the production child submissions.
+pub type TreeEventKind = EventKind<PreparedChild>;
 
 impl fmt::Debug for TreeEventKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -109,111 +42,8 @@ impl fmt::Debug for TreeEventKind {
     }
 }
 
-/// The lane of a task: whether it is a regular, commit or cleanup task of its job.
-///
-/// A job runs the tasks of one lane per state: its regular tasks while [`JobState::Running`], its
-/// commit task while [`JobState::CommitReady`] and its cleanup task while
-/// [`JobState::CleanupReady`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Lane {
-    Regular,
-    Commit,
-    Cleanup,
-}
-
-impl Lane {
-    /// Checks that a job in `state` runs the tasks of this lane.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if:
-    ///
-    /// * [`StaleStateError::JobAlreadyTerminated`] if `state` is terminal.
-    /// * [`StaleStateError::JobNoLongerRunning`], [`StaleStateError::JobNoLongerCommitReady`] or
-    ///   [`StaleStateError::JobNoLongerCleanupReady`], by lane, if `state` is any other state that
-    ///   does not run this lane.
-    pub const fn ensure_accepts(self, state: JobState) -> Result<(), StaleStateError> {
-        match (self, state) {
-            (Self::Regular, JobState::Running)
-            | (Self::Commit, JobState::CommitReady)
-            | (Self::Cleanup, JobState::CleanupReady) => Ok(()),
-            _ if state.is_terminal() => Err(StaleStateError::JobAlreadyTerminated(state)),
-            (Self::Regular, _) => Err(StaleStateError::JobNoLongerRunning),
-            (Self::Commit, _) => Err(StaleStateError::JobNoLongerCommitReady),
-            (Self::Cleanup, _) => Err(StaleStateError::JobNoLongerCleanupReady),
-        }
-    }
-}
-
-/// The job state that an event requires.
-#[derive(Debug, Clone, Copy)]
-pub enum StateRequirement {
-    /// The job is [`JobState::Ready`]: a start.
-    Ready,
-
-    /// The job is in the state that runs the tasks of the lane.
-    Lane(Lane),
-
-    /// The job is in any state that a cancel can leave, i.e., neither [`JobState::CleanupReady`]
-    /// nor terminal.
-    Cancellable,
-}
-
-impl StateRequirement {
-    /// Checks that a job in `state` meets this requirement.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if:
-    ///
-    /// * [`StaleStateError::JobAlreadyStarted`] if [`Self::Ready`] finds the job not
-    ///   [`JobState::Ready`].
-    /// * [`StaleStateError::JobAlreadyTerminated`] if [`Self::Cancellable`] finds the job
-    ///   [`JobState::Succeeded`] or [`JobState::Failed`].
-    /// * [`StaleStateError::JobCancellationAlreadyRequested`] if [`Self::Cancellable`] finds the
-    ///   job [`JobState::CleanupReady`].
-    /// * [`StaleStateError::JobAlreadyCancelled`] if [`Self::Cancellable`] finds the job
-    ///   [`JobState::Cancelled`].
-    /// * Forwards [`Lane::ensure_accepts`]'s return values on failure.
-    pub const fn ensure_met(self, state: JobState) -> Result<(), StaleStateError> {
-        match self {
-            Self::Ready => match state {
-                JobState::Ready => Ok(()),
-                _ => Err(StaleStateError::JobAlreadyStarted),
-            },
-            Self::Lane(lane) => lane.ensure_accepts(state),
-            Self::Cancellable => match state {
-                JobState::CleanupReady => Err(StaleStateError::JobCancellationAlreadyRequested),
-                JobState::Cancelled => Err(StaleStateError::JobAlreadyCancelled),
-                state if state.is_terminal() => Err(StaleStateError::JobAlreadyTerminated(state)),
-                _ => Ok(()),
-            },
-        }
-    }
-}
-
-/// The outcome of an event.
-#[derive(Debug)]
-pub enum TreeEventOutcome {
-    /// The event was applied. Carries the job's new state.
-    Applied(JobState),
-
-    /// The job's state does not accept the event, so nothing was written for it.
-    Stale(StaleStateError),
-
-    /// The event's job is not in the tree, or the tree's committer no longer takes events.
-    Untracked,
-}
-
 /// The reply to an event.
 pub type TreeEventReply = Result<TreeEventOutcome, CacheError>;
-
-/// The number of child jobs and the total size of their compressed submission.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct ChildJobUsage {
-    pub count: usize,
-    pub size: u64,
-}
 
 impl ChildJobUsage {
     /// # Returns
@@ -226,30 +56,6 @@ impl ChildJobUsage {
             size: children.iter().fold(0, |size, child| {
                 size.saturating_add(child.submission().size())
             }),
-        }
-    }
-
-    /// # Returns
-    ///
-    /// Whether the children fit within the limits of one job: at most [`MAX_CHILDREN_PER_JOB`]
-    /// children of at most [`MAX_JOB_CHILDREN_SIZE`] bytes.
-    #[must_use]
-    pub const fn is_within_job_limits(self) -> bool {
-        self.count <= MAX_CHILDREN_PER_JOB && self.size <= MAX_JOB_CHILDREN_SIZE
-    }
-}
-
-impl Add for ChildJobUsage {
-    type Output = Self;
-
-    /// # Returns
-    ///
-    /// The usage of the union of the children of `self` and `other`, saturating at the numeric
-    /// bounds.
-    fn add(self, other: Self) -> Self {
-        Self {
-            count: self.count.saturating_add(other.count),
-            size: self.size.saturating_add(other.size),
         }
     }
 }
