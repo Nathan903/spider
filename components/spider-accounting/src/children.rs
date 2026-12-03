@@ -1,5 +1,5 @@
 //! An accepted report owns its task's token until it finishes notifying children.
-use crate::completion_counter::{CompletionReceipt, CompletionToken};
+use crate::completion_counter::{CompletionToken, PropagatedSuccess};
 use crate::parents::ParentCounter;
 use vstd::prelude::*;
 
@@ -8,11 +8,6 @@ verus! {
 pub struct SuccessReport<'a, C> {
     children: &'a [C],
     next: usize,
-    token: CompletionToken,
-}
-
-/// Only an exhausted report can construct this capability.
-pub struct PropagatedSuccess {
     token: CompletionToken,
 }
 
@@ -72,25 +67,8 @@ impl<'a, C> SuccessReport<'a, C> {
             result.is_some() <==> self.position() == self.elements().len(),
             result.is_some() ==> result.unwrap().valid() && result.unwrap().task() == self.task(),
     {
-        if self.next == self.children.len() { Some(PropagatedSuccess { token: self.token }) }
+        if self.next == self.children.len() { Some(PropagatedSuccess::from_token(self.token)) }
         else { None }
-    }
-}
-
-impl PropagatedSuccess {
-    pub closed spec fn valid(&self) -> bool { self.token.invariant() }
-    pub closed spec fn task(&self) -> usize { self.token.task_spec() }
-
-    #[must_use]
-    pub fn complete(self) -> (r: CompletionReceipt)
-        requires self.valid(),
-        ensures
-            r.task@ == self.task(),
-            crate::applied(r.before@, r.task@, r.after@, r.remaining as int),
-            r.zero_observers@.len() == (if r.remaining == 0 { 1int } else { 0int }),
-            r.remaining == 0 ==> r.zero_observers@ == seq![r.task@],
-    {
-        self.token.complete()
     }
 }
 

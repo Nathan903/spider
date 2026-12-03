@@ -43,20 +43,20 @@ impl AtomicInvariantPredicate<(usize, Loc), usize, Ledger> for CounterPredicate 
     }
 }
 
-/// The task identity and linear resource carried by a completion token.
-struct CompletionCore {
-    task: usize,
-    point: Tracked<GhostPointsTo<usize, ()>>,
-}
+/// The initialized task IDs are exactly 0 through n-1. This construction is
+/// proof-only. Split the resulting map into tokens as the executable loop runs.
+spec fn task_ids(n: usize) -> Set<usize> { Set::new(|i: usize| i < n) }
 
-impl CompletionCore {
-    /// # Returns
-    ///
-    /// Whether this core belongs to `id` and represents one of `num_tasks` regular tasks.
-    closed spec fn invariant(&self, id: Loc, num_tasks: usize) -> bool {
-        &&& self.point@.id() == id
-        &&& self.point@.key() == self.task
-        &&& self.task < num_tasks
+proof fn task_ids_len(n: usize)
+    ensures task_ids(n).finite(), task_ids(n).len() == n,
+    decreases n,
+{
+    if n == 0 {
+        assert(task_ids(n) =~= Set::empty());
+    } else {
+        let last = (n - 1) as usize;
+        task_ids_len(last);
+        assert(task_ids(n) =~= task_ids(last).insert(last));
     }
 }
 
@@ -71,22 +71,16 @@ pub struct CompletionCounter {
 }
 
 impl CompletionCounter {
-    /// # Returns
-    ///
     /// The mathematical initial number of regular tasks.
     pub closed spec fn num_tasks_spec(&self) -> usize {
         self.atomic.constant().0
     }
 
-    /// # Returns
-    ///
     /// The mathematical identity shared by the counter and its completion tokens.
     pub closed spec fn id_spec(&self) -> Loc {
         self.atomic.constant().1
     }
 
-    /// # Returns
-    ///
     /// Whether the executable value equals the cardinality of the authoritative unfinished-task
     /// map.
     pub closed spec fn invariant(&self) -> bool {
@@ -101,11 +95,6 @@ impl CompletionCounter {
     /// # Returns
     ///
     /// The initialized counter and its completion tokens.
-    ///
-    /// # Panics
-    ///
-    /// Panics if the internal completion-core vector loses an element while it is converted into
-    /// tokens.
     #[must_use]
     pub fn new(num_tasks: usize) -> (result: (Arc<Self>, Vec<CompletionToken>))
         ensures
@@ -113,73 +102,44 @@ impl CompletionCounter {
             result.0.num_tasks_spec() == num_tasks,
             result.1@.len() == num_tasks,
             forall|i: int| 0 <= i < result.1@.len() ==> {
-                &&& #[trigger] result.1@[i].invariant()
+                &&& (#[trigger] result.1@[i]).invariant()
                 &&& result.1@[i].counter_id_spec() == result.0.id_spec()
                 &&& result.1@[i].task_spec() == num_tasks - 1 - i
             },
     {
-        let tracked (mut auth, _empty) = GhostMapAuth::<usize, ()>::new(Map::empty());
-        let mut cores: Vec<CompletionCore> = Vec::new();
-        let mut task = 0;
-        while task < num_tasks
-            invariant
-                task <= num_tasks,
-                auth.dom().finite(),
-                auth@.len() == task,
-                forall|i: usize| auth.dom().contains(i) <==> i < task,
-                cores@.len() == task,
-                forall|i: int| 0 <= i < cores@.len() ==> {
-                    &&& #[trigger] cores@[i].invariant(auth.id(), num_tasks)
-                    &&& cores@[i].task == i
-                },
-            decreases num_tasks - task
-        {
-            let tracked point = auth.insert(task, ());
-            cores.push(CompletionCore {
-                task,
-                point: Tracked(point),
-            });
-            task += 1;
-        }
-        let _id = Ghost(auth.id());
-        assert forall|i: int| 0 <= i < cores@.len() implies
-            #[trigger] cores@[i].invariant(_id@, num_tasks) && cores@[i].task == i by {
-            assert(cores@[i].invariant(auth.id(), num_tasks));
-        }
+        proof { task_ids_len(num_tasks); }
+        let tracked (auth, mut unissued) = GhostMapAuth::<usize, ()>::new(
+            task_ids(num_tasks).mk_map(|_task| ()),
+        );
+        let ghost id = auth.id();
         let tracked ledger = Ledger { auth, zeros: Seq::empty() };
-        let atomic = AtomicUsize::new(Ghost((num_tasks, _id@)), num_tasks, Tracked(ledger));
+        let atomic = AtomicUsize::new(Ghost((num_tasks, id)), num_tasks, Tracked(ledger));
         let counter = Arc::new(Self { atomic });
-        assert(counter.id_spec() == _id@);
-        let mut tokens: Vec<CompletionToken> = Vec::new();
-        while !cores.is_empty()
+        let mut tokens: Vec<CompletionToken> = Vec::with_capacity(num_tasks);
+        let mut next = num_tasks;
+        // Cache construction visits children before parents, in descending task order.
+        while next > 0
             invariant
+                next <= num_tasks,
+                tokens@.len() + next == num_tasks,
+                unissued.id() == counter.id_spec(),
+                unissued.dom() == task_ids(next),
                 counter.invariant(),
                 counter.num_tasks_spec() == num_tasks,
-                cores@.len() + tokens@.len() == num_tasks,
-                forall|i: int| 0 <= i < cores@.len() ==> {
-                    &&& #[trigger] cores@[i].invariant(counter.id_spec(), num_tasks)
-                    &&& cores@[i].task == i
-                },
                 forall|i: int| 0 <= i < tokens@.len() ==> {
-                    &&& #[trigger] tokens@[i].invariant()
+                    &&& (#[trigger] tokens@[i]).invariant()
                     &&& tokens@[i].counter_id_spec() == counter.id_spec()
                     &&& tokens@[i].task_spec() == num_tasks - 1 - i
                 },
-            decreases cores.len()
+            decreases next,
         {
-            let _last_index = cores.len() - 1;
-            proof {
-                assert(cores@[_last_index as int].invariant(counter.id_spec(), num_tasks));
-                assert(cores@[_last_index as int].task == _last_index);
-            }
-            let core = cores.pop().expect("completion core should exist");
-            proof {
-                assert(core.task == _last_index);
-                assert(cores@.len() + tokens@.len() + 1 == num_tasks);
-            }
+            next -= 1;
+            let tracked point = unissued.split_points_to(next);
+            assert(unissued.dom() =~= task_ids(next));
             tokens.push(CompletionToken {
                 counter: Arc::clone(&counter),
-                core,
+                task: next,
+                point: Tracked(point),
             });
         }
         (counter, tokens)
@@ -211,7 +171,8 @@ impl CompletionCounter {
 /// counter's authoritative unfinished set. Rust ownership prevents reuse.
 pub struct CompletionToken {
     counter: Arc<CompletionCounter>,
-    core: CompletionCore,
+    task: usize,
+    point: Tracked<GhostPointsTo<usize, ()>>,
 }
 
 impl CompletionToken {
@@ -220,85 +181,83 @@ impl CompletionToken {
     pub const fn task_index(&self) -> (index: usize)
         ensures index == self.task_spec(),
     {
-        self.core.task
+        self.task
     }
 
-    /// # Returns
-    ///
     /// The mathematical identity of this token's counter.
     pub closed spec fn counter_id_spec(&self) -> Loc {
         self.counter.id_spec()
     }
 
-    /// # Returns
-    ///
     /// The mathematical task index represented by this token.
     pub closed spec fn task_spec(&self) -> usize {
-        self.core.task
+        self.task
     }
 
-    /// # Returns
-    ///
     /// The mathematical initial task count of this token's counter.
     pub closed spec fn num_tasks_spec(&self) -> usize {
         self.counter.num_tasks_spec()
     }
 
-    /// # Returns
-    ///
     /// Whether the token has valid authority for one task in its retained counter.
     pub closed spec fn invariant(&self) -> bool {
         &&& self.counter.invariant()
-        &&& self.core.invariant(self.counter.id_spec(), self.counter.num_tasks_spec())
+        &&& self.point@.id() == self.counter.id_spec()
+        &&& self.point@.key() == self.task
+        &&& self.task < self.counter.num_tasks_spec()
+    }
+}
+
+/// Storage obtains this capability after exhausting a report's child notifications.
+pub struct PropagatedSuccess {
+    token: CompletionToken,
+}
+
+impl PropagatedSuccess {
+    pub(super) const fn from_token(token: CompletionToken) -> (result: Self)
+        ensures result.valid() == token.invariant(), result.task() == token.task_spec(),
+    {
+        Self { token }
     }
 
-    /// Consumes this regular task's completion authority and atomically decrements its counter.
-    ///
-    /// # Returns
-    ///
-    /// The remaining number of unfinished regular tasks. Zero identifies the unique transition on
-    /// which the authoritative unfinished-task map became empty.
+    pub closed spec fn valid(&self) -> bool { self.token.invariant() }
+    pub closed spec fn task(&self) -> usize { self.token.task_spec() }
+
+    /// Atomically remove this task and return the new count.
     #[must_use]
-    pub(super) fn complete(self) -> (receipt: CompletionReceipt)
-        requires self.invariant(),
+    pub fn complete(self) -> (receipt: CompletionReceipt)
+        requires self.valid(),
         ensures
-            receipt.task@ == self.task_spec(),
+            receipt.task@ == self.task(),
             crate::applied(receipt.before@, receipt.task@, receipt.after@, receipt.remaining as int),
             receipt.zero_observers@.len() == (if receipt.remaining == 0 { 1int } else { 0int }),
             receipt.remaining == 0 ==> receipt.zero_observers@ == seq![receipt.task@],
     {
-        let Self {
-            counter: retained_counter,
-            core: completion_core,
-        } = self;
-        let CompletionCore {
-            task: task_index,
-            point: Tracked(point),
-        } = completion_core;
-        let _ = task_index;
+        let ghost task = self.task();
+        let CompletionToken { counter: job_counter, point: Tracked(point), .. } = self.token;
         let ghost mut before = Set::empty();
         let ghost mut after = Set::empty();
         let ghost mut observers = Seq::empty();
         let previous = atomic_with_ghost!(
-            &retained_counter.atomic => fetch_sub(1);
+            &job_counter.atomic => fetch_sub(1);
             update prev -> next;
             returning ret;
             ghost ledger => {
                 before = ledger.auth.dom();
                 point.agree(&ledger.auth);
-                assert(before.contains(task_index));
+                assert(before.contains(task));
                 assert(prev > 0);
                 assert(ledger.zeros =~= Seq::empty());
                 ledger.auth.delete_points_to(point);
                 after = ledger.auth.dom();
-                assert(after =~= before.remove(task_index));
-                if ret == 1 { ledger.zeros = ledger.zeros.push(task_index); }
+                assert(after =~= before.remove(task));
+                if ret == 1 { ledger.zeros = ledger.zeros.push(task); }
                 observers = ledger.zeros;
             }
         );
         CompletionReceipt {
             remaining: previous - 1,
-            task: Ghost(task_index),
+            task: Ghost(task),
             before: Ghost(before),
             after: Ghost(after),
             zero_observers: Ghost(observers),
@@ -332,7 +291,13 @@ mod tests {
         let (counter, tokens) = CompletionCounter::new(NUM_TASKS);
         let mut reporters = Vec::new();
         for token in tokens {
-            reporters.push(std::thread::spawn(move || token.complete().remaining));
+            reporters.push(std::thread::spawn(move || {
+                crate::SuccessReport::begin(token, &[] as &[()])
+                    .finish()
+                    .expect("no child notifications are pending")
+                    .complete()
+                    .remaining
+            }));
         }
 
         let mut remaining = reporters

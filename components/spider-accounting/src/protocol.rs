@@ -140,8 +140,9 @@ pub enum Effect {
 pub open spec fn dispatch(g: Job, s: State, event: Event) -> Effect {
     match event {
         Event::Attempt(t, r, eligible) =>
-            if g.tasks().contains(t) { if !s.succeeded.contains(t) && eligible { Effect::Flip(t, r) } else { Effect::Idle } }
-            else { Effect::Idle },
+            if eligible && g.tasks().contains(t) && !s.succeeded.contains(t) {
+                Effect::Flip(t, r)
+            } else { Effect::Idle },
         Event::Resume(t, r) => {
             if g.tasks().contains(t) && s.calls[t].reporter == r && !s.calls[t].stopped {
                 let i = s.calls[t].cursor;
@@ -194,7 +195,7 @@ pub open spec fn step(g: Job, s: State, event: Event) -> State {
 // Connect the child's view ("p is my predecessor") to the parent's loop
 // ("c occurs at exactly this index"). This lets a single cursor tell us
 // whether p has already applied its decrement to this particular child.
-proof fn edge_position(g: Job, p: Task, c: Task)
+pub(super) proof fn edge_position(g: Job, p: Task, c: Task)
     requires g.well_formed(), g.tasks().contains(c), g.predecessors[c].contains(p),
     ensures ({
         let children = g.children[p];
@@ -274,10 +275,6 @@ proof fn step_accounting(g: Job, s: State, e: Event)
             // Abandoning a call freezes its cursor. Its outstanding decrements
             // still contribute to the same job and child counters.
             assert(uncharged(g, n) =~= uncharged(g, s));
-            assert forall|c| g.tasks().contains(c) implies
-                #[trigger] n.parents_left[c] == unnotified(g, n, c).len() by {
-                assert(unnotified(g, n, c) =~= unnotified(g, s, c));
-            }
         },
         Effect::Flip(p, _) => {
             // A success moves p from "awaiting success" to "owes a decrement".
@@ -285,11 +282,6 @@ proof fn step_accounting(g: Job, s: State, e: Event)
             assert(s.calls[p].cursor == -1);
             assert(n.calls.dom() =~= g.tasks());
             assert(uncharged(g, n) =~= uncharged(g, s));
-            assert forall|c| g.tasks().contains(c) implies
-                #[trigger] n.parents_left[c] == unnotified(g, n, c).len() by {
-                if g.predecessors[c].contains(p) { edge_position(g, p, c); }
-                assert(unnotified(g, n, c) =~= unnotified(g, s, c));
-            }
         },
         Effect::Child(p, child) => {
             // Only this child's set loses p. Since p was a member, debit proves
@@ -303,15 +295,6 @@ proof fn step_accounting(g: Job, s: State, e: Event)
             assert(unnotified(g, n, child) =~= pending.remove(p));
             assert(crate::applied(pending, p, unnotified(g, n, child), n.parents_left[child]));
             assert(uncharged(g, n) =~= uncharged(g, s));
-            assert forall|c| g.tasks().contains(c) implies
-                #[trigger] n.parents_left[c] == unnotified(g, n, c).len() by {
-                if g.predecessors[c].contains(p) { edge_position(g, p, c); }
-                if c == child {
-                    assert(unnotified(g, n, c) =~= pending.remove(p));
-                } else {
-                    assert(unnotified(g, n, c) =~= unnotified(g, s, c));
-                }
-            }
         },
         Effect::Job(p) => {
             // All of p's children have been visited. Taking p out of the job's
@@ -321,12 +304,21 @@ proof fn step_accounting(g: Job, s: State, e: Event)
             assert(pending.contains(p));
             debit(g, pending, p);
             assert(uncharged(g, n) =~= pending.remove(p));
-            assert forall|c| g.tasks().contains(c) implies
-                #[trigger] n.parents_left[c] == unnotified(g, n, c).len() by {
-                if g.predecessors[c].contains(p) { edge_position(g, p, c); }
-                assert(unnotified(g, n, c) =~= unnotified(g, s, c));
-            }
         },
+    }
+    // A child loses one pending predecessor only when this step notifies that
+    // child. All other children retain the same pending set.
+    assert forall|c| g.tasks().contains(c) implies
+        #[trigger] n.parents_left[c] == unnotified(g, n, c).len() by {
+        match dispatch(g, s, e) {
+            Effect::Flip(p, _) | Effect::Child(p, _) | Effect::Job(p) => {
+                if g.predecessors[c].contains(p) { edge_position(g, p, c); }
+            },
+            _ => {},
+        }
+        if !(dispatch(g, s, e) matches Effect::Child(_, child) && child == c) {
+            assert(unnotified(g, n, c) =~= unnotified(g, s, c));
+        }
     }
     assert(n.calls.dom() =~= g.tasks());
     assert(n.parents_left.dom() =~= g.tasks());
@@ -342,7 +334,7 @@ proof fn step_accounting(g: Job, s: State, e: Event)
 }
 
 /// Forward simulation at a counter mutation. Supply the concrete before/after
-/// sets from ParentCounter::finish or CompletionToken::complete. Agreement
+/// sets from ParentCounter::finish or PropagatedSuccess::complete. Agreement
 /// before the operation implies agreement on the affected set and value after it.
 pub proof fn debit_refines_protocol(
     g: Job, s: State, e: Event, task: usize, before: Set<usize>, after: Set<usize>, value: usize,
@@ -376,7 +368,7 @@ pub open spec fn run(g: Job, trace: Seq<Event>) -> State
 // Induct on the length of an arbitrary finite trace. drop_last() supplies the
 // shorter trace and step_accounting covers the last event, whoever issued it.
 // This is how a proof about one action covers reporters taking turns.
-proof fn every_interleaving(g: Job, trace: Seq<Event>)
+pub(super) proof fn every_interleaving(g: Job, trace: Seq<Event>)
     requires g.well_formed(),
     ensures accounting(g, run(g, trace)),
     decreases trace.len(),
@@ -390,7 +382,7 @@ proof fn every_interleaving(g: Job, trace: Seq<Event>)
 
 // Each stored count partitions into tasks yet to succeed and successes whose
 // corresponding decrement has not run. The latter may include an abandoned call.
-proof fn split_pending(group: Set<Task>, pending: Set<Task>, succeeded: Set<Task>)
+pub(super) proof fn split_pending(group: Set<Task>, pending: Set<Task>, succeeded: Set<Task>)
     requires group.finite(), pending.subset_of(group), group.difference(succeeded).subset_of(pending),
     ensures pending.len() == group.difference(succeeded).len() + pending.intersect(succeeded).len(),
 {
@@ -400,87 +392,6 @@ proof fn split_pending(group: Set<Task>, pending: Set<Task>, succeeded: Set<Task
     assert(waiting.disjoint(owed));
     assert(waiting.union(owed) =~= pending);
     lemma_set_disjoint_lens(waiting, owed);
-}
-
-// Read the first equation as "job counter = still awaiting success + succeeded
-// but still owing the job a decrement". Apply the same split to each child's
-// predecessors. Just after A succeeds in A -> B, the job equation is 2 = 1 + 1
-// and B's parent equation is 1 = 0 + 1.
-pub(super) proof fn partition_counts(g: Job, trace: Seq<Event>)
-    requires g.well_formed(),
-    ensures ({
-        let s = run(g, trace);
-        &&& s.job_left == g.tasks().difference(s.succeeded).len()
-            + uncharged(g, s).intersect(s.succeeded).len()
-        &&& forall|c| g.tasks().contains(c) ==> #[trigger] s.parents_left[c] ==
-            g.predecessors[c].difference(s.succeeded).len()
-                + unnotified(g, s, c).intersect(s.succeeded).len()
-    }),
-{
-    every_interleaving(g, trace);
-    let s = run(g, trace);
-    assert forall|p| g.tasks().difference(s.succeeded).contains(p)
-        implies #[trigger] uncharged(g, s).contains(p) by { assert(s.calls[p].cursor == -1); }
-    split_pending(g.tasks(), uncharged(g, s), s.succeeded);
-    assert forall|c| g.tasks().contains(c) implies #[trigger] s.parents_left[c] ==
-        g.predecessors[c].difference(s.succeeded).len()
-            + unnotified(g, s, c).intersect(s.succeeded).len() by {
-        lemma_set_subset_finite(g.tasks(), g.predecessors[c]);
-        assert forall|p| g.predecessors[c].difference(s.succeeded).contains(p)
-            implies #[trigger] unnotified(g, s, c).contains(p) by {
-            edge_position(g, p, c);
-            assert(s.calls[p].cursor == -1);
-        }
-        split_pending(g.predecessors[c], unnotified(g, s, c), s.succeeded);
-    }
-}
-
-// When the reports drain, the owed terms are zero. The two counters now equal
-// the counts obtained by inspecting task success directly. A nonempty job has
-// exactly one zero observer when all its regular tasks succeed and their updates finish.
-// An empty job starts at zero, so no reporter performs a 1-to-0 decrement.
-pub(super) proof fn finish_accounting(g: Job, trace: Seq<Event>)
-    requires g.well_formed(),
-    ensures ({
-        let s = run(g, trace);
-        &&& s.zero_observers.len() <= 1
-        &&& (s.job_left == 0 <==> drained(g, s) && s.succeeded == g.tasks())
-        &&& drained(g, s) ==> s.job_left == g.tasks().difference(s.succeeded).len()
-        &&& forall|c| drained(g, s) && g.tasks().contains(c) ==>
-            #[trigger] s.parents_left[c] == g.predecessors[c].difference(s.succeeded).len()
-        &&& s.zero_observers.len() == (if g.tasks().len() > 0
-            && drained(g, s) && s.succeeded == g.tasks() { 1int } else { 0int })
-    }),
-{
-    every_interleaving(g, trace);
-    let s = run(g, trace);
-    let pending = uncharged(g, s);
-    if s.job_left == 0 {
-        // An empty pending set means every regular task's job decrement ran.
-        // That step comes after accepting success and visiting every child.
-        lemma_set_subset_finite(g.tasks(), pending);
-        pending.lemma_len0_is_empty();
-        assert forall|p| g.tasks().contains(p) implies
-            #[trigger] s.calls[p].cursor > g.children[p].len() by {
-            assert(!pending.contains(p));
-        }
-        assert forall|p| g.tasks().contains(p) implies #[trigger] s.succeeded.contains(p) by {
-            assert(s.calls[p].cursor > g.children[p].len());
-        }
-        assert(s.succeeded =~= g.tasks());
-    }
-    if drained(g, s) {
-        assert(pending =~= g.tasks().difference(s.succeeded));
-        if s.succeeded == g.tasks() { assert(pending =~= Set::empty()); }
-        assert forall|c| g.tasks().contains(c) implies
-            #[trigger] s.parents_left[c] == g.predecessors[c].difference(s.succeeded).len() by {
-            assert forall|p| #[trigger] g.predecessors[c].contains(p) implies
-                (unnotified(g, s, c).contains(p) <==> !s.succeeded.contains(p)) by {
-                edge_position(g, p, c);
-            }
-            assert(unnotified(g, s, c) =~= g.predecessors[c].difference(s.succeeded));
-        }
-    }
 }
 
 // A reachable witness for both sides of the crash window. A recovery that
