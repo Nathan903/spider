@@ -7,6 +7,9 @@ verus! {
 broadcast use vstd::std_specs::btree::group_btree_axioms;
 
 pub struct ParentCounter {
+    // If a child depends on A and B and A has reported twice, B must still
+    // be pending. Removing IDs makes that distinction, and the set's length
+    // supplies the numeric count directly.
     pending: BTreeSet<usize>,
 }
 
@@ -26,6 +29,9 @@ impl ParentCounter {
             let p = parents[i];
             pending.insert(p);
             proof {
+                // Each iteration extends the processed prefix by one ID.
+                // Inserting that ID into the set gives exactly the parents
+                // in the longer prefix, including when an ID repeats.
                 parents@.take(i as int).lemma_push_to_set_commute(p);
                 assert(parents@.take(i + 1) =~= parents@.take(i as int).push(p));
                 assert(parents@.take(i + 1).to_set() =~= parents@.take(i as int).to_set().insert(p));

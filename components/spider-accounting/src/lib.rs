@@ -2,6 +2,10 @@
 //! `run` interleaves success acceptance, individual child notifications and job
 //! decrements. A stopped report retains any decrements it did not perform.
 //! Run `verus components/spider-accounting/src/lib.rs --crate-type lib --no-cheating`.
+//!
+//! Read each theorem's `requires` as its assumptions and its `ensures` as
+//! the claim Verus checks. Here `s` is the state after any finite sequence
+//! of handler steps. A success report can span several of those steps.
 
 mod children;
 mod completion_counter;
@@ -37,9 +41,15 @@ pub proof fn counters_match_in_flight(g: Job, trace: Seq<Event>)
 {
     every_interleaving(g, trace);
     let s = run(g, trace);
+    // uncharged contains every task whose job decrement has yet to run.
+    // Intersecting it with succeeded picks out just the reports between
+    // recording success and applying that decrement. The two terms in the
+    // first equation therefore count disjoint groups.
     assert forall|p| g.tasks().difference(s.succeeded).contains(p)
         implies #[trigger] uncharged(g, s).contains(p) by { assert(s.calls[p].cursor == -1); }
     split_pending(g.tasks(), uncharged(g, s), s.succeeded);
+    // Repeat the split for one child at a time. A parent can already have
+    // notified its first child while its second child still counts it.
     assert forall|c| g.tasks().contains(c) implies #[trigger] s.parents_left[c] ==
         g.predecessors[c].difference(s.succeeded).len()
             + unnotified(g, s, c).intersect(s.succeeded).len() by {
@@ -66,6 +76,9 @@ pub proof fn counters_match_when_drained(g: Job, trace: Seq<Event>)
     every_interleaving(g, trace);
     let s = run(g, trace);
     let pending = uncharged(g, s);
+    // A job can be drained while tasks are still running. The assumption
+    // means that every *accepted success* has finished its updates. That is
+    // why every ID left in pending belongs to a task that has yet to succeed.
     assert(pending =~= g.tasks().difference(s.succeeded));
     assert forall|c| g.tasks().contains(c) implies
         #[trigger] s.parents_left[c] == g.predecessors[c].difference(s.succeeded).len() by {
@@ -79,6 +92,9 @@ pub proof fn counters_match_when_drained(g: Job, trace: Seq<Event>)
 
 /// At most one report performs the final decrement. Exactly one does so once
 /// a nonempty graph has succeeded and all its counter updates have finished.
+/// An observation here is the result of the report's own decrement. Later
+/// callers can read a stored zero. Those reads add no entry to zero_observers.
+/// The empty graph starts at zero and therefore has no final reporter.
 pub proof fn unique_zero_reporter(g: Job, trace: Seq<Event>)
     requires g.well_formed(),
     ensures ({
@@ -106,6 +122,8 @@ pub proof fn unique_zero_reporter(g: Job, trace: Seq<Event>)
         }
         assert(s.succeeded =~= g.tasks());
     } else if drained(g, s) && s.succeeded == g.tasks() {
+        // This branch would have a positive count after every task succeeded
+        // and every update finished. The drained-count theorem forces it to zero.
         counters_match_when_drained(g, trace);
         assert(g.tasks().difference(s.succeeded) =~= Set::empty());
     }

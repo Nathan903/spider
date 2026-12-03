@@ -28,7 +28,12 @@ struct CounterPredicate;
 
 #[cfg_attr(not(verus_only), allow(dead_code))]
 tracked struct Ledger {
+    // A key is a regular task ID whose job decrement is outstanding. It can
+    // remain here after the task state changes to Succeeded. The unit value
+    // carries no information beyond membership.
     auth: GhostMapAuth<usize, ()>,
+    // Append once per transition to zero. Using a sequence would expose a
+    // second transition even if it tried to append the same task ID again.
     ghost zeros: Seq<usize>,
 }
 
@@ -108,6 +113,9 @@ impl CompletionCounter {
             },
     {
         proof { task_ids_len(num_tasks); }
+        // These are two proof resources for the same IDs. The atomic keeps
+        // auth throughout the job. unissued supplies the individual rights
+        // to remove a key later. Issuing a token leaves the job count intact.
         let tracked (auth, mut unissued) = GhostMapAuth::<usize, ()>::new(
             task_ids(num_tasks).mk_map(|_task| ()),
         );
@@ -118,6 +126,8 @@ impl CompletionCounter {
         let mut tokens: Vec<CompletionToken> = Vec::with_capacity(num_tasks);
         let mut next = num_tasks;
         // Cache construction visits children before parents, in descending task order.
+        // At the top of the loop, IDs below next still need tokens. IDs from
+        // next through num_tasks - 1 already have exactly one in the vector.
         while next > 0
             invariant
                 next <= num_tasks,
@@ -244,6 +254,9 @@ impl PropagatedSuccess {
             returning ret;
             ghost ledger => {
                 before = ledger.auth.dom();
+                // The right inside this token and the shared ledger agree on
+                // this task's ID. Its presence proves the old count is positive
+                // even if every other reporter has already decremented it.
                 point.agree(&ledger.auth);
                 assert(before.contains(task));
                 assert(prev > 0);
@@ -251,11 +264,16 @@ impl PropagatedSuccess {
                 ledger.auth.delete_points_to(point);
                 after = ledger.auth.dom();
                 assert(after =~= before.remove(task));
+                // fetch_sub returns the old value. At one, this operation
+                // removes the last key. Record the observer in this same
+                // atomic step so another report cannot intervene.
                 if ret == 1 { ledger.zeros = ledger.zeros.push(task); }
                 observers = ledger.zeros;
             }
         );
         CompletionReceipt {
+            // Compute the new count from this call's return value. A separate
+            // atomic load could already include a later reporter's decrement.
             remaining: previous - 1,
             task: Ghost(task),
             before: Ghost(before),

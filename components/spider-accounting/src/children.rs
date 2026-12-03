@@ -41,6 +41,10 @@ impl<'a, C> SuccessReport<'a, C> {
         if self.next == self.children.len() { None } else { Some(&self.children[self.next]) }
     }
 
+    /// Storage passes the parent counter of the child it just locked. On
+    /// success, removing our task ID and advancing the cursor happen in one
+    /// synchronous call. Some(0) tells storage that this child's last parent
+    /// notification arrived. None leaves the cursor in place.
     pub fn notify(&mut self, parents: &mut ParentCounter) -> (remaining: Option<usize>)
         requires old(self).valid(), old(parents).pending_spec().finite(),
         ensures
@@ -60,6 +64,9 @@ impl<'a, C> SuccessReport<'a, C> {
         remaining
     }
 
+    /// Transfer the right to decrement the job after the last notification.
+    /// For a leaf task the list starts empty, so it can finish immediately.
+    /// Dropping a report midway leaves the job decrement outstanding.
     #[must_use]
     pub fn finish(self) -> (result: Option<PropagatedSuccess>)
         requires self.valid(),

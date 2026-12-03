@@ -538,7 +538,10 @@ impl<
             .await?;
         jcb.hit_hook(HookPoint::TaskSuccessAfterTcbFlip, Some(task_instance_id))
             .await?;
-        // All child notifications precede this task's one atomic job decrement.
+        // Child notifications are complete here. Until this line runs, the
+        // job counter still includes this successful task. The receipt gives
+        // the count immediately after *our* decrement, even if other reports
+        // finish before we examine it below.
         let num_incomplete_tasks = completion.complete().remaining;
 
         if !ready_task_indices.is_empty() {

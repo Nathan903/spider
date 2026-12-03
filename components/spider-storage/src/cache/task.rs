@@ -303,6 +303,9 @@ impl TaskGraph {
         drop(counter); // Each token retains its counter.
         let mut tcb_buffer = HashMap::new();
         for token in tokens {
+            // Token order lets us look up each already-built child when we
+            // create its parent. Keep the token on the matching task so its
+            // success can eventually remove that exact ID from the job count.
             let task_index = token.task_index();
             let task = submitted_task_graph.get_task(task_index).ok_or_else(|| {
                 InternalError::TaskGraphCorrupted("task index out-of-range".to_owned())
@@ -490,6 +493,8 @@ impl SharedTaskControlBlock {
                 actual: task_outputs.len(),
             });
         }
+        // This is where the regular task becomes Succeeded. Its children can
+        // still count it as a pending parent, and the job still counts it too.
         tcb.base.succeed_task_instance(instance_id)?;
 
         let partial_mutation_guard = new_partial_mutation_guard();
@@ -507,6 +512,10 @@ impl SharedTaskControlBlock {
         let mut report = SuccessReport::begin(token, &tcb.children);
         let mut ready_child_indices = Vec::new();
         while let Some(child) = report.next_child() {
+            // While this await is suspended, earlier children may already
+            // have removed our ID. This child will remove it under its own
+            // lock. Passing that same child's counter is the link between
+            // the async handler and the verified notify operation.
             let mut child_tcb = child.inner.lock().await;
             let remaining = report.notify(&mut child_tcb.parents).ok_or_else(|| {
                 InternalError::TaskGraphCorrupted(

@@ -336,6 +336,10 @@ proof fn step_accounting(g: Job, s: State, e: Event)
 /// Forward simulation at a counter mutation. Supply the concrete before/after
 /// sets from ParentCounter::finish or PropagatedSuccess::complete. Agreement
 /// before the operation implies agreement on the affected set and value after it.
+/// In the child case the caller must identify the child whose mutex it holds.
+/// The lemma then uses the shared removal contract to connect that child's
+/// concrete count to the next protocol state. The analogous job case uses
+/// the task ID and before/after sets from the atomic receipt.
 pub proof fn debit_refines_protocol(
     g: Job, s: State, e: Event, task: usize, before: Set<usize>, after: Set<usize>, value: usize,
 )
