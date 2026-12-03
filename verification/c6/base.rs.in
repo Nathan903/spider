@@ -1,0 +1,189 @@
+//! Generated with signatures, fields, and method bodies from the production source by check.py.
+#![allow(dead_code)]
+use vstd::prelude::*;
+use vstd::set_lib::{FiniteFull, lemma_set_subset_finite, axiom_is_empty_len0};
+use std::collections::HashSet;
+
+mod model;
+use model::*;
+
+verus! {
+broadcast use vstd::std_specs::hash::group_hash_axioms;
+
+// @item TaskInstanceId
+// @item TaskState
+// @item InstancePool
+// @item RetryCounter
+// @item TaskControlBlockBase
+
+// Neither payload is read or assigned by the extracted methods.
+struct TdlContext {}
+struct TimeoutPolicy {}
+
+impl TaskState {
+    /* Verus cannot specify the derived clone of an enum with a String field.
+     * Origin Rust: #[derive(Debug, Clone, Eq, PartialEq)]
+     */
+    fn clone(&self) -> (r: Self) ensures r == *self {
+        match self {
+            Self::Pending => Self::Pending,
+            Self::Ready => Self::Ready,
+            Self::Running => Self::Running,
+            Self::Succeeded => Self::Succeeded,
+            Self::Failed(message) => Self::Failed(message.clone()),
+            Self::Cancelled => Self::Cancelled,
+        }
+    }
+
+    pub open spec fn phase(&self) -> Phase {
+        match self {
+            Self::Pending => Phase::Pending,
+            Self::Ready => Phase::Ready,
+            Self::Running => Phase::Running,
+            Self::Succeeded => Phase::Succeeded,
+            Self::Failed(_) => Phase::Failed,
+            Self::Cancelled => Phase::Cancelled,
+        }
+    }
+
+    // @method TaskState::is_terminal
+    ensures r == matches!(self.phase(), Phase::Succeeded | Phase::Failed | Phase::Cancelled)
+    // @end
+}
+
+// Only the reachable error variants are represented. These constructors mirror the two
+// #[from] wrappers in cache/error.rs; check.py checks those definitions at extraction.
+enum InternalError { TaskNotReady, TaskNotRunning }
+enum StaleStateError { TaskAlreadyTerminated(TaskState), TaskInstanceLimitExceeded, InvalidTaskInstanceId }
+enum CacheError { Internal(InternalError), StaleState(StaleStateError) }
+
+impl InternalError {
+    fn into(self) -> (r: CacheError) ensures r == CacheError::Internal(self) {
+        CacheError::Internal(self)
+    }
+}
+impl StaleStateError {
+    fn into(self) -> (r: CacheError) ensures r == CacheError::StaleState(self) {
+        CacheError::StaleState(self)
+    }
+}
+
+spec fn reply<Value>(r: Result<Value, CacheError>) -> Reply {
+    match r {
+        Ok(_) => Reply::Ok,
+        Err(CacheError::StaleState(StaleStateError::TaskAlreadyTerminated(_))) => Reply::Terminal,
+        Err(CacheError::StaleState(StaleStateError::InvalidTaskInstanceId)) => Reply::Unknown,
+        Err(_) => Reply::OtherError,
+    }
+}
+
+impl InstancePool {
+    // @method InstancePool::create
+    ensures r.instance_ids@ == Set::<u64>::empty(),
+            r.max_num_instances == if max_num_instances == 0 { 1 } else { max_num_instances }
+    // @end
+
+    // @method InstancePool::is_full
+    ensures r == (self.instance_ids@.len() >= self.max_num_instances)
+    // @end
+
+    // @method InstancePool::add
+    ensures final(self).instance_ids@ == old(self).instance_ids@.insert(instance_id),
+            final(self).max_num_instances == old(self).max_num_instances
+    // @end
+
+    // @method InstancePool::remove
+    ensures r == old(self).instance_ids@.contains(instance_id),
+            final(self).instance_ids@ == old(self).instance_ids@.remove(instance_id),
+            !r ==> final(self).instance_ids@ == old(self).instance_ids@,
+            final(self).max_num_instances == old(self).max_num_instances
+    // @end
+
+    // @method InstancePool::contains
+    ensures r == self.instance_ids@.contains(instance_id)
+    // @end
+
+    // @method InstancePool::is_empty
+    ensures r == (self.instance_ids@.len() == 0)
+    // @proof
+    proof {
+        u64::full_properties();
+        lemma_set_subset_finite(Set::<u64>::full(), self.instance_ids@);
+        axiom_is_empty_len0(self.instance_ids@);
+    }
+    // @end
+
+    // @method InstancePool::reset
+    ensures final(self).instance_ids@ == Set::<u64>::empty(),
+            final(self).max_num_instances == old(self).max_num_instances
+    // @end
+}
+
+impl RetryCounter {
+    // @method RetryCounter::new
+    ensures r.max_num_retries_allowed == max_num_retries_allowed, r.retry_count == max_num_retries_allowed
+    // @end
+
+    // @method RetryCounter::retry
+    ensures r == old(self).retry_count,
+            final(self).retry_count == if r == 0 { 0int } else { r - 1 },
+            final(self).max_num_retries_allowed == old(self).max_num_retries_allowed
+    // @end
+
+    // @method RetryCounter::reset
+    ensures final(self).retry_count == old(self).max_num_retries_allowed,
+            final(self).max_num_retries_allowed == old(self).max_num_retries_allowed
+    // @end
+}
+
+impl TaskControlBlockBase {
+    spec fn task(&self, parents: nat) -> Task {
+        Task { phase: self.state.phase(), live: self.instance_pool.instance_ids@,
+               limit: self.instance_pool.max_num_instances as nat,
+               retries: self.retry_counter.retry_count as nat, parents }
+    }
+
+    // @method TaskControlBlockBase::register_task_instance
+    ensures forall|p: nat| (final(self).task(p), reply(r)) == #[trigger] step(old(self).task(p), Op::Register(instance_id))
+    // @end
+
+    // @method TaskControlBlockBase::ensure_registrable
+    ensures forall|p: nat, id: u64| reply(r) == (#[trigger] step(self.task(p), Op::Register(id))).1,
+            r == if self.state.phase() == Phase::Pending { Err(CacheError::Internal(InternalError::TaskNotReady)) }
+                else if matches!(self.state.phase(), Phase::Succeeded | Phase::Failed | Phase::Cancelled) {
+                    Err(CacheError::StaleState(StaleStateError::TaskAlreadyTerminated(self.state)))
+                } else if self.instance_pool.instance_ids@.len() >= self.instance_pool.max_num_instances {
+                    Err(CacheError::StaleState(StaleStateError::TaskInstanceLimitExceeded))
+                } else { Ok(()) }
+    // @end
+
+    // @method TaskControlBlockBase::add_task_instance
+    ensures forall|p: nat| #[trigger] final(self).task(p) == (Task {
+                live: old(self).task(p).live.insert(instance_id), phase: Phase::Running, ..old(self).task(p)
+            })
+    // @end
+
+    // @method TaskControlBlockBase::admit_success
+    ensures forall|p: nat| (final(self).task(p), reply(r)) == #[trigger] step(old(self).task(p), Op::Admit(instance_id))
+    // @end
+
+    // @method TaskControlBlockBase::succeed_task_instance
+    ensures forall|p: nat| (final(self).task(p), reply(r)) == #[trigger] step(old(self).task(p), Op::Succeed(instance_id))
+    // @end
+
+    // @method TaskControlBlockBase::fail_task_instance
+    ensures forall|p: nat| (final(self).task(p), reply(r)) == #[trigger] step(old(self).task(p), Op::Fail(task_instance_id)),
+            r is Ok ==> r->Ok_0 == final(self).state,
+            r is Ok && final(self).state is Failed ==> final(self).state == TaskState::Failed(error_message)
+    // @end
+
+    // @method TaskControlBlockBase::force_remove_task_instance
+    ensures forall|p: nat| (final(self).task(p), if r { Reply::Ok } else { Reply::Unknown })
+                           == #[trigger] step(old(self).task(p), Op::Remove(instance_id))
+    // @end
+
+    // @method TaskControlBlockBase::cancel_non_terminal
+    ensures forall|p: nat| (final(self).task(p), Reply::Ok) == #[trigger] step(old(self).task(p), Op::Cancel)
+    // @end
+}
+} // verus!
