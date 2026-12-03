@@ -53,3 +53,7 @@ serde_json = { workspace = true }
 serial_test = { workspace = true }
 tabled = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "sync"] }
+
+[lints.rust]
+# Verus sets `verus_only` when `verus/verify.sh` verifies `src/cache/task/base.rs`.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_only)"] }
