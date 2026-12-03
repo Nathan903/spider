@@ -70,6 +70,17 @@ impl<TypeMarker: Debug + PartialEq + Eq> Id<TypeMarker> {
 }
 pub type JobId = Id<JobIdMarker>;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ResourceGroupIdMarker {}
+pub type ResourceGroupId = Id<ResourceGroupIdMarker>;
+
+#[cfg(verus_keep_ghost)]
+verus! {
+#[verifier::external_type_specification]
+#[verifier::external_body]
+pub struct ExResourceGroupIdMarker(ResourceGroupIdMarker);
+}
+
 pub type SessionId = u64;
 
 pub type TaskInstanceId = u64;

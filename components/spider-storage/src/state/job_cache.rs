@@ -1,8 +1,10 @@
 mod membership;
+pub(super) mod recovered;
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
+pub(super) use recovered::InstalledJobs;
 use spider_core::types::id::JobId;
 use tokio::sync::RwLock;
 
@@ -11,6 +13,9 @@ use crate::cache::error::InternalError;
 use crate::cache::job::SharedJobControlBlock;
 use crate::inbound_queue::InboundQueueSender;
 use crate::state::StorageServerError;
+use crate::state::recovery::InstalledJobTree;
+use crate::state::recovery::RecoveredJobTree;
+use crate::state::recovery::startup;
 use crate::task_instance_pool::TaskInstancePoolConnector;
 
 /// An in-memory cache for job control blocks.
@@ -127,6 +132,31 @@ impl<
             jcb.resend_ready_tasks().await?;
         }
         Ok(())
+    }
+
+    /// Installs the startup snapshot under one cache write lock. The callback spawns but does not
+    /// await a committer.
+    ///
+    /// # Type Parameters
+    ///
+    /// * `Start` - Spawns one committer from the installed handles and matching receivers.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if:
+    ///
+    /// * [`InternalError::JobAlreadyExists`] if an ID collides with this cache or repeats among the
+    ///   loaded jobs.
+    pub(super) async fn install_recovered<Start>(
+        &self,
+        trees: Vec<RecoveredJobTree<InboundQueueSenderType, TaskInstancePoolConnectorType>>,
+        start: Start,
+    ) -> Result<(), InternalError>
+    where
+        Start: Fn(InstalledJobTree<InboundQueueSenderType, TaskInstancePoolConnectorType>) + Send,
+    {
+        let mut jobs = self.jobs.write().await;
+        startup::install_forest(&mut jobs, trees, start).map_err(InternalError::JobAlreadyExists)
     }
 }
 

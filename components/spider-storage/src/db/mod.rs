@@ -1,11 +1,13 @@
 mod error;
 mod mariadb;
 mod protocol;
+pub(crate) mod recovery;
 mod update;
 
 pub use error::DbError;
 pub use mariadb::MariaDbStorageConnector;
 pub use protocol::ChildJobInsertion;
+pub use protocol::ChildStateCount;
 pub use protocol::DbStorage;
 pub use protocol::ExecutionManagerLivenessManagement;
 pub use protocol::ExternalJobOrchestration;
@@ -15,4 +17,7 @@ pub use protocol::ResourceGroupManagement;
 pub use protocol::SchedulerRegistrationManagement;
 pub use protocol::SessionManagement;
 pub use protocol::TreeTransition;
+pub use recovery::JobLineage;
+pub use recovery::RecoverableJobState;
+pub(crate) use recovery::RecoveryRow;
 pub use update::JobStateUpdate;

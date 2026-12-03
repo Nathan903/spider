@@ -1,3 +1,4 @@
+mod contents;
 mod output;
 mod visits;
 mod wiring;
@@ -22,6 +23,7 @@ use tokio::sync::RwLock;
 use super::lifecycle::TaskLifecycle;
 use super::lifecycle::TransitionError;
 use super::lifecycle::{self};
+use crate::cache::child_job_quota::PreparedChildren;
 use crate::cache::counter::CompletedEffects;
 #[cfg(test)]
 use crate::cache::counter::CompletionCounter;
@@ -30,9 +32,10 @@ use crate::cache::counter::TaskPermit;
 use crate::cache::counter::TaskPermits;
 use crate::cache::counter::after_outputs;
 use crate::cache::counter::after_successors;
+use crate::cache::counter::store_children;
 use crate::cache::error::CacheError;
-use crate::cache::error::ChildPreparationError;
 use crate::cache::error::InternalError;
+use crate::cache::error::ReportRejection;
 use crate::cache::error::StaleStateError;
 use crate::cache::io::InputReader;
 use crate::cache::io::OutputReader;
@@ -41,7 +44,6 @@ use crate::cache::io::ValuePayload;
 use crate::cache::sync::Reader;
 use crate::cache::sync::SharedRw;
 use crate::cache::sync::Writer;
-use crate::job_submission::CompressedJobSubmission;
 use crate::job_submission::ValidatedCompressedJobSubmission;
 use crate::job_submission::ValidatedJobSubmission;
 use crate::partial_mutation::PartialMutationGuard;
@@ -53,10 +55,8 @@ use crate::test_hooks::TestHooks;
 pub struct TaskGraph {
     #[cfg(test)]
     counter: Arc<CompletionCounter>,
-    tasks: Vec<SharedTaskControlBlock>,
-    outputs: Vec<OutputReader>,
-    commit_task: Option<SharedTerminationTaskControlBlock>,
-    cleanup_task: Option<SharedTerminationTaskControlBlock>,
+    contents:
+        contents::Contents<SharedTaskControlBlock, OutputReader, SharedTerminationTaskControlBlock>,
 }
 
 impl TaskGraph {
@@ -88,15 +88,15 @@ impl TaskGraph {
     /// At this stage, all TCBs are explicitly removed. This implies the internal data dependencies
     /// are also removed if they are no longer referenced by any TCB(s).
     pub fn finalize(&mut self) {
-        self.tasks.clear();
+        self.contents.tasks.clear();
     }
 
     /// Marks all TCBs and commit TCB as cancelled, if not terminated.
     pub async fn cancel_non_terminal(&mut self) {
-        for tcb in &self.tasks {
+        for tcb in &self.contents.tasks {
             tcb.cancel_non_terminal().await;
         }
-        if let Some(commit_tcb) = &self.commit_task {
+        if let Some(commit_tcb) = &self.contents.commit_task {
             commit_tcb.cancel_non_terminal().await;
         }
     }
@@ -105,9 +105,9 @@ impl TaskGraph {
     ///
     /// A vector of task indices of all TCBs in [`TaskState::Ready`] state.
     pub async fn get_all_ready_task_indices(&self) -> Vec<TaskIndex> {
-        let Ok(indices) = visits::collect_ready(&self.tasks, |shared_tcb| async move {
+        let Ok(indices) = visits::collect_ready(&self.contents.tasks, |shared_tcb| async move {
             let tcb = shared_tcb.inner.lock().await;
-            Ok::<_, std::convert::Infallible>(tcb.lifecycle.ready_index(tcb.index))
+            Ok::<_, std::convert::Infallible>(tcb.lifecycle.ready_index(shared_tcb.index))
         })
         .await;
         indices
@@ -118,7 +118,7 @@ impl TaskGraph {
     /// The TCB of the given task index if it exists, `None` otherwise.
     #[must_use]
     pub fn get_task_control_block(&self, task_index: TaskIndex) -> Option<SharedTaskControlBlock> {
-        self.tasks.get(task_index).cloned()
+        self.contents.tasks.get(task_index).cloned()
     }
 
     /// # Returns
@@ -126,7 +126,7 @@ impl TaskGraph {
     /// The TCB of the commit task if it exists, `None` otherwise.
     #[must_use]
     pub fn get_commit_task_control_block(&self) -> Option<SharedTerminationTaskControlBlock> {
-        self.commit_task.clone()
+        self.contents.commit_task.clone()
     }
 
     /// # Returns
@@ -134,12 +134,12 @@ impl TaskGraph {
     /// The TCB of the cleanup task if it exists, `None` otherwise.
     #[must_use]
     pub fn get_cleanup_task_control_block(&self) -> Option<SharedTerminationTaskControlBlock> {
-        self.cleanup_task.clone()
+        self.contents.cleanup_task.clone()
     }
 
     #[must_use]
     pub const fn get_outputs(&self) -> &Vec<OutputReader> {
-        &self.outputs
+        &self.contents.outputs
     }
 
     /// Reads the payloads of all outputs in the task graph.
@@ -155,7 +155,7 @@ impl TaskGraph {
     /// * [`InternalError::TaskInputNotReady`] if any output has no value.
     pub async fn read_output_payloads(&self) -> Result<Vec<TaskOutput>, InternalError> {
         let mut outputs = Vec::new();
-        for output_reader in &self.outputs {
+        for output_reader in &self.contents.outputs {
             let payload = output_reader
                 .read()
                 .await
@@ -175,7 +175,7 @@ impl TaskGraph {
     /// The prepared children, in task-index order, and within a task in report order.
     pub async fn take_prepared_children(&self) -> Vec<PreparedChild> {
         let mut prepared_children = Vec::new();
-        for tcb in &self.tasks {
+        for tcb in &self.contents.tasks {
             prepared_children.append(&mut tcb.inner.lock().await.prepared_children);
         }
         prepared_children
@@ -188,38 +188,36 @@ impl TaskGraph {
 
     #[must_use]
     pub const fn has_commit_task(&self) -> bool {
-        self.commit_task.is_some()
+        self.contents.commit_task.is_some()
     }
 
     #[must_use]
     pub const fn has_cleanup_task(&self) -> bool {
-        self.cleanup_task.is_some()
+        self.contents.cleanup_task.is_some()
     }
 
-    /// Recovers a task graph from the commit-ready state.
+    /// Recovers the task graph of a job whose regular tasks are done: a job in the commit-ready
+    /// state, or blocking on its children.
     ///
     /// # Returns
     ///
-    /// The task graph with task outputs, the commit task, and the cleanup task (if any) recovered,
-    /// while the underlying task graph is initialized to empty.
-    pub(super) fn recover_from_commit_ready(
-        commit_task_descriptor: &TerminationTaskDescriptor,
-        cleanup_task_descriptor: Option<&TerminationTaskDescriptor>,
+    /// The task graph with task outputs, the commit task (if any), and the cleanup task (if any)
+    /// recovered, while the underlying task graph is initialized to empty.
+    pub(super) fn recover_without_regular_tasks(
+        commit_task_descriptor: Option<TerminationTaskDescriptor>,
+        cleanup_task_descriptor: Option<TerminationTaskDescriptor>,
         outputs: Vec<TaskOutput>,
     ) -> Self {
-        let outputs = outputs
-            .into_iter()
-            .map(|output_payload| Reader::new(SharedRw::new(RwLock::new(Some(output_payload)))))
-            .collect();
         Self {
             #[cfg(test)]
             counter: TaskPermits::new(0).into_counter(),
-            tasks: vec![],
-            outputs,
-            commit_task: Some(SharedTerminationTaskControlBlock::create(
+            contents: contents::finished(
                 commit_task_descriptor,
-            )),
-            cleanup_task: cleanup_task_descriptor.map(SharedTerminationTaskControlBlock::create),
+                cleanup_task_descriptor,
+                outputs,
+                |value| Reader::new(SharedRw::new(RwLock::new(value))),
+                SharedTerminationTaskControlBlock::create,
+            ),
         }
     }
 
@@ -230,18 +228,9 @@ impl TaskGraph {
     /// The task graph with the cleanup task recovered, while the underlying task graph and the
     /// outputs are initialized to empty.
     pub(super) fn recover_from_cleanup_ready(
-        cleanup_task_descriptor: &TerminationTaskDescriptor,
+        cleanup_task_descriptor: TerminationTaskDescriptor,
     ) -> Self {
-        Self {
-            #[cfg(test)]
-            counter: TaskPermits::new(0).into_counter(),
-            tasks: vec![],
-            outputs: vec![],
-            commit_task: None,
-            cleanup_task: Some(SharedTerminationTaskControlBlock::create(
-                cleanup_task_descriptor,
-            )),
-        }
+        Self::recover_without_regular_tasks(None, Some(cleanup_task_descriptor), Vec::new())
     }
 
     #[cfg(test)]
@@ -321,6 +310,7 @@ impl TaskGraph {
         let mut tasks = Vec::new();
         for task_index in 0..num_tasks {
             tasks.push(SharedTaskControlBlock {
+                index: task_index,
                 inner: tcb_buffer
                     .get(&task_index)
                     .expect("task index should always be valid")
@@ -330,25 +320,29 @@ impl TaskGraph {
 
         let commit_task = submitted_task_graph
             .get_commit_task_descriptor()
+            .cloned()
             .map(SharedTerminationTaskControlBlock::create);
 
         let cleanup_task = submitted_task_graph
             .get_cleanup_task_descriptor()
+            .cloned()
             .map(SharedTerminationTaskControlBlock::create);
 
         Ok(Self {
             #[cfg(test)]
             counter: permits.into_counter(),
-            tasks,
-            outputs,
-            commit_task,
-            cleanup_task,
+            contents: contents::Contents {
+                tasks,
+                outputs,
+                commit_task,
+                cleanup_task,
+            },
         })
     }
 }
 
 /// A child job that a task's success report asks to create, validated and built into a task graph
-/// before the report reaches its job.
+/// after the report is admitted, while it holds the lock of its job's child job quota.
 pub struct PreparedChild {
     graph: TaskGraph,
     num_tasks: usize,
@@ -358,7 +352,7 @@ pub struct PreparedChild {
 impl PreparedChild {
     /// Factory function.
     ///
-    /// Validates `submission` and builds the child's task graph from it.
+    /// Builds the child's task graph from `validated_submission`.
     ///
     /// # Returns
     ///
@@ -368,19 +362,10 @@ impl PreparedChild {
     ///
     /// Returns an error if:
     ///
-    /// * Forwards [`ValidatedJobSubmission::create`]'s return values on failure.
     /// * Forwards [`TaskGraph::from_parts`]'s return values on failure.
     pub async fn create(
-        submission: CompressedJobSubmission,
-    ) -> Result<Self, ChildPreparationError> {
-        let CompressedJobSubmission {
-            compressed_serialized_task_graph,
-            compressed_serialized_job_inputs,
-        } = submission;
-        let validated_submission = ValidatedJobSubmission::create(
-            compressed_serialized_task_graph,
-            compressed_serialized_job_inputs,
-        )?;
+        validated_submission: ValidatedJobSubmission,
+    ) -> Result<Self, InternalError> {
         let num_tasks = validated_submission.task_graph().get_num_tasks();
         let (submitted_task_graph, task_graph_input, submission) =
             validated_submission.into_parts();
@@ -418,6 +403,7 @@ impl PreparedChild {
 /// manipulate task execution state.
 #[derive(Clone)]
 pub struct SharedTaskControlBlock {
+    index: TaskIndex,
     inner: Arc<tokio::sync::Mutex<TaskControlBlock>>,
 }
 
@@ -448,51 +434,6 @@ impl SharedTaskControlBlock {
             timeout_policy: tcb.timeout_policy.clone(),
             serialized_task_io,
         })
-    }
-
-    /// Marks a task instance as succeeded and stores the children that its report prepared. A
-    /// rejected report stores none.
-    ///
-    /// `new_partial_mutation_guard` creates the guard over the mutation once the task has
-    /// succeeded. `hooks` fire at [`HookPoint::TaskSuccessBeforeSuccessorLock`] with the context
-    /// that `context` builds, after the outputs are written.
-    ///
-    /// # Type Parameters
-    ///
-    /// * `'guard` - The lifetime of the guard that `new_partial_mutation_guard` creates.
-    ///
-    /// # Returns
-    ///
-    /// A tuple on success, containing:
-    ///
-    /// * A vector of indices of the child tasks that become ready after the task instance succeeds.
-    /// * The guard that `new_partial_mutation_guard` created.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if:
-    ///
-    /// * Forwards [`Self::succeed_for_job`]'s return values on failure.
-    pub async fn succeed_task_instance<'guard>(
-        &self,
-        instance_id: TaskInstanceId,
-        task_outputs: Vec<TaskOutput>,
-        prepared_children: Vec<PreparedChild>,
-        new_partial_mutation_guard: impl FnOnce() -> PartialMutationGuard<'guard>,
-        hooks: &TestHooks,
-        context: impl FnOnce() -> HookContext,
-    ) -> Result<(Vec<TaskIndex>, PartialMutationGuard<'guard>), CacheError> {
-        let (done, guard) = self
-            .succeed_for_job(
-                instance_id,
-                task_outputs,
-                prepared_children,
-                new_partial_mutation_guard,
-                hooks,
-                context,
-            )
-            .await?;
-        Ok((done.into_ready(), guard))
     }
 
     /// Marks a task instance as failed.
@@ -541,17 +482,65 @@ impl SharedTaskControlBlock {
         tcb.lifecycle.state().is_terminal()
     }
 
-    /// Returns the task's unique completion permit only after outputs and successors are updated.
-    /// The job reporter consumes it after its post-success hook.
+    #[must_use]
+    pub(super) const fn index(&self) -> TaskIndex {
+        self.index
+    }
+
+    /// Checks that the task instance `instance_id` can still succeed with a report of
+    /// `num_task_outputs` outputs, and removes the instance from the instance pool if the task has
+    /// already terminated.
+    ///
+    /// The control block is otherwise left unchanged.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if:
+    ///
+    /// * Forwards [`TaskLifecycle::admit_success`]'s return values on failure.
+    pub(super) async fn admit_task_instance_success(
+        &self,
+        instance_id: TaskInstanceId,
+        num_task_outputs: usize,
+    ) -> Result<(), CacheError> {
+        let mut tcb = self.inner.lock().await;
+        let expected = tcb.outputs.len();
+        Ok(tcb
+            .lifecycle
+            .admit_success(instance_id, expected, num_task_outputs)?)
+    }
+
+    /// Marks a task instance as succeeded, stores the children that its report prepared, if any,
+    /// and counts them against the job's per-job child limits. A rejected report stores and counts
+    /// none.
+    ///
+    /// `new_partial_mutation_guard` creates the guard over the mutation once the task has
+    /// succeeded. `hooks` fire at [`HookPoint::TaskSuccessBeforeSuccessorLock`] with the context
+    /// that `context` builds, after the outputs are written.
     ///
     /// # Type Parameters
     ///
     /// * `'guard` - The lifetime of the guard that `new_partial_mutation_guard` creates.
-    pub(super) async fn succeed_for_job<'guard>(
+    ///
+    /// # Returns
+    ///
+    /// A tuple on success, containing:
+    ///
+    /// * The task's single-use completion receipt and the child indices that became ready.
+    /// * The guard that `new_partial_mutation_guard` created.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if:
+    ///
+    /// * Forwards [`TaskLifecycle::succeed_with_outputs`]'s return values on failure.
+    /// * Forwards [`after_outputs`]'s return values on failure.
+    /// * Forwards [`after_successors`]'s return values on failure.
+    pub(super) async fn succeed_task_instance<'guard>(
         &self,
         instance_id: TaskInstanceId,
         task_outputs: Vec<TaskOutput>,
-        prepared_children: Vec<PreparedChild>,
+        prepared_children: Option<PreparedChildren<'_>>,
         new_partial_mutation_guard: impl FnOnce() -> PartialMutationGuard<'guard>,
         hooks: &TestHooks,
         context: impl FnOnce() -> HookContext,
@@ -567,17 +556,22 @@ impl SharedTaskControlBlock {
         // NOTE: The following execution can only fail due to internal errors because the cache
         // state has already been updated.
         let written = after_outputs(permit, tcb.write_outputs(task_outputs)).await?;
-        let done = after_successors(written, async {
-            tcb.prepared_children = prepared_children;
+        let stored = store_children(
+            written,
+            prepared_children,
+            &mut tcb.prepared_children,
+            PreparedChildren::apply,
+        );
+        let done = after_successors(stored, async {
             hooks
                 .hit(HookPoint::TaskSuccessBeforeSuccessorLock, context)
                 .await?;
-            let ready_child_indices = visits::collect_ready(&tcb.children, |child| async move {
-                let mut child_tcb = child.lock().await;
-                let index = child_tcb.index;
-                child_tcb.lifecycle.finish_parent(index)
-            })
-            .await?;
+            let ready_child_indices =
+                visits::collect_ready(&tcb.children, |(index, child)| async move {
+                    let mut child_tcb = child.lock().await;
+                    child_tcb.lifecycle.finish_parent(*index)
+                })
+                .await?;
             Ok::<_, CacheError>(ready_child_indices)
         })
         .await?;
@@ -670,7 +664,6 @@ impl SharedTaskControlBlock {
             lifecycle,
             tdl_context,
             timeout_policy,
-            index,
             children,
             inputs: input_readers,
             outputs: output_writers,
@@ -678,6 +671,7 @@ impl SharedTaskControlBlock {
         };
 
         Ok(Self {
+            index,
             inner: Arc::new(tokio::sync::Mutex::new(tcb)),
         })
     }
@@ -795,10 +789,9 @@ impl SharedTerminationTaskControlBlock {
     /// # Returns
     ///
     /// A newly created instance of [`SharedTerminationTaskControlBlock`] on success.
-    fn create(termination_task_descriptor: &TerminationTaskDescriptor) -> Self {
+    fn create(termination_task_descriptor: TerminationTaskDescriptor) -> Self {
         let execution_policy = termination_task_descriptor
             .execution_policy
-            .clone()
             .unwrap_or_default();
         let tcb = TerminationTaskControlBlock {
             lifecycle: lifecycle::new(
@@ -807,7 +800,7 @@ impl SharedTerminationTaskControlBlock {
                 execution_policy.max_num_retry as usize,
                 (),
             ),
-            tdl_context: termination_task_descriptor.tdl_context.clone(),
+            tdl_context: termination_task_descriptor.tdl_context,
             timeout_policy: execution_policy.timeout_policy,
         };
 
@@ -830,7 +823,7 @@ impl From<TransitionError> for CacheError {
             TransitionError::InvalidInstanceId => StaleStateError::InvalidTaskInstanceId.into(),
             TransitionError::NotRunning => InternalError::TaskNotRunning.into(),
             TransitionError::OutputCount { expected, actual } => {
-                Self::TaskOutputsLengthMismatch { expected, actual }
+                ReportRejection::OutputsLengthMismatch { expected, actual }.into()
             }
             TransitionError::NoUnfinishedParents => InternalError::TaskGraphCorrupted(
                 "child task has no unfinished parents remaining when processing parent completion"
@@ -855,8 +848,7 @@ struct TaskControlBlock {
     lifecycle: TaskLifecycle<CompletionToken>,
     tdl_context: TdlContext,
     timeout_policy: TimeoutPolicy,
-    index: TaskIndex,
-    children: Vec<Arc<tokio::sync::Mutex<Self>>>,
+    children: Vec<(TaskIndex, Arc<tokio::sync::Mutex<Self>>)>,
     inputs: Vec<InputReader>,
     outputs: Vec<OutputWriter>,
     prepared_children: Vec<PreparedChild>,
@@ -943,9 +935,10 @@ mod tests {
     use spider_utils::wire::unframe;
 
     use super::*;
+    use crate::cache::child_job_quota::ChildJobQuota;
+    use crate::job_submission::CompressedJobSubmission;
     use crate::job_submission::create_validated_submission;
     use crate::state::test_utils::create_test_child_submission;
-    use crate::state::test_utils::create_test_prepared_child;
 
     /// Precomputed expected values for the diamond task graph XOR transformations.
     struct DiamondExpectedValues {
@@ -969,31 +962,36 @@ mod tests {
         succeed_instance_with_children(tcb, id, task_outputs, Vec::new()).await
     }
 
-    /// Marks the task instance `id` of `tcb` as succeeded with `task_outputs` and
-    /// `prepared_children`, with no hook armed.
+    /// Marks the task instance `id` of `tcb` as succeeded with `task_outputs` and the prepared
+    /// `children`, if any, with no hook armed.
     ///
     /// # Returns
     ///
     /// Forwards [`SharedTaskControlBlock::succeed_task_instance`]'s return values.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the children are over a child limit, or if a child is invalid.
     async fn succeed_instance_with_children(
         tcb: &SharedTaskControlBlock,
         id: TaskInstanceId,
         task_outputs: Vec<TaskOutput>,
-        prepared_children: Vec<PreparedChild>,
+        children: Vec<CompressedJobSubmission>,
     ) -> Result<Vec<TaskIndex>, CacheError> {
         let shutdown_handle = ShutdownHandle::new();
-        let (ready_task_indices, partial_mutation_guard) = tcb
+        let child_job_quota = ChildJobQuota::default();
+        let (done, partial_mutation_guard) = tcb
             .succeed_task_instance(
                 id,
                 task_outputs,
-                prepared_children,
+                child_job_quota.prepare_test_children(children).await,
                 || PartialMutationGuard::new(&shutdown_handle, JobId::random()),
                 &TestHooks::default(),
                 HookContext::default,
             )
             .await?;
         partial_mutation_guard.disarm();
-        Ok(ready_task_indices)
+        Ok(done.into_ready())
     }
 
     /// # Returns
@@ -1985,6 +1983,105 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn only_a_live_instance_of_a_running_task_with_matching_outputs_is_succeedable()
+    -> anyhow::Result<()> {
+        struct Case<'tcb> {
+            description: &'static str,
+            tcb: &'tcb SharedTaskControlBlock,
+            instance_id: TaskInstanceId,
+            num_task_outputs: usize,
+            is_expected: fn(&Result<(), CacheError>) -> bool,
+        }
+
+        let running_task_graph = build_task_graph_with_single_tcb(2, 0, 1, 1).await;
+        let running_tcb = running_task_graph
+            .get_task_control_block(0)
+            .expect("task 0 should exist");
+        let live_instance_id = next_instance_id();
+        running_tcb.register_task_instance(live_instance_id).await?;
+
+        let succeeded_task_graph = build_task_graph_with_single_tcb(2, 0, 1, 1).await;
+        let succeeded_tcb = succeeded_task_graph
+            .get_task_control_block(0)
+            .expect("task 0 should exist");
+        let succeeded_instance_id = next_instance_id();
+        let surviving_instance_id = next_instance_id();
+        succeeded_tcb
+            .register_task_instance(succeeded_instance_id)
+            .await?;
+        succeeded_tcb
+            .register_task_instance(surviving_instance_id)
+            .await?;
+        succeed_instance(&succeeded_tcb, succeeded_instance_id, vec![vec![0u8; 4]]).await?;
+
+        for case in [
+            Case {
+                description: "an unknown instance",
+                tcb: &running_tcb,
+                instance_id: next_instance_id(),
+                num_task_outputs: 1,
+                is_expected: |result| {
+                    matches!(
+                        result,
+                        Err(CacheError::StaleState(
+                            StaleStateError::InvalidTaskInstanceId
+                        ))
+                    )
+                },
+            },
+            Case {
+                description: "a surviving instance of a succeeded task",
+                tcb: &succeeded_tcb,
+                instance_id: surviving_instance_id,
+                num_task_outputs: 1,
+                is_expected: |result| {
+                    matches!(
+                        result,
+                        Err(CacheError::StaleState(
+                            StaleStateError::TaskAlreadyTerminated(TaskState::Succeeded)
+                        ))
+                    )
+                },
+            },
+            Case {
+                description: "a live instance with too many outputs",
+                tcb: &running_tcb,
+                instance_id: live_instance_id,
+                num_task_outputs: 2,
+                is_expected: |result| {
+                    matches!(
+                        result,
+                        Err(CacheError::ReportRejected(
+                            ReportRejection::OutputsLengthMismatch {
+                                expected: 1,
+                                actual: 2
+                            }
+                        ))
+                    )
+                },
+            },
+            Case {
+                description: "a live instance with matching outputs",
+                tcb: &running_tcb,
+                instance_id: live_instance_id,
+                num_task_outputs: 1,
+                is_expected: |result| matches!(result, Ok(())),
+            },
+        ] {
+            let result = case
+                .tcb
+                .admit_task_instance_success(case.instance_id, case.num_task_outputs)
+                .await;
+            assert!(
+                (case.is_expected)(&result),
+                "{} gave {result:?}",
+                case.description
+            );
+        }
+        Ok(())
+    }
+
+    #[tokio::test]
     async fn a_rejected_success_report_stores_no_prepared_children() -> anyhow::Result<()> {
         let task_graph = build_task_graph_with_single_tcb(1, 0, 1, 1).await;
         let tcb = task_graph
@@ -1997,16 +2094,18 @@ mod tests {
             &tcb,
             instance_id,
             Vec::new(),
-            vec![create_test_prepared_child(0).await],
+            vec![create_test_child_submission(0)],
         )
         .await;
         assert!(
             matches!(
                 result,
-                Err(CacheError::TaskOutputsLengthMismatch {
-                    expected: 1,
-                    actual: 0
-                })
+                Err(CacheError::ReportRejected(
+                    ReportRejection::OutputsLengthMismatch {
+                        expected: 1,
+                        actual: 0
+                    }
+                ))
             ),
             "a report with too few outputs gave {result:?}"
         );
@@ -2025,7 +2124,7 @@ mod tests {
             &cancelled_tcb,
             cancelled_instance_id,
             vec![vec![0u8; 4]],
-            vec![create_test_prepared_child(0).await],
+            vec![create_test_child_submission(0)],
         )
         .await;
         assert!(
@@ -2043,7 +2142,7 @@ mod tests {
             &tcb,
             instance_id,
             vec![vec![0u8; 4]],
-            vec![create_test_prepared_child(1).await],
+            vec![create_test_child_submission(1)],
         )
         .await?;
         let result = succeed_instance_with_children(
@@ -2051,8 +2150,8 @@ mod tests {
             instance_id,
             vec![vec![0u8; 4]],
             vec![
-                create_test_prepared_child(2).await,
-                create_test_prepared_child(3).await,
+                create_test_child_submission(2),
+                create_test_child_submission(3),
             ],
         )
         .await;
@@ -2094,15 +2193,14 @@ mod tests {
                 .expect("the task should exist");
             let instance_id = next_instance_id();
             tcb.register_task_instance(instance_id).await?;
-            let mut prepared_children = Vec::new();
-            for input_byte in input_bytes {
-                prepared_children.push(create_test_prepared_child(input_byte).await);
-            }
             succeed_instance_with_children(
                 &tcb,
                 instance_id,
                 vec![vec![0u8; 4]; num_outputs],
-                prepared_children,
+                input_bytes
+                    .into_iter()
+                    .map(create_test_child_submission)
+                    .collect(),
             )
             .await?;
         }

@@ -194,6 +194,7 @@ mod tests {
     use crate::cache::tree::Lane;
     use crate::cache::tree::Plan;
     use crate::cache::tree::Publication;
+    use crate::cache::tree::RecoveredRow;
     use crate::cache::tree::RoundOutcome;
     use crate::cache::tree::TreeEvent;
     use crate::cache::tree::TreeEventKind;
@@ -201,11 +202,14 @@ mod tests {
     use crate::cache::tree::TreeNode;
     use crate::cache::tree::TreeStructure;
     use crate::cache::tree::Violation;
+    use crate::cache::tree::rebuilt::from_rows;
     use crate::cache::tree::test_utils::REGISTRATION_OUTPUT;
     use crate::cache::tree::test_utils::ROOT_ID;
+    use crate::cache::tree::test_utils::ROOT_ROW;
     use crate::cache::tree::test_utils::failure;
     use crate::cache::tree::test_utils::registration;
     use crate::cache::tree::test_utils::root_event;
+    use crate::cache::tree::test_utils::row;
     use crate::db::JobStateUpdate;
     use crate::limits::MAX_CHILDREN_PER_JOB;
     use crate::limits::MAX_ERROR_MESSAGE_CHARS;
@@ -345,6 +349,104 @@ mod tests {
             panic!("a round of one event should plan the event");
         };
         (plan, outcome)
+    }
+
+    #[test]
+    fn from_rows_rebuilds_the_nodes_and_counts_only_active_children() {
+        let structure = from_rows(
+            ROOT_ROW.id,
+            &[
+                RecoveredRow {
+                    has_commit: true,
+                    ..ROOT_ROW
+                },
+                RecoveredRow {
+                    has_cleanup: true,
+                    ..row(2, 1, JobState::BlockingOnChildren)
+                },
+                row(3, 2, JobState::Running),
+                RecoveredRow {
+                    has_commit: true,
+                    ..row(4, 2, JobState::CommitReady)
+                },
+                row(5, 1, JobState::CleanupReady),
+                row(7, 6, JobState::CleanupReady),
+            ]
+            .map(|row| (row, ())),
+        );
+        let node = |state, parent: Option<u64>, num_active_children| TreeNode {
+            state,
+            parent: parent.map(JobId::from),
+            has_commit: false,
+            has_cleanup: false,
+            num_active_children,
+        };
+        let nodes: Vec<(JobId, &TreeNode)> = structure.nodes().collect();
+        assert_eq!(
+            nodes,
+            [
+                (
+                    JobId::from(1),
+                    &TreeNode {
+                        has_commit: true,
+                        ..node(JobState::BlockingOnChildren, None, 1)
+                    }
+                ),
+                (
+                    JobId::from(2),
+                    &TreeNode {
+                        has_cleanup: true,
+                        ..node(JobState::BlockingOnChildren, Some(1), 2)
+                    }
+                ),
+                (JobId::from(3), &node(JobState::Running, Some(2), 0)),
+                (
+                    JobId::from(4),
+                    &TreeNode {
+                        has_commit: true,
+                        ..node(JobState::CommitReady, Some(2), 0)
+                    }
+                ),
+                (JobId::from(5), &node(JobState::CleanupReady, Some(1), 0)),
+                (JobId::from(7), &node(JobState::CleanupReady, Some(6), 0)),
+            ]
+        );
+        assert_eq!(structure.root_id(), ROOT_ROW.id);
+    }
+
+    #[test]
+    fn a_depth_counts_the_ancestors_up_to_the_root_or_to_a_parent_that_is_not_in_the_tree() {
+        let structure = from_rows(
+            ROOT_ROW.id,
+            &[
+                ROOT_ROW,
+                row(2, 1, JobState::BlockingOnChildren),
+                row(3, 2, JobState::BlockingOnChildren),
+                row(4, 3, JobState::Running),
+                row(6, 5, JobState::BlockingOnChildren),
+                row(7, 6, JobState::Running),
+                row(8, 9, JobState::Running),
+                row(9, 8, JobState::Running),
+            ]
+            .map(|row| (row, ())),
+        );
+        let depths: Vec<(u64, Option<u32>)> = (1..=9)
+            .map(|job_id| (job_id, structure.depth(JobId::from(job_id))))
+            .collect();
+        assert_eq!(
+            depths,
+            [
+                (1, Some(0)),
+                (2, Some(1)),
+                (3, Some(2)),
+                (4, Some(3)),
+                (5, None),
+                (6, Some(1)),
+                (7, Some(2)),
+                (8, Some(1)),
+                (9, Some(2)),
+            ]
+        );
     }
 
     #[test]

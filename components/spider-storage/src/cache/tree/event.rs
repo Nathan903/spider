@@ -1,8 +1,6 @@
 //! The job-level events of a job tree and their outcomes.
 
 use std::fmt;
-use std::ops::Add;
-use std::ops::Sub;
 
 use spider_core::types::id::JobId;
 
@@ -11,8 +9,6 @@ use crate::cache::task::PreparedChild;
 use crate::cache::tree::changes::ChildJobUsage;
 use crate::cache::tree::changes::EventKind;
 use crate::cache::tree::changes::TreeEventOutcome;
-use crate::limits::MAX_CHILDREN_PER_JOB;
-use crate::limits::MAX_JOB_CHILDREN_SIZE;
 
 /// A job-level event of one job of a tree.
 #[derive(Debug)]
@@ -62,44 +58,6 @@ impl ChildJobUsage {
             }),
         }
     }
-
-    /// # Returns
-    ///
-    /// Whether the children fit within the limits of one job: at most [`MAX_CHILDREN_PER_JOB`]
-    /// children of at most [`MAX_JOB_CHILDREN_SIZE`] bytes.
-    #[must_use]
-    pub const fn is_within_job_limits(self) -> bool {
-        self.count <= MAX_CHILDREN_PER_JOB && self.size <= MAX_JOB_CHILDREN_SIZE
-    }
-}
-
-impl Add for ChildJobUsage {
-    type Output = Self;
-
-    /// # Returns
-    ///
-    /// The usage of the union of the children of `self` and `other`, saturating at the numeric
-    /// bounds.
-    fn add(self, other: Self) -> Self {
-        Self {
-            count: self.count.saturating_add(other.count),
-            size: self.size.saturating_add(other.size),
-        }
-    }
-}
-
-impl Sub for ChildJobUsage {
-    type Output = Self;
-
-    /// # Returns
-    ///
-    /// The usage of the children of `self` without those of `other`, saturating at zero.
-    fn sub(self, other: Self) -> Self {
-        Self {
-            count: self.count.saturating_sub(other.count),
-            size: self.size.saturating_sub(other.size),
-        }
-    }
 }
 
 #[cfg(test)]
@@ -109,13 +67,13 @@ mod tests {
 
     use super::ChildJobUsage;
     use crate::cache::error::StaleStateError;
-    use crate::cache::task::PreparedChild;
     use crate::cache::tree::Lane;
     use crate::cache::tree::TreeEventKind;
     use crate::cache::tree::test_utils::failure;
     use crate::cache::tree::test_utils::start;
     use crate::state::test_utils::create_test_child_submission_with_independent_tasks;
     use crate::state::test_utils::create_test_prepared_child;
+    use crate::state::test_utils::create_test_prepared_child_from_submission;
 
     #[test]
     fn start_is_accepted_only_by_a_ready_job() {
@@ -237,7 +195,10 @@ mod tests {
     -> anyhow::Result<()> {
         let children = [
             create_test_prepared_child(0).await,
-            PreparedChild::create(create_test_child_submission_with_independent_tasks(2)).await?,
+            create_test_prepared_child_from_submission(
+                create_test_child_submission_with_independent_tasks(2),
+            )
+            .await,
         ];
         let usage = ChildJobUsage::of(&children);
         assert_eq!(

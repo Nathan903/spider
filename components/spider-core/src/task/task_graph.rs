@@ -5,6 +5,7 @@ pub use nodes::ExecutionPolicy;
 pub use nodes::Task;
 pub use nodes::TaskIndex;
 pub use nodes::TdlContext;
+pub use nodes::TerminationTaskDescriptor;
 pub use nodes::TimeoutPolicy;
 use semver::Version;
 use semver::VersionReq;
@@ -204,20 +205,6 @@ pub struct TaskDescriptor {
     pub input_sources: Option<Vec<TaskInputOutputIndex>>,
 }
 
-/// A self-contained descriptor of a termination task that captures all information needed for a
-/// termination task creation.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct TerminationTaskDescriptor {
-    /// The TDL context containing the package name and task function name.
-    pub tdl_context: TdlContext,
-
-    /// The execution policy for the task.
-    ///
-    /// Defaults to `None` for using the default execution policy.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub execution_policy: Option<ExecutionPolicy>,
-}
-
 /// An in-memory representation of a directed acyclic graph (DAG) of tasks and their dependencies.
 #[derive(Debug, PartialEq, Eq, Default)]
 pub struct TaskGraph {
@@ -243,6 +230,21 @@ impl TaskGraph {
         serde_json::from_str(json_str).map_err(Into::into)
     }
 
+    /// Loads a task graph from the bytes of a serialized task graph in JSON format.
+    ///
+    /// # Returns
+    ///
+    /// The deserialized task graph on success.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if:
+    ///
+    /// * Forwards [`serde_json::from_slice`]'s return values on failure.
+    pub fn from_json_bytes(json: &[u8]) -> Result<Self, Error> {
+        serde_json::from_slice(json).map_err(Error::from)
+    }
+
     /// Loads a task graph from a zstd-compressed serialized task graph in JSON format.
     ///
     /// # Returns
@@ -254,10 +256,9 @@ impl TaskGraph {
     /// Returns an error if:
     ///
     /// * Forwards [`decode_zstd_bytes`]'s return values on failure.
-    /// * Forwards [`serde_json::from_slice`]'s return values on failure.
+    /// * Forwards [`Self::from_json_bytes`]'s return values on failure.
     pub fn from_zstd_compressed_json(bytes: &[u8]) -> Result<Self, Error> {
-        let json = decode_zstd_bytes(bytes)?;
-        serde_json::from_slice(&json).map_err(Error::from)
+        Self::from_json_bytes(&decode_zstd_bytes(bytes)?)
     }
 
     /// Loads a task graph from a serialized task graph in `MessagePack` format.

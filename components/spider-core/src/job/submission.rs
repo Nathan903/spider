@@ -1,37 +1,13 @@
 //! Compressed job submissions and successful task outcomes.
 
-use serde::Deserialize;
-use serde::Serialize;
+mod compressed;
+
+pub use compressed::CompressedJobSubmission;
+pub use compressed::MAX_CHILDREN_PER_JOB;
+pub use compressed::MAX_JOB_CHILDREN_SIZE;
+pub use compressed::MAX_TASK_CHILDREN_SIZE;
 
 use crate::types::id::TaskId;
-
-/// The maximum number of child jobs of one job, over all of its tasks' reports.
-pub const MAX_CHILDREN_PER_JOB: usize = 1024;
-
-/// The maximum compressed size of the child jobs of one job, over all of its tasks' reports.
-pub const MAX_JOB_CHILDREN_SIZE: u64 = 16 * 1024 * 1024;
-
-/// The maximum compressed size of child job submissions from one task.
-pub const MAX_TASK_CHILDREN_SIZE: u64 = 16 * 1024 * 1024;
-
-/// A job submission as submitted: its zstd-compressed serialized task graph and its zstd-compressed
-/// serialized job inputs, not validated yet.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CompressedJobSubmission {
-    pub compressed_serialized_task_graph: Vec<u8>,
-    pub compressed_serialized_job_inputs: Vec<u8>,
-}
-
-impl CompressedJobSubmission {
-    /// # Returns
-    ///
-    /// The total size of the compressed serialized task graph and job inputs.
-    #[must_use]
-    pub const fn size(&self) -> u64 {
-        self.compressed_serialized_task_graph.len() as u64
-            + self.compressed_serialized_job_inputs.len() as u64
-    }
-}
 
 /// A commit or cleanup task attempted to submit child jobs.
 #[derive(Debug, thiserror::Error)]

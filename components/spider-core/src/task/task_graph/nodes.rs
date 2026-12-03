@@ -83,6 +83,25 @@ pub struct ExecutionPolicy {
     pub timeout_policy: TimeoutPolicy,
 }
 
+/// A self-contained descriptor of a termination task that captures all information needed for a
+/// termination task creation.
+#[cfg_attr(not(verus_keep_ghost), derive(Clone, Serialize, Deserialize))]
+#[cfg_attr(verus_keep_ghost, verifier::verify)]
+#[derive(Debug, PartialEq, Eq)]
+pub struct TerminationTaskDescriptor {
+    /// The TDL context containing the package name and task function name.
+    pub tdl_context: TdlContext,
+
+    /// The execution policy for the task.
+    ///
+    /// Defaults to `None` for using the default execution policy.
+    #[cfg_attr(
+        not(verus_keep_ghost),
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
+    pub execution_policy: Option<ExecutionPolicy>,
+}
+
 /// An in-memory representation of a task within a task graph.
 ///
 /// This structure maintains:

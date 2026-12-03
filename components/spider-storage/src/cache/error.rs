@@ -4,6 +4,7 @@ use spider_core::job::JobState;
 use spider_core::types::id::JobId;
 use spider_utils::wire::WireError;
 pub use stale::StaleStateError;
+use tokio::task::JoinError;
 
 use crate::db::DbError;
 use crate::job_submission::JobSubmissionError;
@@ -22,8 +23,8 @@ pub enum CacheError {
     #[error("storage service is shutting down")]
     ServiceStopping,
 
-    #[error("task outputs length mismatch: expected {expected}, got {actual}")]
-    TaskOutputsLengthMismatch { expected: usize, actual: usize },
+    #[error(transparent)]
+    ReportRejected(#[from] ReportRejection),
 }
 
 impl From<DbError> for CacheError {
@@ -97,14 +98,12 @@ pub enum InternalError {
     #[error("job {0:?} is cancelled, but it is not the root of its tree")]
     NonRootCancelled(JobId),
 
-    /// A broken invariant: [`ServiceState::succeed_task_instance`] reserves every report's children
-    /// against the limits of one job (see [`SharedJobControlBlock::reserve_children_usage`]) before
-    /// it stores them.
+    /// A broken invariant: [`SharedJobControlBlock::succeed_task_instance`] checks every report's
+    /// children against the limits of one job, and counts them as it stores them, while no other
+    /// report with children of the job is in flight.
     ///
-    /// [`ServiceState::succeed_task_instance`]:
-    ///     crate::state::ServiceState::succeed_task_instance
-    /// [`SharedJobControlBlock::reserve_children_usage`]:
-    ///     crate::cache::job::SharedJobControlBlock::reserve_children_usage
+    /// [`SharedJobControlBlock::succeed_task_instance`]:
+    ///     crate::cache::job::SharedJobControlBlock::succeed_task_instance
     #[error(
         "job {job_id:?} registers {count} child jobs of {size} bytes, over the limits of \
          {count_limit} child jobs and {size_limit} bytes per job",
@@ -136,6 +135,9 @@ pub enum InternalError {
     #[error("spawned handler body failed: {0}")]
     HandlerBodyFailed(String),
 
+    #[error("decoding the child jobs of a success report panicked: {0}")]
+    ChildDecodingPanicked(JoinError),
+
     #[cfg(feature = "test-hooks")]
     #[error("injected fault: {0}")]
     InjectedFault(String),
@@ -158,8 +160,12 @@ pub enum InternalError {
     #[error("job {job_id:?} is cached as {state}, but its tree no longer tracks it")]
     UntrackedLiveJob { job_id: JobId, state: JobState },
 
-    #[error("invalid recoverable job context: {0}")]
-    InvalidRecoverableJobContext(String),
+    #[error("failed to recover job {job_id:?} of the tree rooted at {root_id:?}: {source}")]
+    JobRecoveryFailure {
+        job_id: JobId,
+        root_id: JobId,
+        source: Box<CacheError>,
+    },
 
     #[error(transparent)]
     WireError(#[from] WireError),
@@ -171,12 +177,43 @@ pub enum InternalError {
     Db(#[from] crate::db::DbError),
 }
 
-/// Enums for all errors that can occur while preparing a child job of a task's success report.
+/// Reasons to reject a task's success report. The rejection's message is the failure message of the
+/// task instance that the report fails.
 #[derive(thiserror::Error, Debug)]
-pub enum ChildPreparationError {
-    #[error(transparent)]
-    Submission(#[from] JobSubmissionError),
+pub enum ReportRejection {
+    #[error("task outputs length mismatch: expected {expected}, got {actual}")]
+    OutputsLengthMismatch { expected: usize, actual: usize },
 
-    #[error(transparent)]
-    TaskGraph(#[from] InternalError),
+    #[error("task outputs of {size} bytes exceed the limit of {limit} bytes")]
+    OutputsTooLarge { size: u64, limit: u64 },
+
+    #[error("child jobs at depth {depth} exceed the maximum depth {limit}")]
+    TooDeep { depth: u32, limit: u32 },
+
+    #[error("child job {index} of {size} bytes exceeds the limit of {limit} bytes")]
+    ChildTooLarge { index: usize, size: u64, limit: u64 },
+
+    #[error("child jobs of {size} bytes exceed the limit of {limit} bytes per report")]
+    ChildrenTooLarge { size: u64, limit: u64 },
+
+    #[error(
+        "child jobs would bring the job to {count} child jobs of {size} bytes, over the limits of \
+         {count_limit} child jobs and {size_limit} bytes per job"
+    )]
+    JobChildrenTooLarge {
+        count: usize,
+        size: u64,
+        count_limit: usize,
+        size_limit: u64,
+    },
+
+    #[error("child job {index} decompresses to more than the limit of {limit} bytes")]
+    ChildDecompressedTooLarge { index: usize, limit: u64 },
+
+    #[error("child job {index} is invalid: {source}")]
+    InvalidChild {
+        index: usize,
+        #[source]
+        source: JobSubmissionError,
+    },
 }

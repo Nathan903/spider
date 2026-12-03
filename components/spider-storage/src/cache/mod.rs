@@ -1,3 +1,4 @@
+mod child_job_quota;
 /// Synchronous updates made while processing a successful regular-task report.
 mod completion;
 mod counter;
@@ -9,3 +10,5 @@ mod lifecycle;
 mod sync;
 pub mod task;
 pub mod tree;
+
+pub use child_job_quota::CheckedSuccessReport;

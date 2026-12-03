@@ -23,6 +23,9 @@ verus! {
 impl TreeStructure {
     pub closed spec fn table(&self) -> Map<JobId, TreeNode> { self.nodes@ }
     pub closed spec fn root(&self) -> JobId { self.root_id }
+    pub(super) proof fn reveal_fields(&self)
+        ensures self.table() == self.nodes@, self.root() == self.root_id,
+    {}
 }
 }
 
@@ -50,6 +53,7 @@ impl TreeStructure {
     ///
     /// The ID of the tree's root.
     #[must_use]
+    #[cfg_attr(verus_keep_ghost, verus_spec(returns self.root()))]
     pub const fn root_id(&self) -> JobId {
         self.root_id
     }
@@ -209,7 +213,7 @@ impl TreeStructure {
 
 /// A non-terminal job of a tree, as the planner sees it.
 #[cfg_attr(verus_keep_ghost, verifier::verify)]
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct TreeNode {
     pub state: JobState,
     pub parent: Option<JobId>,

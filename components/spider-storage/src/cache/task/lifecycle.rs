@@ -168,6 +168,58 @@ impl<PermitType> TaskLifecycle<PermitType> {
         Ok(())
     }
 
+    /// Checks success admission before child preparation. A stale report against a terminal task
+    /// consumes its surviving instance; a valid report retains it for the later write.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if:
+    ///
+    /// * [`TransitionError::OutputCount`] if the report has the wrong output count.
+    /// * [`TransitionError::InvalidInstanceId`] if the instance is unknown.
+    /// * [`TransitionError::AlreadyTerminated`] if the task has already ended.
+    /// * [`TransitionError::NotRunning`] if an instance belongs to a non-running, nonterminal task.
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires old(self).valid(),
+        ensures final(self).instance_step(*old(self), false),
+            final(self).phase() == old(self).phase(), final(self).permit() == old(self).permit(),
+            final(self).budget() == old(self).budget(),
+            result.is_ok() == (expected == actual && old(self).live().contains(instance_id)
+                && old(self).phase() is Running),
+            expected != actual ==> result == Err::<(), _>(TransitionError::OutputCount {
+                expected, actual,
+            }),
+            final(self).live() == if expected == actual && old(self).terminal() {
+                old(self).live().remove(instance_id)
+            } else { old(self).live() },
+            !matches!(result, Err(TransitionError::NotRunning)),
+            expected == actual && old(self).live().contains(instance_id) && old(self).terminal()
+                ==> result == Err::<(), _>(TransitionError::AlreadyTerminated(old(self).phase())),
+            (result matches Err(TransitionError::InvalidInstanceId))
+                == (expected == actual && !old(self).live().contains(instance_id)),
+    ))]
+    pub(super) fn admit_success(
+        &mut self,
+        instance_id: TaskInstanceId,
+        expected: usize,
+        actual: usize,
+    ) -> Result<(), TransitionError> {
+        if expected != actual {
+            return Err(TransitionError::OutputCount { expected, actual });
+        }
+        if !self.instance_ids.contains(&instance_id) {
+            return Err(TransitionError::InvalidInstanceId);
+        }
+        if self.state.is_terminal() {
+            self.instance_ids.remove(&instance_id);
+            return Err(TransitionError::AlreadyTerminated(self.state.clone()));
+        }
+        if !matches!(self.state, TaskState::Running) {
+            return Err(TransitionError::NotRunning);
+        }
+        Ok(())
+    }
+
     /// Registers an instance admitted under the same task lock.
     #[cfg_attr(verus_keep_ghost, verus_spec(
         requires old(self).valid(), old(self).registrable(),

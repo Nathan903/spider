@@ -198,6 +198,34 @@ pub(super) async fn after_outputs<ErrorType>(
     Ok(WrittenOutputs(token))
 }
 
+/// A successful task whose output writes and prepared-child handoff have completed.
+pub(super) struct StoredChildren(CompletionToken);
+
+impl StoredChildren {
+    pub(super) closed spec fn token(self) -> CompletionToken { self.0 }
+}
+
+/// Stores the exact children released by applying the report's admitted charge. Reports without
+/// children leave no prepared children. The output receipt is consumed before successor updates.
+pub(super) fn store_children<Child, Prepared>(
+    written: WrittenOutputs, prepared: Option<Prepared>, slot: &mut Vec<Child>,
+    apply: impl FnOnce(Prepared) -> Vec<Child>,
+) -> (receipt: StoredChildren)
+    requires prepared matches Some(p) ==> apply.requires((p,)),
+    ensures receipt.token() == written.token(),
+        match prepared {
+            Some(p) => apply.ensures((p,), *final(slot)),
+            None => final(slot).len() == 0,
+        },
+{
+    if let Some(prepared) = prepared {
+        *slot = apply(prepared);
+    } else {
+        slot.clear();
+    }
+    StoredChildren(written.0)
+}
+
 /// An accepted task with its outputs written and successor notifications completed.
 pub(super) struct CompletedEffects {
     token: CompletionToken,
@@ -206,24 +234,25 @@ pub(super) struct CompletedEffects {
 
 /// Releases the permit and the exact ready list produced by the successor updates.
 pub(super) async fn after_successors<ErrorType>(
-    written: WrittenOutputs,
+    stored: StoredChildren,
     successors: impl Future<Output = Result<Vec<usize>, ErrorType>>,
 ) -> (r: Result<CompletedEffects, ErrorType>)
     ensures successors.awaited(),
         match (successors@, r) {
-            (Ok(indices), Ok(done)) => done.ready() == indices@ && done.token() == written.token(),
+            (Ok(indices), Ok(done)) => done.ready() == indices@ && done.token() == stored.token(),
             (Err(err), Err(returned)) => err == returned,
             _ => false,
         },
 {
-    Ok(CompletedEffects { token: written.0, ready: successors.await? })
+    Ok(CompletedEffects { token: stored.0, ready: successors.await? })
 }
 
 impl CompletedEffects {
     pub(super) closed spec fn token(&self) -> CompletionToken { self.token }
     pub(super) closed spec fn ready(&self) -> Seq<usize> { self.ready@ }
 
-    /// The standalone TCB interface returns notifications without accounting a job report.
+    /// TCB tests inspect notifications without running a job reporter.
+    #[cfg(test)]
     pub(super) fn into_ready(self) -> (v: Vec<usize>)
         ensures v@ == self.ready(),
     { self.ready }

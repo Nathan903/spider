@@ -24,13 +24,13 @@ use vstd::prelude::*;
         result matches Some(children) ==> {
             &&& children@.len() == task.children().len()
             &&& forall|i: int| 0 <= i < children@.len() ==>
-                #[trigger] children@[i] == handles@[task.children()[i]]
+                #[trigger] children@[i] == (task.children()[i], handles@[task.children()[i]])
         },
 ))]
 pub(super) fn child_handles<BlockType>(
     task: &Task,
     handles: &HashMap<TaskIndex, Arc<BlockType>>,
-) -> Option<Vec<Arc<BlockType>>> {
+) -> Option<Vec<(TaskIndex, Arc<BlockType>)>> {
     let indices = task.get_child_indices();
     let mut children = Vec::new();
     let mut i = 0;
@@ -38,12 +38,13 @@ pub(super) fn child_handles<BlockType>(
         invariant
             indices@ == task.children(), i <= indices.len(), children.len() == i,
             forall|j: int| 0 <= j < i ==> handles@.contains_key(#[trigger] indices@[j]),
-            forall|j: int| 0 <= j < i ==> #[trigger] children@[j] == handles@[indices@[j]],
+            forall|j: int| 0 <= j < i ==>
+                #[trigger] children@[j] == (indices@[j], handles@[indices@[j]]),
         decreases indices.len() - i,
     ))]
     while i < indices.len() {
         let handle = handles.get(&indices[i])?;
-        children.push(Arc::clone(handle));
+        children.push((indices[i], Arc::clone(handle)));
         i += 1;
     }
     Some(children)

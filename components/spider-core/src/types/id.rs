@@ -6,6 +6,8 @@ use std::fmt::Display;
 pub use numeric::Id;
 pub use numeric::JobId;
 pub use numeric::JobIdMarker;
+pub use numeric::ResourceGroupId;
+pub use numeric::ResourceGroupIdMarker;
 pub use numeric::SessionId;
 pub use numeric::TaskInstanceId;
 use serde::Deserialize;
@@ -95,10 +97,6 @@ impl<'deserializer_lifetime, TypeMarker: Debug + PartialEq + Eq> Deserialize<'de
         u64::deserialize(deserializer).map(Self::from)
     }
 }
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ResourceGroupIdMarker {}
-pub type ResourceGroupId = Id<ResourceGroupIdMarker>;
 
 /// Identifier of a task inside a job.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]

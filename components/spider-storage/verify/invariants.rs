@@ -7,7 +7,10 @@
 extern crate self as spider_core;
 
 #[path = "../../spider-core/src/job/state.rs"]
-mod job;
+mod job_state;
+#[path = "../../spider-core/src/job/submission/compressed.rs"]
+pub mod compressed;
+pub mod job { pub use crate::job_state::JobState; pub use crate::compressed as submission; }
 #[path = "../../spider-core/src/types/id/numeric.rs"]
 pub mod numeric;
 #[path = "../../spider-core/src/task/state.rs"]
@@ -16,7 +19,7 @@ mod task_state;
 mod task_graph_nodes;
 mod task {
     pub use crate::task_state::TaskState;
-    pub use crate::task_graph_nodes::{Task, TaskIndex};
+    pub use crate::task_graph_nodes::{Task, TaskIndex, TerminationTaskDescriptor};
 }
 
 #[path = "../../spider-core/src/types/io/payload.rs"]
@@ -32,6 +35,8 @@ pub mod cache {
     pub mod tree {
         pub(crate) use crate::changes::{sound, supported};
         pub use crate::nodes::{TreeNode, TreeStructure};
+        pub use crate::rebuilt::{RecoveredTree,RecoveredRow,built_from,parent_depth,row_ids,row_values};
+        pub use crate::changes::ChildJobUsage;
         pub use crate::publication::Publication;
         pub use crate::requirement::{Lane, StateRequirement};
     }
@@ -74,7 +79,13 @@ mod publication;
 mod supervision;
 #[path = "../src/db/update.rs"]
 mod update;
-pub mod db { pub use crate::update::JobStateUpdate; }
+#[path = "../src/db/recovery.rs"]
+pub mod db_recovery;
+pub mod db {
+    pub use crate::update::JobStateUpdate;
+    pub use crate::db_recovery as recovery;
+    pub use recovery::{RecoveryRow, JobLineage, RecoverableJobState};
+}
 #[path = "../src/cache/task/visits.rs"]
 mod visits;
 #[path = "../src/cache/task/wiring.rs"]
@@ -83,3 +94,19 @@ mod parent_accounting;
 mod tree_counterexample;
 #[path = "../src/cache/task/output.rs"]
 mod output;
+#[path = "../src/cache/tree/rebuilt.rs"]
+mod rebuilt;
+#[path = "../src/state/job_cache/recovered.rs"]
+pub mod recovered;
+pub mod state { pub mod job_cache { pub use crate::recovered; pub use recovered::InstalledJobs; } }
+#[path = "../src/state/recovery/startup.rs"]
+mod startup;
+#[path = "../src/state/recovery/groups.rs"]
+mod recovery_groups;
+#[path = "../src/cache/child_job_quota/admission.rs"]
+mod quota_admission;
+#[path = "../src/cache/job/restoration.rs"]
+mod restoration;
+#[path = "../src/cache/task/contents.rs"]
+mod graph_contents;
+mod recovery_examples;

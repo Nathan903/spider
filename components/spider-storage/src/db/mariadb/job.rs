@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use async_trait::async_trait;
 use const_format::formatcp;
 use spider_core::job::JobState;
@@ -10,6 +12,7 @@ use sqlx::MySqlConnection;
 use sqlx::mysql::MySqlArguments;
 use sqlx::query::Query;
 
+use crate::db::ChildStateCount;
 use crate::db::DbError;
 use crate::db::ExternalJobOrchestration;
 use crate::db::InternalJobOrchestration;
@@ -22,6 +25,11 @@ use crate::db::mariadb::mysql_error::MYSQL_ER_FK_CONSTRAINT;
 use crate::db::mariadb::mysql_error::has_mysql_error_number;
 use crate::db::mariadb::schema::JOBS_TABLE_NAME;
 use crate::db::mariadb::schema::STORAGE_FENCE_TABLE_NAME;
+use crate::db::recovery::LineageError;
+use crate::db::recovery::RecoverableJobRowProjection;
+use crate::db::recovery::RowFailure;
+use crate::db::recovery::{self};
+use crate::job_submission::CompressedJobSubmission;
 use crate::job_submission::ValidatedCompressedJobSubmission;
 use crate::job_submission::ValidatedJobSubmission;
 
@@ -290,38 +298,94 @@ impl InternalJobOrchestration for MariaDbStorageConnector {
     async fn get_recoverable_jobs(&self) -> Result<Vec<RecoverableJobContext>, DbError> {
         const SELECT_QUERY: &str = formatcp!(
             "SELECT `id`, `resource_group_id`, `state`, `compressed_serialized_task_graph`, \
-             `compressed_serialized_job_inputs`, `serialized_job_outputs` FROM `{table}` WHERE \
-             `state` IN \
-             ('{ready_state}','{running_state}','{commit_ready_state}','{cleanup_ready_state}');",
+             `compressed_serialized_job_inputs`, `serialized_job_outputs`, `parent_id`, `root_id` \
+             FROM `{table}` WHERE `state` IN (?, ?, ?, ?, ?);",
             table = JOBS_TABLE_NAME,
-            ready_state = JobState::Ready.as_str(),
-            running_state = JobState::Running.as_str(),
-            commit_ready_state = JobState::CommitReady.as_str(),
-            cleanup_ready_state = JobState::CleanupReady.as_str(),
         );
 
-        sqlx::query_as::<_, RecoverableJobRowProjection>(SELECT_QUERY)
-            .fetch_all(&self.pool)
-            .await?
-            .into_iter()
-            .map(RecoverableJobRowProjection::into_recoverable_job_context)
-            .collect()
+        let query = recovery::bind_recovery_states(
+            sqlx::query_as::<_, RecoverableJobRowProjection>(SELECT_QUERY),
+            sqlx::query::QueryAs::bind,
+        );
+        recovery::decode_all(
+            query.fetch_all(&self.pool).await?,
+            RecoverableJobContext::try_from,
+        )
+    }
+
+    async fn count_children_by_state(
+        &self,
+        parent_ids: &[JobId],
+    ) -> Result<HashMap<JobId, Vec<ChildStateCount>>, DbError> {
+        use sqlx::QueryBuilder;
+
+        use crate::db::mariadb::tree_transition::IN_LIST_MAX_IDS;
+
+        const QUERY_PREFIX: &str = formatcp!(
+            "SELECT `parent_id`, `state`, COUNT(*) AS `num_children` FROM `{table}` WHERE \
+             `parent_id` IN (",
+            table = JOBS_TABLE_NAME,
+        );
+
+        let mut unique_parent_ids = parent_ids.to_vec();
+        unique_parent_ids.sort_unstable_by_key(JobId::get);
+        unique_parent_ids.dedup();
+
+        let mut child_state_counts: HashMap<JobId, Vec<ChildStateCount>> = HashMap::new();
+        for parent_id_chunk in unique_parent_ids.chunks(IN_LIST_MAX_IDS) {
+            let mut query_builder = QueryBuilder::<MySql>::new(QUERY_PREFIX);
+            let mut separated_parent_ids = query_builder.separated(",");
+            for parent_id in parent_id_chunk {
+                separated_parent_ids.push_bind(parent_id);
+            }
+            query_builder.push(") GROUP BY `parent_id`, `state`;");
+            // A prepared statement that the database first planned against a small table can run
+            // the same query many times slower.
+            let rows = query_builder
+                .build_query_as::<ChildStateCountRowProjection>()
+                .persistent(false)
+                .fetch_all(&self.pool)
+                .await?;
+            for row in rows {
+                child_state_counts
+                    .entry(row.parent_id)
+                    .or_default()
+                    .push(ChildStateCount::try_from(row)?);
+            }
+        }
+        Ok(child_state_counts)
     }
 }
 
-/// A raw row selected from the job table representing a recoverable job.
+/// A raw row of the number of child rows of one job in one state.
 #[derive(sqlx::FromRow)]
-struct RecoverableJobRowProjection {
-    id: JobId,
-    resource_group_id: ResourceGroupId,
+struct ChildStateCountRowProjection {
+    parent_id: JobId,
     state: JobState,
-    compressed_serialized_task_graph: Vec<u8>,
-    compressed_serialized_job_inputs: Vec<u8>,
-    serialized_job_outputs: Option<Vec<u8>>,
+    num_children: i64,
 }
 
-impl RecoverableJobRowProjection {
-    /// Converts the row projection into [`RecoverableJobContext`].
+impl TryFrom<ChildStateCountRowProjection> for ChildStateCount {
+    type Error = DbError;
+
+    fn try_from(row: ChildStateCountRowProjection) -> Result<Self, Self::Error> {
+        let num_children = u64::try_from(row.num_children).map_err(|_| {
+            DbError::CorruptedDbState(format!(
+                "job `{}` has a negative number of child rows: {}",
+                row.parent_id, row.num_children
+            ))
+        })?;
+        Ok(Self {
+            state: row.state,
+            num_children,
+        })
+    }
+}
+
+impl TryFrom<RecoverableJobRowProjection> for RecoverableJobContext {
+    type Error = DbError;
+
+    /// Converts a [`RecoverableJobRowProjection`] into [`RecoverableJobContext`].
     ///
     /// # Returns
     ///
@@ -331,28 +395,205 @@ impl RecoverableJobRowProjection {
     ///
     /// Returns an error if:
     ///
+    /// * [`DbError::CorruptedDbState`] if the row has only one of a parent and a root.
     /// * Forwards [`SerializedTaskOutputs::deserialize_from_raw`]'s return values on failure.
     /// * Forwards [`ValidatedJobSubmission::create`]'s return values as
     ///   [`DbError::CorruptedDbState`] on failure.
-    fn into_recoverable_job_context(self) -> Result<RecoverableJobContext, DbError> {
-        let submission = ValidatedJobSubmission::create(
-            self.compressed_serialized_task_graph,
-            self.compressed_serialized_job_inputs,
+    /// * [`DbError::CorruptedDbState`] if the persisted state lacks required data or is terminal.
+    fn try_from(row: RecoverableJobRowProjection) -> Result<Self, Self::Error> {
+        let job_id = row.id;
+        let state = row.state;
+        recovery::decode(
+            row,
+            |graph, inputs| {
+                ValidatedJobSubmission::create(CompressedJobSubmission {
+                    compressed_serialized_task_graph: graph,
+                    compressed_serialized_job_inputs: inputs,
+                })
+                .map_err(|error| DbError::CorruptedDbState(error.to_string()))
+            },
+            |bytes| {
+                SerializedTaskOutputs::deserialize_from_raw(&bytes)
+                    .map_err(|error| DbError::ValueDeserializationFailure(Box::new(error)))
+            },
+            crate::db::protocol::termination_task,
         )
-        .map_err(|e| DbError::CorruptedDbState(e.to_string()))?;
-        let outputs = self
-            .serialized_job_outputs
-            .map(|outputs| {
-                SerializedTaskOutputs::deserialize_from_raw(&outputs)
-                    .map_err(|e| DbError::ValueDeserializationFailure(Box::new(e)))
-            })
-            .transpose()?;
-        Ok(RecoverableJobContext {
-            id: self.id,
-            resource_group_id: self.resource_group_id,
-            state: self.state,
-            submission,
-            outputs,
+        .map_err(|error| match error {
+            RowFailure::Lineage(LineageError::MissingRoot(parent)) => DbError::CorruptedDbState(
+                format!("job `{job_id}` has the parent `{parent}` but no root"),
+            ),
+            RowFailure::Lineage(LineageError::MissingParent(root)) => DbError::CorruptedDbState(
+                format!("job `{job_id}` has the root `{root}` but no parent"),
+            ),
+            RowFailure::Submission(error) | RowFailure::Outputs(error) => error,
+            RowFailure::State(error) => error.for_job(job_id, state),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use spider_core::job::JobState;
+    use spider_core::task::TdlContext;
+    use spider_core::task::TerminationTaskDescriptor;
+    use spider_core::types::id::JobId;
+    use spider_core::types::id::ResourceGroupId;
+    use spider_core::types::io::SerializedTaskOutputs;
+    use spider_core::types::io::TaskOutput;
+
+    use super::RecoverableJobRowProjection;
+    use crate::db::DbError;
+    use crate::db::JobLineage;
+    use crate::db::RecoverableJobContext;
+    use crate::db::RecoverableJobState;
+    use crate::job_submission::compress_job_inputs;
+    use crate::job_submission::compress_task_graph;
+    use crate::state::test_utils::create_test_task_graph_input;
+    use crate::state::test_utils::create_test_task_graph_with_termination_tasks;
+
+    const JOB_ID: JobId = JobId::from(3);
+
+    fn termination_task(task_func: &str) -> TerminationTaskDescriptor {
+        TerminationTaskDescriptor {
+            tdl_context: TdlContext {
+                package: "test_pkg".to_owned(),
+                task_func: task_func.to_owned(),
+            },
+            execution_policy: None,
+        }
+    }
+
+    fn outputs() -> Vec<TaskOutput> {
+        vec![vec![7u8; 4]]
+    }
+
+    /// # Returns
+    ///
+    /// The row of the job [`JOB_ID`] in `state` under the job 2 in the tree of the job 1, with
+    /// [`outputs`], and with a commit task and a cleanup task.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the outputs fail to serialize.
+    fn row(state: JobState) -> RecoverableJobRowProjection {
+        RecoverableJobRowProjection {
+            id: JOB_ID,
+            resource_group_id: ResourceGroupId::random(),
+            state,
+            compressed_serialized_task_graph: compress_task_graph(
+                &create_test_task_graph_with_termination_tasks(
+                    Some(termination_task("commit")),
+                    Some(termination_task("cleanup")),
+                ),
+            ),
+            compressed_serialized_job_inputs: compress_job_inputs(&create_test_task_graph_input()),
+            serialized_job_outputs: Some(
+                SerializedTaskOutputs::serialize_with_size_hint(&outputs())
+                    .expect("the outputs should serialize")
+                    .to_raw(),
+            ),
+            parent_id: Some(JobId::from(2)),
+            root_id: Some(JobId::from(1)),
+        }
+    }
+
+    #[test]
+    fn a_row_is_parsed_into_its_lineage_and_the_data_that_its_state_needs() -> anyhow::Result<()> {
+        for (description, row, expected_lineage, expected_state) in [
+            (
+                "a running root",
+                RecoverableJobRowProjection {
+                    parent_id: None,
+                    root_id: None,
+                    ..row(JobState::Running)
+                },
+                None,
+                RecoverableJobState::Running,
+            ),
+            (
+                "a ready root",
+                RecoverableJobRowProjection {
+                    parent_id: None,
+                    root_id: None,
+                    serialized_job_outputs: None,
+                    ..row(JobState::Ready)
+                },
+                None,
+                RecoverableJobState::Ready,
+            ),
+            (
+                "a blocking child",
+                row(JobState::BlockingOnChildren),
+                Some(JobLineage {
+                    parent_id: JobId::from(2),
+                    root_id: JobId::from(1),
+                }),
+                RecoverableJobState::BlockingOnChildren { outputs: outputs() },
+            ),
+            (
+                "a commit-ready child",
+                row(JobState::CommitReady),
+                Some(JobLineage {
+                    parent_id: JobId::from(2),
+                    root_id: JobId::from(1),
+                }),
+                RecoverableJobState::CommitReady {
+                    commit_task: termination_task("commit"),
+                    outputs: outputs(),
+                },
+            ),
+        ] {
+            let (id, _, state, _, lineage) = RecoverableJobContext::try_from(row)?.into_parts();
+            assert_eq!(
+                (id, lineage, state),
+                (JOB_ID, expected_lineage, expected_state),
+                "{description}"
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn a_corrupted_row_is_rejected() {
+        for (row, expected_message) in [
+            (
+                RecoverableJobRowProjection {
+                    root_id: None,
+                    ..row(JobState::Running)
+                },
+                "has the parent `2` but no root",
+            ),
+            (
+                RecoverableJobRowProjection {
+                    parent_id: None,
+                    ..row(JobState::Running)
+                },
+                "has the root `1` but no parent",
+            ),
+            (
+                RecoverableJobRowProjection {
+                    serialized_job_outputs: None,
+                    ..row(JobState::BlockingOnChildren)
+                },
+                "blocks on its children without outputs",
+            ),
+            (
+                RecoverableJobRowProjection {
+                    serialized_job_outputs: None,
+                    ..row(JobState::CommitReady)
+                },
+                "is commit-ready without outputs",
+            ),
+        ] {
+            let expected_message = format!("job `{JOB_ID}` {expected_message}");
+            let error = RecoverableJobContext::try_from(row).err();
+            assert!(
+                matches!(
+                    &error,
+                    Some(DbError::CorruptedDbState(message)) if *message == expected_message
+                ),
+                "expected `{expected_message}`, got {error:?}"
+            );
+        }
     }
 }

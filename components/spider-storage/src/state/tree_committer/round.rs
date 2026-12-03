@@ -9,6 +9,7 @@ use crate::cache::error::CacheError;
 use crate::cache::error::InternalError;
 use crate::cache::job::SharedJobControlBlock;
 use crate::cache::task::PreparedChild;
+use crate::cache::tree::EventReceivers;
 use crate::cache::tree::Pending;
 use crate::cache::tree::Plan;
 use crate::cache::tree::Publication;
@@ -18,6 +19,7 @@ use crate::db::DbError;
 use crate::db::InternalJobOrchestration;
 use crate::db::TreeTransition;
 use crate::inbound_queue::InboundQueueSender;
+use crate::state::recovery::InstalledJobTree;
 use crate::state::tree_committer::CommittedTransition;
 use crate::state::tree_committer::CommitterEnv;
 use crate::state::tree_committer::Transition;
@@ -80,6 +82,29 @@ impl<
             structure: TreeStructure::new_root(root_id, node),
             jcbs: HashMap::from([(root_id, root)]),
         }
+    }
+
+    /// Factory function.
+    ///
+    /// # Returns
+    ///
+    /// A tuple containing:
+    ///
+    /// * The committer of `tree`, a recovered tree.
+    /// * The receivers of the tree's events.
+    pub(super) fn new_recovered(
+        env: Arc<
+            CommitterEnv<InboundQueueSenderType, DbConnectorType, TaskInstancePoolConnectorType>,
+        >,
+        tree: InstalledJobTree<InboundQueueSenderType, TaskInstancePoolConnectorType>,
+    ) -> (Self, EventReceivers) {
+        let (structure, jcbs, receivers) = tree.into_parts();
+        let committer = Self {
+            env,
+            structure,
+            jcbs: jcbs.into_map(),
+        };
+        (committer, receivers)
     }
 
     /// Runs one round over the events in `in_flight`:
@@ -480,6 +505,7 @@ mod tests {
     use crate::state::test_utils::MOCK_MAX_OUTPUTS_SIZE;
     use crate::state::test_utils::MockDbConnector;
     use crate::state::test_utils::MockInboundQueueSender;
+    use crate::state::test_utils::create_test_checked_success_report;
     use crate::state::test_utils::create_test_jcb;
     use crate::state::test_utils::create_test_prepared_children;
     use crate::state::tree_committer::spawn_committer;
@@ -558,8 +584,10 @@ mod tests {
             failing_child.succeed_task_instance(
                 execution_context.task_instance_id,
                 0,
-                vec![vec![0; usize::try_from(MOCK_MAX_OUTPUTS_SIZE)? + 1]],
-                Vec::new(),
+                create_test_checked_success_report(
+                    vec![vec![0; usize::try_from(MOCK_MAX_OUTPUTS_SIZE)? + 1]],
+                    Vec::new(),
+                ),
             ),
         )
         .await

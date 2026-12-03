@@ -1,4 +1,4 @@
-//! Job trees: the tree control block and the planner.
+//! Job trees: the tree control block, the planner, and the rebuild of trees at startup.
 //!
 //! A job tree is a root job and its descendants. Every job of a tree submits its job-level events
 //! through the tree's control block to the tree's committer, the single owner of the tree's event
@@ -16,6 +16,16 @@ mod event;
 mod nodes;
 mod planner;
 mod publication;
+mod rebuilt;
+#[cfg(verus_keep_ghost)]
+pub(crate) use rebuilt::built_from;
+#[cfg(verus_keep_ghost)]
+pub(crate) use rebuilt::parent_depth;
+#[cfg(verus_keep_ghost)]
+pub(crate) use rebuilt::row_ids;
+#[cfg(verus_keep_ghost)]
+pub(crate) use rebuilt::row_values;
+mod recovery;
 mod requirement;
 mod structure;
 #[cfg(test)]
@@ -34,6 +44,8 @@ pub use event::TreeEventReply;
 pub use nodes::TreeNode;
 pub use nodes::TreeStructure;
 pub use publication::Publication;
+pub(crate) use rebuilt::RecoveredRow;
+pub(crate) use rebuilt::RecoveredTree;
 pub use requirement::Lane;
 pub use requirement::StateRequirement;
 #[cfg(any(test, debug_assertions))]
