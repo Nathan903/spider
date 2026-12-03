@@ -1,0 +1,557 @@
+// verify.py fills each SOURCE line from this checkout before calling Verus.
+use std::collections::HashSet;
+use vstd::prelude::*;
+
+verus! {
+broadcast use vstd::std_specs::hash::group_hash_axioms;
+
+type TaskInstanceId = u64;
+// Abstract only the contents of failure messages. TaskState comparisons in the
+// extracted bodies are against unit variants. No branch inspects a message.
+type String = u64;
+
+#[derive(PartialEq, Eq, Structural, Copy, Clone)]
+// SOURCE TaskState
+
+spec fn terminal(s: TaskState) -> bool {
+    matches!(s, TaskState::Succeeded | TaskState::Failed(_) | TaskState::Cancelled)
+}
+
+impl TaskState {
+    fn is_terminal(&self) -> (b: bool)
+        ensures b == terminal(*self)
+    {
+        // SOURCE TaskState::is_terminal
+    }
+}
+
+// Keep the error discriminants observed by the task, erasing outer error wrappers.
+enum CacheError {
+    TaskAlreadyTerminated(TaskState),
+    InvalidTaskInstanceId,
+    TaskInstanceLimitExceeded,
+    TaskNotReady,
+    TaskNotRunning,
+    TaskGraphCorrupted(std::string::String),
+    InputsUnavailable,
+    OutputsLengthMismatch { expected: usize, actual: usize },
+}
+type ReportRejection = CacheError;
+type InternalError = CacheError;
+type StaleStateError = CacheError;
+
+impl CacheError {
+    fn into(self) -> (e: Self)
+        ensures e == self
+    { self }
+}
+
+fn max(x: usize, y: usize) -> (r: usize)
+    ensures r == if x >= y { x } else { y }
+{ if x >= y { x } else { y } }
+
+struct InstancePool {
+    instance_ids: HashSet<TaskInstanceId>,
+    max_num_instances: usize,
+}
+
+impl InstancePool {
+    fn create(max_num_instances: usize) -> (p: Self)
+        ensures p.instance_ids@ == Set::<u64>::empty(),
+                p.max_num_instances == if max_num_instances == 0 { 1usize } else { max_num_instances }
+    {
+        // SOURCE InstancePool::create
+    }
+
+    fn is_full(&self) -> (b: bool)
+        ensures b == (self.instance_ids@.len() >= self.max_num_instances)
+    {
+        // SOURCE InstancePool::is_full
+    }
+
+    fn is_empty(&self) -> (b: bool)
+        ensures b == self.instance_ids@.is_empty()
+    {
+        // SOURCE InstancePool::is_empty
+    }
+
+    fn contains(&self, instance_id: u64) -> (b: bool)
+        ensures b == self.instance_ids@.contains(instance_id)
+    {
+        // SOURCE InstancePool::contains
+    }
+
+    fn add(&mut self, instance_id: u64)
+        ensures final(self).instance_ids@ == old(self).instance_ids@.insert(instance_id),
+                final(self).max_num_instances == old(self).max_num_instances
+    {
+        // SOURCE InstancePool::add
+    }
+
+    fn remove(&mut self, instance_id: u64) -> (b: bool)
+        ensures b == old(self).instance_ids@.contains(instance_id),
+                final(self).instance_ids@ == old(self).instance_ids@.remove(instance_id),
+                final(self).max_num_instances == old(self).max_num_instances
+    {
+        // SOURCE InstancePool::remove
+    }
+}
+
+struct RetryCounter {
+    max_num_retries_allowed: usize,
+    retry_count: usize,
+}
+
+impl RetryCounter {
+    fn new(max_num_retries_allowed: usize) -> (r: Self)
+        ensures r.retry_count == max_num_retries_allowed
+    {
+        // SOURCE RetryCounter::new
+    }
+
+    fn retry(&mut self) -> (previous: usize)
+        ensures previous == old(self).retry_count,
+                final(self).retry_count == if previous == 0 { 0 } else { previous - 1 }
+    {
+        // SOURCE RetryCounter::retry
+    }
+}
+
+struct TaskControlBlockBase {
+    state: TaskState,
+    instance_pool: InstancePool,
+    retry_counter: RetryCounter,
+}
+
+// C6-relevant fields protected by one task lock.
+struct BaseView {
+    state: TaskState,
+    live: Set<u64>,
+    limit: usize,
+    retries: usize,
+}
+
+impl TaskControlBlockBase {
+    spec fn view(self) -> BaseView {
+        BaseView {
+            state: self.state, live: self.instance_pool.instance_ids@,
+            limit: self.instance_pool.max_num_instances, retries: self.retry_counter.retry_count,
+        }
+    }
+}
+
+spec fn registration_check(t: BaseView) -> Result<(), CacheError> {
+    if terminal(t.state) { Err(CacheError::TaskAlreadyTerminated(t.state)) }
+    else if !(t.state is Ready || t.state is Running) { Err(CacheError::TaskNotReady) }
+    else if t.live.len() >= t.limit { Err(CacheError::TaskInstanceLimitExceeded) }
+    else { Ok(()) }
+}
+
+spec fn registered(t: BaseView, id: u64) -> BaseView {
+    BaseView { state: TaskState::Running, live: t.live.insert(id), ..t }
+}
+
+spec fn report_check(t: BaseView, id: u64) -> Result<(), CacheError> {
+    if !t.live.contains(id) { Err(CacheError::InvalidTaskInstanceId) }
+    else if terminal(t.state) { Err(CacheError::TaskAlreadyTerminated(t.state)) }
+    else if !(t.state is Running) { Err(CacheError::TaskNotRunning) }
+    else { Ok(()) }
+}
+
+spec fn removed(t: BaseView, id: u64) -> BaseView {
+    BaseView { live: t.live.remove(id), ..t }
+}
+
+impl TaskControlBlockBase {
+    fn ensure_registrable(&self) -> (r: Result<(), CacheError>)
+        ensures r == registration_check(self@)
+    {
+        // SOURCE TaskControlBlockBase::ensure_registrable
+    }
+
+    fn add_task_instance(&mut self, instance_id: u64)
+        ensures final(self)@ == registered(old(self)@, instance_id)
+    {
+        // SOURCE TaskControlBlockBase::add_task_instance
+    }
+
+    fn register_task_instance(&mut self, instance_id: u64) -> (r: Result<(), CacheError>)
+        ensures r == registration_check(old(self)@),
+                final(self)@ == if r is Ok { registered(old(self)@, instance_id) } else { old(self)@ }
+    {
+        // SOURCE TaskControlBlockBase::register_task_instance
+    }
+
+    fn admit_success(&mut self, instance_id: u64) -> (r: Result<(), CacheError>)
+        ensures r == report_check(old(self)@, instance_id),
+                final(self)@ == if terminal(old(self).state) && old(self)@.live.contains(instance_id) { removed(old(self)@, instance_id) } else { old(self)@ }
+    {
+        // SOURCE TaskControlBlockBase::admit_success
+    }
+
+    fn succeed_task_instance(&mut self, instance_id: u64) -> (r: Result<(), CacheError>)
+        ensures r == report_check(old(self)@, instance_id),
+                final(self)@ == (BaseView {
+                    state: if r is Ok { TaskState::Succeeded } else { old(self).state },
+                    ..removed(old(self)@, instance_id)
+                })
+    {
+        // SOURCE TaskControlBlockBase::succeed_task_instance
+    }
+
+    fn fail_task_instance(&mut self, task_instance_id: u64, error_message: String)
+        -> (r: Result<TaskState, CacheError>)
+        ensures ({
+            let t = old(self)@;
+            let rest = removed(t, task_instance_id);
+            match report_check(t, task_instance_id) {
+                Err(e) => r == Err::<TaskState, _>(e) && final(self)@ == rest,
+                Ok(()) => {
+                    let state = if t.retries == 0 { TaskState::Failed(error_message) }
+                        else if rest.live.is_empty() { TaskState::Ready } else { TaskState::Running };
+                    r == Ok::<_, CacheError>(state) && final(self)@ == (BaseView {
+                        state, retries: if t.retries == 0 { 0 } else { (t.retries - 1) as usize }, ..rest
+                    })
+                },
+            }
+        })
+    {
+        // SOURCE TaskControlBlockBase::fail_task_instance
+    }
+
+    fn force_remove_task_instance(&mut self, instance_id: u64) -> (existed: bool)
+        ensures existed == old(self)@.live.contains(instance_id),
+                final(self)@ == (BaseView {
+                    state: if existed && old(self).state is Running && final(self)@.live.is_empty() {
+                        TaskState::Ready
+                    } else { old(self).state },
+                    ..removed(old(self)@, instance_id)
+                })
+    {
+        // SOURCE TaskControlBlockBase::force_remove_task_instance
+    }
+
+    fn cancel_non_terminal(&mut self)
+        ensures final(self)@ == (BaseView {
+            state: if terminal(old(self).state) { old(self).state } else { TaskState::Cancelled },
+            ..old(self)@
+        })
+    {
+        // SOURCE TaskControlBlockBase::cancel_non_terminal
+    }
+}
+
+// Only the vector length is observed before the success transition.
+struct Outputs(usize);
+
+impl Outputs {
+    fn len(&self) -> (n: usize)
+        ensures n == self.0
+    { self.0 }
+}
+
+struct TaskControlBlock {
+    outputs: Outputs,
+    base: TaskControlBlockBase,
+    num_unfinished_parents: usize,
+}
+
+fn regular_registration(tcb: &mut TaskControlBlock, instance_id: u64, inputs: Result<(), CacheError>)
+    -> (r: Result<(), CacheError>)
+    ensures
+        r == (match registration_check(old(tcb).base@) { Err(e) => Err(e), Ok(()) => inputs }),
+        final(tcb).base@ == if r is Ok { registered(old(tcb).base@, instance_id) } else { old(tcb).base@ },
+        final(tcb).num_unfinished_parents == old(tcb).num_unfinished_parents,
+        final(tcb).outputs == old(tcb).outputs,
+{
+    // SOURCE regular_registration
+}
+
+spec fn check_success(t: BaseView, id: u64, expected: usize, actual: usize) -> Result<(), CacheError> {
+    if expected != actual { Err(CacheError::OutputsLengthMismatch { expected, actual }) }
+    else { report_check(t, id) }
+}
+
+fn regular_admission(tcb: &mut TaskControlBlock, instance_id: u64, num_task_outputs: usize)
+    -> (r: Result<(), CacheError>)
+    ensures
+        r == check_success(old(tcb).base@, instance_id, old(tcb).outputs.0, num_task_outputs),
+        final(tcb).base@ == if num_task_outputs == old(tcb).outputs.0
+            && terminal(old(tcb).base.state) && old(tcb).base@.live.contains(instance_id) {
+            removed(old(tcb).base@, instance_id)
+        } else { old(tcb).base@ },
+        final(tcb).num_unfinished_parents == old(tcb).num_unfinished_parents,
+        final(tcb).outputs == old(tcb).outputs,
+{
+    // SOURCE regular_admission
+}
+
+fn regular_success(tcb: &mut TaskControlBlock, instance_id: u64, task_outputs: Outputs)
+    -> (r: Result<(), CacheError>)
+    ensures
+        r == check_success(old(tcb).base@, instance_id, old(tcb).outputs.0, task_outputs.0),
+        final(tcb).base@ == if task_outputs.0 != old(tcb).outputs.0 { old(tcb).base@ } else {
+            BaseView {
+                state: if r is Ok { TaskState::Succeeded } else { old(tcb).base.state },
+                ..removed(old(tcb).base@, instance_id)
+            }
+        },
+        final(tcb).num_unfinished_parents == old(tcb).num_unfinished_parents,
+        final(tcb).outputs == old(tcb).outputs,
+{
+    // SOURCE regular_success
+}
+
+fn parent_completed(child_tcb: &mut TaskControlBlock) -> (r: Result<bool, CacheError>)
+    ensures ({
+        let n = old(child_tcb).num_unfinished_parents;
+        let publish = n == 1 && !terminal(old(child_tcb).base.state);
+        &&& final(child_tcb).outputs == old(child_tcb).outputs
+        &&& final(child_tcb).num_unfinished_parents == if n == 0 { 0 } else { n - 1 }
+        &&& (r is Err) == (n == 0 || (n == 1 && terminal(old(child_tcb).base.state)))
+        &&& r is Ok ==> r == Ok::<_, CacheError>(publish)
+        &&& final(child_tcb).base@ == (BaseView {
+            state: if publish { TaskState::Ready } else { old(child_tcb).base.state },
+            ..old(child_tcb).base@
+        })
+    })
+{
+    // SOURCE parent_completion
+}
+
+impl TaskControlBlock {
+    spec fn well_formed(self) -> bool {
+        let t = self.base@;
+        &&& !terminal(t.state) ==> ((t.state is Pending) == (self.num_unfinished_parents > 0))
+        &&& t.state is Running ==> !t.live.is_empty()
+        &&& (t.state is Pending || t.state is Ready) ==> t.live.is_empty()
+    }
+}
+
+fn new_task(parents: Option<usize>, outputs: usize, limit: usize, retries: usize) -> (t: TaskControlBlock)
+    ensures t.well_formed(), t.num_unfinished_parents == parents.unwrap_or(0), t.outputs.0 == outputs,
+            t.base.state == if parents.unwrap_or(0) == 0 { TaskState::Ready } else { TaskState::Pending },
+            t.base@.live == Set::<u64>::empty(), t.base@.retries == retries,
+            t.base@.limit == if limit == 0 { 1usize } else { limit }
+{
+    let num_parents = match parents { Some(n) => n, None => 0 };
+    let state = match parents {
+        Some(_) => {
+            // SOURCE initial_state
+        },
+        None => {
+            // SOURCE termination_state
+        },
+    };
+    TaskControlBlock {
+        outputs: Outputs(outputs),
+        base: TaskControlBlockBase {
+            state,
+            instance_pool: InstancePool::create(limit),
+            retry_counter: RetryCounter::new(retries),
+        },
+        num_unfinished_parents: num_parents,
+    }
+}
+
+#[derive(Copy, Clone)]
+enum Operation {
+    Register { id: u64, inputs_ok: Option<bool> },
+    Admit { id: u64, num_outputs: usize },
+    Succeed { id: u64, reported: Option<usize> },
+    Fail { id: u64, message: String },
+    Remove { id: u64 },
+    Cancel,
+    ParentCompleted,
+}
+
+spec fn accepted_success(op: Operation, accepted: bool) -> bool {
+    op is Succeed && accepted
+}
+
+// The operation, as well as the two states, must justify each state change.
+spec fn legal_change(before: TaskState, op: Operation, after: TaskState) -> bool {
+    before == after || match op {
+        Operation::ParentCompleted => before is Pending && after is Ready,
+        Operation::Register { .. } => before is Ready && after is Running,
+        Operation::Admit { .. } => false,
+        Operation::Succeed { .. } => before is Running && after is Succeeded,
+        Operation::Fail { .. } => before is Running && (after is Ready || after is Failed),
+        Operation::Remove { .. } => before is Running && after is Ready,
+        Operation::Cancel => !terminal(before) && after is Cancelled,
+    }
+}
+
+spec fn observed_step(before: TaskState, op: Operation, accepted: bool, after: TaskState) -> bool {
+    &&& legal_change(before, op, after)
+    &&& accepted_success(op, accepted) == (!(before is Succeeded) && after is Succeeded)
+}
+
+// An arbitrary operation under this task's lock. None selects the termination
+// task path, which has neither input reads nor a regular-task arity check.
+fn step(t: &mut TaskControlBlock, op: Operation) -> (accepted: bool)
+    requires old(t).well_formed()
+    ensures final(t).well_formed(),
+            observed_step(old(t).base.state, op, accepted, final(t).base.state),
+            terminal(old(t).base.state) ==> final(t).base.state == old(t).base.state,
+            match op {
+                Operation::Register { id, inputs_ok } => {
+                    &&& accepted == (inputs_ok != Some(false) && registration_check(old(t).base@) is Ok)
+                    &&& terminal(old(t).base.state) ==> !accepted && final(t).base@ == old(t).base@
+                    &&& accepted ==> final(t).base@.live.contains(id)
+                },
+                Operation::Admit { id, num_outputs } =>
+                    accepted == (num_outputs == old(t).outputs.0
+                        && old(t).base.state is Running && old(t).base@.live.contains(id)),
+                Operation::Succeed { id, reported } =>
+                    accepted == ((reported is None || reported == Some(old(t).outputs.0))
+                        && old(t).base.state is Running && old(t).base@.live.contains(id)),
+                Operation::Fail { id, .. } =>
+                    accepted == (old(t).base.state is Running && old(t).base@.live.contains(id)),
+                Operation::Remove { id } => accepted == old(t).base@.live.contains(id),
+                _ => true,
+            }
+{
+    match op {
+        Operation::Register { id, inputs_ok } => {
+            match inputs_ok {
+                Some(ok) => {
+                    let inputs = if ok { Ok(()) } else { Err(CacheError::InputsUnavailable) };
+                    regular_registration(t, id, inputs).is_ok()
+                },
+                None => t.base.register_task_instance(id).is_ok(),
+            }
+        },
+        Operation::Admit { id, num_outputs } => regular_admission(t, id, num_outputs).is_ok(),
+        Operation::Succeed { id, reported } => match reported {
+            Some(n) => regular_success(t, id, Outputs(n)).is_ok(),
+            None => t.base.succeed_task_instance(id).is_ok(),
+        },
+        Operation::Fail { id, message } => t.base.fail_task_instance(id, message).is_ok(),
+        Operation::Remove { id } => t.base.force_remove_task_instance(id),
+        Operation::Cancel => { t.base.cancel_non_terminal(); true },
+        Operation::ParentCompleted => parent_completed(t).is_ok(),
+    }
+}
+
+// Unbounded finite histories. Count actual accepted Succeed operations, including
+// a TCB success followed by a failure in the outer async output/successor work.
+struct Event {
+    op: Operation,
+    accepted: bool,
+    after: TaskState,
+}
+
+spec fn end_state(start: TaskState, events: Seq<Event>) -> TaskState {
+    if events.len() == 0 { start } else { events.last().after }
+}
+
+spec fn is_history(start: TaskState, events: Seq<Event>) -> bool
+    decreases events.len()
+{
+    if events.len() == 0 { true } else {
+        let prefix = events.drop_last();
+        let last = events.last();
+        is_history(start, prefix)
+            && observed_step(end_state(start, prefix), last.op, last.accepted, last.after)
+    }
+}
+
+spec fn successes(events: Seq<Event>) -> nat
+    decreases events.len()
+{
+    if events.len() == 0 { 0 } else {
+        let last = events.last();
+        successes(events.drop_last()) + if accepted_success(last.op, last.accepted) { 1nat } else { 0nat }
+    }
+}
+
+proof fn one_success_per_task(start: TaskState, events: Seq<Event>)
+    requires start is Pending || start is Ready, is_history(start, events)
+    ensures successes(events) <= 1,
+            successes(events) == (if end_state(start, events) is Succeeded { 1nat } else { 0nat })
+    decreases events.len()
+{
+    if events.len() != 0 {
+        one_success_per_task(start, events.drop_last());
+    }
+}
+
+// Construct the history from actual step results. The caller supplies only the
+// initial configuration and operations. Each iteration appends
+// one observation to the history established from construction.
+fn check_execution(
+    parents: Option<usize>, outputs: usize, limit: usize, retries: usize, ops: &[Operation],
+) -> (history: Ghost<Seq<Event>>)
+    ensures
+        history@.len() == ops.len(),
+        forall|i: int| 0 <= i < ops.len() ==> history@[i].op == #[trigger] ops[i],
+        is_history(if parents.unwrap_or(0) == 0 { TaskState::Ready } else { TaskState::Pending }, history@),
+        successes(history@) <= 1,
+{
+    let mut t = new_task(parents, outputs, limit, retries);
+    let ghost start = t.base.state;
+    let ghost mut events = Seq::<Event>::empty();
+    let mut i = 0;
+    while i < ops.len()
+        invariant
+            i <= ops.len(), events.len() == i,
+            forall|j: int| 0 <= j < i ==> events[j].op == #[trigger] ops[j],
+            start is Pending || start is Ready,
+            t.well_formed(), t.base.state == end_state(start, events),
+            is_history(start, events),
+        decreases ops.len() - i
+    {
+        let op = ops[i];
+        let accepted = step(&mut t, op);
+        proof {
+            let prefix = events;
+            events = events.push(Event { op, accepted, after: t.base.state });
+            assert(events.drop_last() =~= prefix);
+        }
+        i += 1;
+    }
+    proof { one_success_per_task(start, events); }
+    Ghost(events)
+}
+
+// Two preflights can pass. Only the final success transition consumes the win.
+fn duplicate_and_straggler(late_failure: bool) {
+    let mut t = new_task(Some(0), 1, 2, 1);
+    let a = regular_registration(&mut t, 1, Ok(()));
+    let b = regular_registration(&mut t, 2, Ok(()));
+    assert(a is Ok && b is Ok);
+    let pre_a = regular_admission(&mut t, 1, 1);
+    let pre_b = regular_admission(&mut t, 2, 1);
+    assert(pre_a is Ok && pre_b is Ok);
+
+    let win = regular_success(&mut t, 1, Outputs(1));
+    assert(win is Ok);
+    let duplicate = regular_success(&mut t, 1, Outputs(1));
+    assert(duplicate matches Err(CacheError::InvalidTaskInstanceId));
+    if late_failure {
+        let late = t.base.fail_task_instance(2, 0);
+        assert(late matches Err(CacheError::TaskAlreadyTerminated(TaskState::Succeeded)));
+    } else {
+        let late = regular_success(&mut t, 2, Outputs(1));
+        assert(late matches Err(CacheError::TaskAlreadyTerminated(TaskState::Succeeded)));
+    }
+    assert(t.base.state is Succeeded && !t.base@.live.contains(2) && t.base@.retries == 1);
+}
+
+// Reachable witnesses to the extra edges described in section 8.5.
+fn cancellation_before_running(parents: usize) {
+    let mut t = new_task(Some(parents), 0, 1, 0);
+    t.base.cancel_non_terminal();
+    assert(t.base.state is Cancelled);
+}
+
+fn last_removal_without_retry() {
+    let mut t = new_task(Some(0), 0, 1, 0);
+    let registered = t.base.register_task_instance(7);
+    assert(registered is Ok && t.base.state is Running);
+    let removed = t.base.force_remove_task_instance(7);
+    assert(removed && t.base.state is Ready && t.base.retry_counter.retry_count == 0);
+}
+
+} // verus!
