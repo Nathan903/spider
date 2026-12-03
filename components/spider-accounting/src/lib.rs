@@ -90,11 +90,10 @@ pub proof fn counters_match_when_drained(g: Job, trace: Seq<Event>)
     }
 }
 
-/// At most one report performs the final decrement. Exactly one does so once
-/// a nonempty graph has succeeded and all its counter updates have finished.
-/// An observation here is the result of the report's own decrement. Later
-/// callers can read a stored zero. Those reads add no entry to zero_observers.
-/// The empty graph starts at zero and therefore has no final reporter.
+/// Uniqueness is per counter: once for this job, and separately for each
+/// child's parent notifications. A zero observation belongs to the report
+/// that performs the 1-to-0 decrement. A counter initialized at zero has none.
+/// The last parent can make its child ready while the job still has work left.
 pub proof fn unique_zero_reporter(g: Job, trace: Seq<Event>)
     requires g.well_formed(),
     ensures ({
@@ -104,6 +103,16 @@ pub proof fn unique_zero_reporter(g: Job, trace: Seq<Event>)
         &&& s.zero_observers.len() == (if g.tasks().len() > 0
             && drained(g, s) && s.succeeded == g.tasks() { 1int } else { 0int })
     }),
+    forall|child: Task| #[trigger] g.tasks().contains(child) ==> {
+        let s = run(g, trace);
+        let observers = parent_zero_observers(g, trace, child);
+        &&& observers.len() <= 1
+        &&& (s.parents_left[child] == 0 <==> unnotified(g, s, child) == Set::<Task>::empty())
+        &&& observers.len() == (if g.predecessors[child].len() > 0 && s.parents_left[child] == 0 {
+            1int
+        } else { 0int })
+    },
+    decreases trace.len(),
 {
     every_interleaving(g, trace);
     let s = run(g, trace);
@@ -127,15 +136,7 @@ pub proof fn unique_zero_reporter(g: Job, trace: Seq<Event>)
         counters_match_when_drained(g, trace);
         assert(g.tasks().difference(s.succeeded) =~= Set::empty());
     }
-}
-
-/// For this child alone, at most one parent report observes zero. A child
-/// that starts with parents has one such report exactly when its last
-/// outstanding parent notification has been applied. Other children and the
-/// job counter can still have work pending.
-pub proof fn unique_parent_zero_reporter(g: Job, trace: Seq<Event>, child: Task)
-    requires g.well_formed(), g.tasks().contains(child),
-    ensures ({
+    assert forall|child: Task| #[trigger] g.tasks().contains(child) implies {
         let s = run(g, trace);
         let observers = parent_zero_observers(g, trace, child);
         &&& observers.len() <= 1
@@ -143,31 +144,29 @@ pub proof fn unique_parent_zero_reporter(g: Job, trace: Seq<Event>, child: Task)
         &&& observers.len() == (if g.predecessors[child].len() > 0 && s.parents_left[child] == 0 {
             1int
         } else { 0int })
-    }),
-    decreases trace.len(),
-{
-    every_interleaving(g, trace);
-    let n = run(g, trace);
-    let pending = unnotified(g, n, child);
-    lemma_set_subset_finite(g.tasks(), g.predecessors[child]);
-    lemma_set_subset_finite(g.predecessors[child], pending);
-    if pending.len() == 0 { pending.lemma_len0_is_empty(); }
+    } by {
+        let n = run(g, trace);
+        let pending = unnotified(g, n, child);
+        lemma_set_subset_finite(g.tasks(), g.predecessors[child]);
+        lemma_set_subset_finite(g.predecessors[child], pending);
+        if pending.len() == 0 { pending.lemma_len0_is_empty(); }
 
-    if trace.len() > 0 {
-        let prefix = trace.drop_last();
-        let s = run(g, prefix);
-        let e = trace.last();
-        unique_parent_zero_reporter(g, prefix, child);
-        every_interleaving(g, prefix);
-        step_accounting(g, s, e);
-        match dispatch(g, s, e) {
-            Effect::Child(parent, c) if c == child => {
-                assert(unnotified(g, s, child).contains(parent));
-                assert(g.predecessors[child].contains(parent));
-                // The native notification contract gives this same new count.
-                assert(n.parents_left[child] == 0 <==> s.parents_left[child] == 1);
-            },
-            _ => { assert(n.parents_left[child] == s.parents_left[child]); },
+        if trace.len() > 0 {
+            let prefix = trace.drop_last();
+            let s = run(g, prefix);
+            let e = trace.last();
+            unique_zero_reporter(g, prefix);
+            every_interleaving(g, prefix);
+            step_accounting(g, s, e);
+            match dispatch(g, s, e) {
+                Effect::Child(parent, c) if c == child => {
+                    assert(unnotified(g, s, child).contains(parent));
+                    assert(g.predecessors[child].contains(parent));
+                    // The native notification contract gives this same new count.
+                    assert(n.parents_left[child] == 0 <==> s.parents_left[child] == 1);
+                },
+                _ => { assert(n.parents_left[child] == s.parents_left[child]); },
+            }
         }
     }
 }
