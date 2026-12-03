@@ -10,3 +10,6 @@ build
 
 # Local Docker Compose credentials
 tools/deployment/spider-compose/.env
+
+# Verus library build artifact
+liblib.rlib
