@@ -1,0 +1,516 @@
+use std::collections::HashSet;
+use vstd::prelude::*;
+
+verus! {
+
+broadcast use vstd::std_specs::hash::group_hash_axioms;
+
+@{TaskInstanceId}
+enum TaskState @{TaskState}
+
+impl TaskState {
+    const fn is_terminal(&self) -> (r: bool)
+        ensures r == self.terminal(),
+    @{TaskState.is_terminal}
+
+    spec fn terminal(self) -> bool {
+        matches!(self, Self::Succeeded | Self::Failed(..) | Self::Cancelled)
+    }
+}
+
+// Errors retain their cache variants. The contents of a failure message
+// do not take part in the guards.
+enum CacheError {
+    TaskAlreadyTerminated(TaskState),
+    TaskNotReady,
+    TaskInstanceLimitExceeded,
+    InvalidTaskInstanceId,
+    TaskNotRunning,
+    TaskGraphCorrupted(String),
+    OutputsLengthMismatch { expected: usize, actual: usize },
+    InputsUnavailable,
+}
+
+use CacheError as StaleStateError;
+use CacheError as InternalError;
+use CacheError as ReportRejection;
+
+fn clone_state(state: &TaskState) -> (r: TaskState)
+    ensures
+        match *state {
+            TaskState::Failed(_) => r is Failed,
+            _ => r == *state,
+        },
+{
+    match state {
+        TaskState::Pending => TaskState::Pending,
+        TaskState::Ready => TaskState::Ready,
+        TaskState::Running => TaskState::Running,
+        TaskState::Succeeded => TaskState::Succeeded,
+        TaskState::Failed(message) => TaskState::Failed(message.clone()),
+        TaskState::Cancelled => TaskState::Cancelled,
+    }
+}
+
+fn max(a: usize, b: usize) -> (r: usize)
+    ensures r == if a >= b { a } else { b },
+{
+    if a >= b { a } else { b }
+}
+
+struct InstancePool @{InstancePool}
+
+impl InstancePool {
+    spec fn live(self) -> Set<TaskInstanceId> {
+        self.instance_ids@
+    }
+
+    fn create(max_num_instances: usize) -> (r: Self)
+        ensures
+            r.live().is_empty(),
+            r.max_num_instances == if max_num_instances >= 1 { max_num_instances } else { 1 },
+    @{InstancePool.create}
+
+    fn is_full(&self) -> (r: bool)
+        ensures r == (self.live().len() >= self.max_num_instances),
+    @{InstancePool.is_full}
+
+    fn add(&mut self, instance_id: TaskInstanceId)
+        ensures
+            final(self).live() == old(self).live().insert(instance_id),
+            final(self).max_num_instances == old(self).max_num_instances,
+    @{InstancePool.add}
+
+    fn remove(&mut self, instance_id: TaskInstanceId) -> (r: bool)
+        ensures
+            r == old(self).live().contains(instance_id),
+            final(self).live() == old(self).live().remove(instance_id),
+            final(self).max_num_instances == old(self).max_num_instances,
+    @{InstancePool.remove}
+
+    fn contains(&self, instance_id: TaskInstanceId) -> (r: bool)
+        ensures r == self.live().contains(instance_id),
+    @{InstancePool.contains}
+
+    fn is_empty(&self) -> (r: bool)
+        ensures r == self.live().is_empty(),
+    @{InstancePool.is_empty}
+}
+
+struct RetryCounter @{RetryCounter}
+
+impl RetryCounter {
+    const fn new(max_num_retries_allowed: usize) -> (r: Self)
+        ensures r.retry_count == max_num_retries_allowed,
+    @{RetryCounter.new}
+
+    const fn retry(&mut self) -> (r: usize)
+        ensures
+            r == old(self).retry_count,
+            final(self).retry_count == if r == 0 { 0int } else { r - 1 },
+    @{RetryCounter.retry}
+}
+
+// Include self-loops for steps that leave the state alone. A Failed state's
+// message is preserved by its terminal self-loop.
+spec fn allowed_edge(before: TaskState, after: TaskState) -> bool {
+    before == after || match before {
+        TaskState::Pending => matches!(after, TaskState::Ready | TaskState::Cancelled),
+        TaskState::Ready => matches!(after, TaskState::Running | TaskState::Cancelled),
+        TaskState::Running => matches!(
+            after, TaskState::Ready | TaskState::Succeeded | TaskState::Failed(_) | TaskState::Cancelled
+        ),
+        _ => false,
+    }
+}
+
+struct TaskControlBlockBase {
+    state: TaskState,
+    instance_pool: InstancePool,
+    retry_counter: RetryCounter,
+}
+
+impl TaskControlBlockBase {
+    spec fn live(self) -> Set<TaskInstanceId> {
+        self.instance_pool.live()
+    }
+
+    spec fn retries(self) -> usize {
+        self.retry_counter.retry_count
+    }
+
+    spec fn consistent(self) -> bool {
+        &&& (self.state == TaskState::Pending || self.state == TaskState::Ready)
+            ==> self.live().is_empty()
+        &&& self.state == TaskState::Running ==> !self.live().is_empty()
+    }
+
+    spec fn can_register(self) -> bool {
+        &&& matches!(self.state, TaskState::Ready | TaskState::Running)
+        &&& self.live().len() < self.instance_pool.max_num_instances
+    }
+
+    spec fn can_report(self, id: TaskInstanceId) -> bool {
+        self.state == TaskState::Running && self.live().contains(id)
+    }
+
+    spec fn valid_step(self, after: Self) -> bool {
+        after.consistent() && allowed_edge(self.state, after.state)
+    }
+
+    spec fn valid_base_step(self, after: Self) -> bool {
+        &&& self.valid_step(after)
+        &&& !after.state.terminal() ==> {
+            (self.state == TaskState::Pending) == (after.state == TaskState::Pending)
+        }
+    }
+
+    fn register_task_instance(&mut self, instance_id: TaskInstanceId) -> (r: Result<(), CacheError>)
+        requires old(self).consistent(),
+        ensures
+            old(self).valid_base_step(*final(self)),
+            (r is Ok) == old(self).can_register(),
+            r is Ok ==> final(self).state == TaskState::Running
+                && final(self).live() == old(self).live().insert(instance_id),
+            r is Err ==> *final(self) == *old(self),
+            final(self).retries() == old(self).retries(),
+    @{TaskControlBlockBase.register_task_instance}
+
+    fn ensure_registrable(&self) -> (r: Result<(), CacheError>)
+        ensures
+            (r is Ok) == self.can_register(),
+            self.state.terminal() ==> r is Err && r->Err_0 is TaskAlreadyTerminated,
+    @{TaskControlBlockBase.ensure_registrable}
+
+    fn add_task_instance(&mut self, instance_id: TaskInstanceId)
+        requires old(self).consistent(), old(self).can_register(),
+        ensures
+            old(self).valid_base_step(*final(self)),
+            final(self).state == TaskState::Running,
+            final(self).live() == old(self).live().insert(instance_id),
+            final(self).retries() == old(self).retries(),
+            final(self).instance_pool.max_num_instances == old(self).instance_pool.max_num_instances,
+    @{TaskControlBlockBase.add_task_instance}
+
+    fn admit_success(&mut self, instance_id: TaskInstanceId) -> (r: Result<(), CacheError>)
+        requires old(self).consistent(),
+        ensures
+            old(self).valid_base_step(*final(self)),
+            final(self).state == old(self).state,
+            (r is Ok) == old(self).can_report(instance_id),
+            !old(self).live().contains(instance_id)
+                ==> r is Err && r->Err_0 is InvalidTaskInstanceId,
+            old(self).state.terminal() && old(self).live().contains(instance_id)
+                ==> r is Err && r->Err_0 is TaskAlreadyTerminated,
+            final(self).live() == if old(self).state.terminal() {
+                old(self).live().remove(instance_id)
+            } else {
+                old(self).live()
+            },
+    @{TaskControlBlockBase.admit_success}
+
+    fn succeed_task_instance(&mut self, instance_id: TaskInstanceId) -> (r: Result<(), CacheError>)
+        requires old(self).consistent(),
+        ensures
+            old(self).valid_base_step(*final(self)),
+            (r is Ok) == old(self).can_report(instance_id),
+            !old(self).live().contains(instance_id)
+                ==> r is Err && r->Err_0 is InvalidTaskInstanceId,
+            old(self).state.terminal() && old(self).live().contains(instance_id)
+                ==> r is Err && r->Err_0 is TaskAlreadyTerminated,
+            (r is Ok) == entered_succeeded(old(self).state, final(self).state),
+            r is Err ==> final(self).state == old(self).state,
+            final(self).live() == old(self).live().remove(instance_id),
+    @{TaskControlBlockBase.succeed_task_instance}
+
+    fn fail_task_instance(&mut self, task_instance_id: TaskInstanceId, error_message: String)
+        -> (r: Result<TaskState, CacheError>)
+        requires old(self).consistent(),
+        ensures
+            old(self).valid_base_step(*final(self)),
+            (r is Ok) == old(self).can_report(task_instance_id),
+            !old(self).live().contains(task_instance_id)
+                ==> r is Err && r->Err_0 is InvalidTaskInstanceId,
+            old(self).state.terminal() && old(self).live().contains(task_instance_id)
+                ==> r is Err && r->Err_0 is TaskAlreadyTerminated,
+            r is Err ==> final(self).state == old(self).state,
+            final(self).live() == old(self).live().remove(task_instance_id),
+            final(self).retries() == if r is Ok && old(self).retries() != 0 {
+                old(self).retries() - 1
+            } else {
+                old(self).retries() as int
+            },
+            r is Ok ==> {
+                if old(self).retries() == 0 {
+                    final(self).state is Failed
+                } else if final(self).live().is_empty() {
+                    final(self).state == TaskState::Ready
+                } else {
+                    final(self).state == TaskState::Running
+                }
+            },
+    @{TaskControlBlockBase.fail_task_instance}
+
+    fn force_remove_task_instance(&mut self, instance_id: TaskInstanceId) -> (r: bool)
+        requires old(self).consistent(),
+        ensures
+            old(self).valid_base_step(*final(self)),
+            r == old(self).live().contains(instance_id),
+            final(self).live() == old(self).live().remove(instance_id),
+            final(self).state == if old(self).state == TaskState::Running
+                && final(self).live().is_empty() {
+                TaskState::Ready
+            } else {
+                old(self).state
+            },
+            final(self).retries() == old(self).retries(),
+    @{TaskControlBlockBase.force_remove_task_instance}
+
+    fn cancel_non_terminal(&mut self)
+        requires old(self).consistent(),
+        ensures
+            old(self).valid_base_step(*final(self)),
+            final(self).live() == old(self).live(),
+            final(self).state == if old(self).state.terminal() {
+                old(self).state
+            } else {
+                TaskState::Cancelled
+            },
+    @{TaskControlBlockBase.cancel_non_terminal}
+}
+
+struct TaskControlBlock {
+    base: TaskControlBlockBase,
+    num_unfinished_parents: usize,
+}
+
+impl TaskControlBlock {
+    // A terminal task may still have parents. An unblocked task cannot
+    // become Pending again.
+    spec fn parents_consistent(self) -> bool {
+        !self.base.state.terminal() ==> {
+            (self.base.state == TaskState::Pending) == (self.num_unfinished_parents > 0)
+        }
+    }
+
+    spec fn with_base(self, base: TaskControlBlockBase) -> Self {
+        Self { base, ..self }
+    }
+
+    // All base methods leave the parent count alone. Combine that frame
+    // condition with their common step contract to preserve readiness.
+    proof fn base_step_preserves_parents(self, after: TaskControlBlockBase)
+        requires self.parents_consistent(), self.base.valid_base_step(after),
+        ensures self.with_base(after).parents_consistent(),
+    {
+    }
+
+    fn create(num_parents: usize, max_instances: usize, retry_limit: usize) -> (r: Self)
+        ensures
+            r.parents_consistent(), r.base.consistent(),
+            r.base.live().is_empty(),
+            r.base.retries() == retry_limit,
+            r.base.instance_pool.max_num_instances == if max_instances >= 1 { max_instances } else { 1 },
+            r.num_unfinished_parents == num_parents,
+            r.base.state == if num_parents == 0 { TaskState::Ready } else { TaskState::Pending },
+    {
+@{regular_initial_state}
+        Self {
+            base: TaskControlBlockBase {
+                state,
+                instance_pool: InstancePool::create(max_instances),
+                retry_counter: RetryCounter::new(retry_limit),
+            },
+            num_unfinished_parents: num_parents,
+        }
+    }
+
+    fn parent_finished(child_tcb: &mut Self) -> (r: Result<(), CacheError>)
+        requires old(child_tcb).parents_consistent(), old(child_tcb).base.consistent(),
+        ensures
+            final(child_tcb).parents_consistent(),
+            old(child_tcb).base.valid_step(final(child_tcb).base),
+            final(child_tcb).base.live() == old(child_tcb).base.live(),
+            final(child_tcb).num_unfinished_parents == if old(child_tcb).num_unfinished_parents == 0 {
+                0int
+            } else {
+                old(child_tcb).num_unfinished_parents - 1
+            },
+            final(child_tcb).base.state == if old(child_tcb).num_unfinished_parents == 1
+                && !old(child_tcb).base.state.terminal() {
+                TaskState::Ready
+            } else {
+                old(child_tcb).base.state
+            },
+    {
+@{parent_finished}
+        Ok(())
+    }
+}
+
+fn create_termination(max_instances: usize, retry_limit: usize) -> (r: TaskControlBlockBase)
+    ensures
+        r.consistent(), r.live().is_empty(), r.retries() == retry_limit,
+        r.instance_pool.max_num_instances == if max_instances >= 1 { max_instances } else { 1 },
+        r.state == TaskState::Ready,
+{
+    TaskControlBlockBase {
+        state: @{termination_initial_state},
+        instance_pool: InstancePool::create(max_instances),
+        retry_counter: RetryCounter::new(retry_limit),
+    }
+}
+
+// Model the regular task's fetch_inputs with both possible outcomes under
+// the same lock as ensure_registrable and add_task_instance.
+fn register_regular(
+    tcb: &mut TaskControlBlockBase, instance_id: TaskInstanceId, inputs_available: bool,
+) -> (r: Result<(), CacheError>)
+    requires old(tcb).consistent(),
+    ensures
+        old(tcb).valid_base_step(*final(tcb)),
+        (r is Ok) == (old(tcb).can_register() && inputs_available),
+        r is Ok ==> final(tcb).state == TaskState::Running
+            && final(tcb).live() == old(tcb).live().insert(instance_id),
+        final(tcb).instance_pool.max_num_instances == old(tcb).instance_pool.max_num_instances,
+        r is Err ==> *final(tcb) == *old(tcb),
+{
+@{register_task_instance_prefix}
+    Ok(())
+}
+
+fn admit_regular(
+    tcb: &mut TaskControlBlockBase, instance_id: TaskInstanceId,
+    num_task_outputs: usize, expected_outputs: usize,
+) -> (r: Result<(), CacheError>)
+    requires old(tcb).consistent(),
+    ensures
+        old(tcb).valid_base_step(*final(tcb)),
+        final(tcb).state == old(tcb).state,
+        (r is Ok) == (old(tcb).can_report(instance_id) && num_task_outputs == expected_outputs),
+        num_task_outputs != expected_outputs ==> *final(tcb) == *old(tcb),
+{
+@{admit_task_instance_success_prefix}
+}
+
+// This covers the point at which the task becomes Succeeded. Output
+// writes and successor handling follow this point in the async wrapper.
+fn succeed_regular(
+    tcb: &mut TaskControlBlockBase, instance_id: TaskInstanceId,
+    num_task_outputs: usize, expected_outputs: usize,
+) -> (r: Result<(), CacheError>)
+    requires old(tcb).consistent(),
+    ensures
+        old(tcb).valid_base_step(*final(tcb)),
+        (r is Ok) == (old(tcb).can_report(instance_id) && num_task_outputs == expected_outputs),
+        (r is Ok) == entered_succeeded(old(tcb).state, final(tcb).state),
+        r is Err ==> final(tcb).state == old(tcb).state,
+        num_task_outputs != expected_outputs ==> *final(tcb) == *old(tcb),
+        num_task_outputs == expected_outputs ==> {
+            &&& final(tcb).live() == old(tcb).live().remove(instance_id)
+            &&& !old(tcb).live().contains(instance_id)
+                ==> r is Err && r->Err_0 is InvalidTaskInstanceId
+            &&& old(tcb).state.terminal() && old(tcb).live().contains(instance_id)
+                ==> r is Err && r->Err_0 is TaskAlreadyTerminated
+        },
+{
+@{succeed_task_instance_prefix}
+}
+
+spec fn entered_succeeded(before: TaskState, after: TaskState) -> bool {
+    before != TaskState::Succeeded && after == TaskState::Succeeded
+}
+
+spec fn task_history(states: Seq<TaskState>) -> bool {
+    forall|i: int| 0 <= i < states.len() - 1 ==> #[trigger] allowed_edge(states[i], states[i + 1])
+}
+
+proof fn terminal_stays(states: Seq<TaskState>, first: int, last: int)
+    requires
+        task_history(states),
+        0 <= first <= last < states.len(),
+        states[first].terminal(),
+    ensures states[last] == states[first],
+    decreases last - first,
+{
+    if first < last {
+        terminal_stays(states, first, last - 1);
+        let prev = last - 1;
+        assert(allowed_edge(states[prev], states[prev + 1]));
+    }
+}
+
+// Accepted success is exactly an edge entering Succeeded, by the regular
+// and termination success contracts. This theorem works for traces of
+// arbitrary finite length, regardless of how the lock holders interleave.
+proof fn at_most_one_success(states: Seq<TaskState>, first: int, later: int)
+    requires
+        task_history(states),
+        0 <= first < later < states.len() - 1,
+        entered_succeeded(states[first], states[first + 1]),
+    ensures !entered_succeeded(states[later], states[later + 1]),
+{
+    terminal_stays(states, first + 1, later);
+}
+
+// C6's literal arrows, allowing stutter.
+spec fn c6_written_edge(before: TaskState, after: TaskState) -> bool {
+    before == after || match before {
+        TaskState::Pending => after == TaskState::Ready,
+        TaskState::Ready => after == TaskState::Running,
+        TaskState::Running => matches!(
+            after, TaskState::Ready | TaskState::Succeeded | TaskState::Failed(_) | TaskState::Cancelled
+        ),
+        _ => false,
+    }
+}
+
+fn early_cancellation() {
+    let mut pending = TaskControlBlock::create(1, 1, 0);
+    let ghost before_pending = pending.base.state;
+    pending.base.cancel_non_terminal();
+    assert(pending.base.state == TaskState::Cancelled);
+    assert(!c6_written_edge(before_pending, pending.base.state));
+
+    let mut ready = TaskControlBlock::create(0, 1, 0);
+    let ghost before_ready = ready.base.state;
+    ready.base.cancel_non_terminal();
+    assert(ready.base.state == TaskState::Cancelled);
+    assert(!c6_written_edge(before_ready, ready.base.state));
+}
+
+fn last_instance_removal_with_no_retry_budget() {
+    let mut tcb = create_termination(1, 0);
+    let started = tcb.register_task_instance(1);
+    assert(started is Ok);
+    assert(tcb.state == TaskState::Running && tcb.retries() == 0);
+    let removed = tcb.force_remove_task_instance(1);
+    assert(removed && tcb.state == TaskState::Ready && tcb.retries() == 0);
+    let report = tcb.succeed_task_instance(1);
+    assert(report is Err && report->Err_0 is InvalidTaskInstanceId);
+}
+
+fn duplicate_and_straggler_reports() {
+    let mut tcb = TaskControlBlock::create(0, 2, 0);
+    let first = register_regular(&mut tcb.base, 1, true);
+    let second = register_regular(&mut tcb.base, 2, true);
+    assert(first is Ok && second is Ok);
+
+    assert(tcb.base.live().contains(1) && tcb.base.live().contains(2));
+    let ghost both = tcb.base.live();
+    let first_success = succeed_regular(&mut tcb.base, 1, 0, 0);
+    assert(first_success is Ok && tcb.base.state == TaskState::Succeeded);
+
+    assert(tcb.base.live() == both.remove(1));
+    assert(!tcb.base.live().contains(1) && tcb.base.live().contains(2));
+    let duplicate = succeed_regular(&mut tcb.base, 1, 0, 0);
+    assert(duplicate is Err && duplicate->Err_0 is InvalidTaskInstanceId);
+    assert(tcb.base.live().contains(2));
+    let straggler = succeed_regular(&mut tcb.base, 2, 0, 0);
+    assert(straggler is Err && straggler->Err_0 is TaskAlreadyTerminated);
+    assert(tcb.base.state == TaskState::Succeeded && tcb.base.live().is_empty());
+}
+
+fn main() {}
+
+} // verus!
