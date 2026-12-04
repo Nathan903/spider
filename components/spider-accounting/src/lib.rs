@@ -64,7 +64,7 @@ pub proof fn counters_match_in_flight(g: Job, trace: Seq<Event>)
 }
 
 /// Once every accepted report has applied its updates, both counts are exact.
-pub proof fn counters_match_when_drained(g: Job, trace: Seq<Event>)
+pub proof fn counters_match_after_update(g: Job, trace: Seq<Event>)
     requires g.well_formed(), drained(g, run(g, trace)),
     ensures ({
         let s = run(g, trace);
@@ -133,7 +133,7 @@ pub proof fn unique_zero_reporter(g: Job, trace: Seq<Event>)
     } else if drained(g, s) && s.succeeded == g.tasks() {
         // This branch would have a positive count after every task succeeded
         // and every update finished. The drained-count theorem forces it to zero.
-        counters_match_when_drained(g, trace);
+        counters_match_after_update(g, trace);
         assert(g.tasks().difference(s.succeeded) =~= Set::empty());
     }
     assert forall|child: Task| #[trigger] g.tasks().contains(child) implies {

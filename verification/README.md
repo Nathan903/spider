@@ -6,7 +6,7 @@ Start with the three public theorem statements at the top of
 | Theorem | Guarantee for one initialized regular-task graph |
 | --- | --- |
 | `counters_match_in_flight` | Each stored count includes its tasks still awaiting success and its successful tasks whose decrement is outstanding. For a child, only its direct parents contribute. |
-| `counters_match_when_drained` | Once all accepted reports finish their updates, the job count equals the number of regular tasks that have yet to succeed. Each parent count equals the number of predecessors that have yet to succeed. |
+| `counters_match_after_update` | Once all accepted reports finish their updates, the job count equals the number of regular tasks that have yet to succeed. Each parent count equals the number of predecessors that have yet to succeed. |
 | `unique_zero_reporter` | Each counter has at most one zero observer. A nonempty job has exactly one when all regular tasks succeed and their updates finish. Separately, each child with parents has exactly one when all its parent notifications arrive. A counter initialized at zero has none. |
 
 ## Run it
