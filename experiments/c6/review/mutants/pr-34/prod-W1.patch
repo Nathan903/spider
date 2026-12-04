@@ -1,0 +1,12 @@
+diff --git a/components/spider-storage/src/cache/task.rs b/components/spider-storage/src/cache/task.rs
+--- a/components/spider-storage/src/cache/task.rs
++++ b/components/spider-storage/src/cache/task.rs
+@@ -463,7 +463,7 @@
+     /// Marks the TCB state cancelled.
+     pub async fn cancel_non_terminal(&self) {
+         let mut tcb = self.inner.lock().await;
+-        tcb.base.cancel_non_terminal();
++        tcb.base.state = TaskState::Cancelled;
+     }
+ 
+     /// # Returns

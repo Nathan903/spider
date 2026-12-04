@@ -1,0 +1,37 @@
+cwd: /tmp/c6-pr34-eval-JxQvhm9F/pr
+CARGO_TARGET_DIR=/tmp/c6-pr34-eval-JxQvhm9F/target-verus
+Preparation: touch /tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs (mtime only; source SHA-256 unchanged) to force storage recheck, with normally verified vstd dependency reused.
+PATH=/home/nathan/verus/source/target-verus/release:$PATH cargo verus verify -p spider-storage --config 'patch.crates-io.vstd.path="/home/nathan/verus/source/vstd"' -- --no-cheating
+
+    Checking spider-storage v0.1.0-dev (/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage)
+warning: Verus doesn't known how to handle this automatically derived item; ignoring it
+  --> components/spider-storage/src/cache/tree/event.rs:28:10
+   |
+28 | #[derive(strum::IntoStaticStr)]
+   |          ^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this warning originates in the derive macro `strum::IntoStaticStr` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: external_body/assume_specification not allowed with --no-cheating
+   --> components/spider-storage/src/cache/task.rs:975:1
+    |
+975 | pub assume_specification[TaskState::is_terminal](state: &TaskState) -> (is_terminal: bool)
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: external_body/assume_specification not allowed with --no-cheating
+   --> components/spider-storage/src/cache/task.rs:980:1
+    |
+980 | / pub assume_specification[<TaskState as PartialEq<TaskState>>::eq](
+981 | |     left: &TaskState,
+982 | |     right: &TaskState,
+983 | | ) -> (equal: bool)
+    | |_________________^
+
+error: external_body/assume_specification not allowed with --no-cheating
+   --> components/spider-storage/src/cache/task.rs:988:1
+    |
+988 | pub assume_specification[<TaskState as Clone>::clone](state: &TaskState) -> (cloned: TaskState)
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `spider-storage` (lib) generated 2 warnings (1 duplicate)
+error: could not compile `spider-storage` (lib) due to 3 previous errors; 2 warnings emitted

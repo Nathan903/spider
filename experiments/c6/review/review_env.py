@@ -33,6 +33,7 @@ CMDS = {
     "31": "python3 proofs/c6/verify.py",
     "32": "python3 components/spider-storage/verification/c6/verify.py",
     "33": "python3 verification/c6/verify.py",
+    "34": "cargo verus verify -p spider-storage",
 }
 
 
@@ -73,6 +74,13 @@ def extract_pr(pr, work):
 def verify(pr, work, target):
     cmd = [arg.format(T=target) for arg in shlex.split(CMDS[pr])]
     env = dict(os.environ, TMPDIR=str(target))
+    if pr == "34":
+        source = os.environ.get("CARGO_VERUS_DIR")
+        if not source or not (Path(source).expanduser() / "vstd/Cargo.toml").is_file():
+            raise SystemExit("PR #34 requires CARGO_VERUS_DIR pointing to the matching Verus source directory")
+        vstd = (Path(source).expanduser() / "vstd").resolve()
+        cmd += ["--config", f"patch.crates-io.vstd.path={json.dumps(str(vstd))}"]
+        env["CARGO_TARGET_DIR"] = str(target)
     cwd = work
     if pr == "19":
         cwd /= "verus/c6"

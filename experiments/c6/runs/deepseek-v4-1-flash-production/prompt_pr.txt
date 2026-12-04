@@ -1,0 +1,1 @@
+put this on a PR on my fork nathan903. include the stats like token usages and the duration times and reasoning effort etc. also include the original prompt. specify harness is claudecode

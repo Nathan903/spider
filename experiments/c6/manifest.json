@@ -276,6 +276,24 @@
       "branch_url": "https://github.com/Nathan903/spider/tree/codex/c6-verus-task-invariant",
       "commit_url": "https://github.com/Nathan903/spider/tree/bca5af8f0eeff2ea35f5a686e8b93d23035a4f30",
       "created_at": "2026-12-03T17:56:13Z"
+    },
+    {
+      "pr": 34,
+      "slug": "deepseek-v4-1-flash-production",
+      "model": "deepseek-v4.1-flash:1017-cloud",
+      "effort": "max",
+      "harness": "Claude Code",
+      "url": "https://github.com/Nathan903/spider/pull/34",
+      "branch": "claudecode/c6-production-verus-20261204",
+      "head_sha": "46a3d50f831832ed21e0aac6a16cb46eaa0b13f9",
+      "repository": "Nathan903/spider",
+      "branch_url": "https://github.com/Nathan903/spider/tree/claudecode/c6-production-verus-20261204",
+      "commit_url": "https://github.com/Nathan903/spider/tree/46a3d50f831832ed21e0aac6a16cb46eaa0b13f9",
+      "created_at": "2026-12-04T19:49:48Z",
+      "prompt_file": "prompt_goal_production.txt",
+      "prompt_sha256": "2423f718895063b07f70815130cf661975f332d63952b308b3f825531419c27b",
+      "variant": "production-code requirement",
+      "baseline_pr": 20
     }
   ],
   "not_run": [

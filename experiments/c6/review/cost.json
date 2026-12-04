@@ -179,6 +179,18 @@
    151103
   ]
  },
+ "cc:deepseek-v4-1-flash-production": {
+  "cost": 0.24921599400000016,
+  "price_key": "deepseek-v4.1-flash:offpeak",
+  "tiered": 0,
+  "requests": 201,
+  "tokens": [
+   287723,
+   36821248,
+   0,
+   159323
+  ]
+ },
  "cx:luna": {
   "cost": 0.04495738,
   "tiered": 0,

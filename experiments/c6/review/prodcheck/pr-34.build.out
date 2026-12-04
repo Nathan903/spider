@@ -1,0 +1,10 @@
+   Compiling anyhow v1.0.104
+   Compiling prost-derive v0.14.4
+   Compiling prost v0.14.4
+   Compiling prost-types v0.14.4
+   Compiling tonic-prost v0.14.6
+   Compiling prost-build v0.14.4
+   Compiling tonic-prost-build v0.14.6
+   Compiling spider-proto-rust v0.1.0-dev (/tmp/c6-pr34-rustchecks-n6Zq7txH/pr/components/spider-proto-rust)
+   Compiling spider-storage v0.1.0-dev (/tmp/c6-pr34-rustchecks-n6Zq7txH/pr/components/spider-storage)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 18.11s

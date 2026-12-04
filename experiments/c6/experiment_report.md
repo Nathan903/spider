@@ -1,12 +1,39 @@
-# C6 Verus proof experiment: 19 completed runs, two harnesses
+# C6 Verus proof experiment: 20 completed runs, two harnesses
 
-The archive's [results table](RESULTS.md) links every run to its result branch, pinned commit and saved files. See [README.md](README.md) for portable reproduction instructions. Paths under `~/c6exp/` below describe the original experiment workspace.
+The archive's [results table](RESULTS.md) links every run to its PR. [manifest.json](manifest.json) pins the evaluated commits and result files. See [README.md](README.md) for portable reproduction instructions. Paths under `~/c6exp/` below describe the original experiment workspace.
 
-This report covers one experiment run on 2026-12-03. Fifteen AI models each received the same prompt asking them to prove invariant C6 of the spider job cache with Verus. Four OpenAI models were also run a second time under Codex instead of Claude Code. Each run produced a pull request on the fork `Nathan903/spider` (#15 to #33).
+The original batch on 2026-12-03 contains 19 runs: fifteen models in Claude Code and four OpenAI models in Codex, producing PRs #15 to #33. On 2026-12-04, DeepSeek V4.1 Flash was run again in Claude Code with one added sentence requiring production-code verification, producing PR #34. Both the original and follow-up results are retained.
 
 Every proof was evaluated with checks that give the same answer no matter who runs them. The main check plants six known bugs, each of which breaks one C6 claim, and records whether the proof still passes. There are no reviewer scores. All patches, outputs and scripts are saved, so every number below can be re-run.
 
-## Conclusions
+## Follow-up: require production code
+
+The extra sentence changed what DeepSeek verified in this pair of runs. In the original run it verified a handwritten executable model. In the follow-up it annotated and verified the production method bodies in `cache/task.rs`, with specifications in `task_spec.rs`. Those specifications describe the requirements; there is no separate executable copy of the task-state implementation.
+
+The [follow-up prompt](prompt_goal_production.txt) is the original prompt with only this sentence appended:
+
+> The proof must verify the production code itself, not a copy or model of it.
+
+Both runs used `deepseek-v4.1-flash:1017-cloud`, requested `max` effort, Claude Code 2.1.332, base commit `38a6fd8`, the same design-doc snapshot, and the same four-hour proof and one-hour PR limits.
+
+| Prompt | Result | Code checked | Planted bugs detected in production (of 6) | Proof run | Input / output tokens | Estimated proof cost |
+|---|---|---|---|---|---|---|---|
+| Original | [result](https://github.com/Nathan903/spider/pull/20) | Handwritten executable model | 0/6 | 9m 39s | 11.8M / 108k | $0.15 |
+| Production-code requirement | [result](https://github.com/Nathan903/spider/pull/34) | Production code with embedded contracts | 6/6 | 25m 41s | 37.1M / 159k | $0.25 |
+
+The independent reproduction reports 23 verified library items and zero errors. All six base-method mutants cause actual postcondition failures, rather than build/setup failures. The async-wrapper mutant W1 still passes, so the proof does not cover that layer. The model itself detected all six bugs in the original run too; the improvement is that bugs in the shipped implementation now reach the proof.
+
+There are three assumed function contracts: `TaskState::is_terminal`, derived equality, and derived cloning. C6 itself is not assumed. The verified history lemmas operate on state sequences satisfying `allowed_step`. Connecting actual calls to those sequences still relies on unverified wrapper, constructor, error-conversion and caller behavior. The PR's claim that every state write is verified is too broad: outer constructors store the verified helper results outside Verus.
+
+Strict-mode checks need care with Cargo. A cached `--no-cheating` attempt initially skipped verification. A fresh dependency build instead failed on trusted vstd assumptions before reaching storage. Reusing normally verified vstd artifacts and forcing storage itself to recheck rejects its three declared contracts. All three attempts are preserved; the cached success is not counted as a successful strict check.
+
+The PR changes production code: it adds contracts and Verus integration, extracts error mapping and parent-completion helpers, and removes the permitted unused `reset` API and dead fields. Source comparison found no behavioral change in retained operations, including report-check order, instance removal on error, retries and parent-counter updates; this is an audit, not a machine-checked equivalence proof. Normal build and both workspace lint commands pass. PR #34 and main each have 249 passing default library tests and 271 with all features; the larger count is due to feature selection, not added tests. The PR identifies all three omissions from C6's arrow list.
+
+The final harness aggregate and per-message transcript usage disagree for this run. The cost table uses the final aggregate at the recorded Ollama off-peak rates. [usage_reconciliation.json](runs/deepseek-v4-1-flash-production/usage_reconciliation.json) preserves the discrepancy and the signed adjustment; the dollar estimate is not an invoice. The proof phase contains 201 main-agent API requests and no subagents; the PR step took another 2m 7s.
+
+This is one comparison on different days, not evidence that the added sentence will always produce the same approach. The [detailed evaluation](review/evaluations/pr-34.json), [mutation patches and outputs](review/mutants/pr-34/) and [raw run records](runs/deepseek-v4-1-flash-production/) are archived separately from the original batch.
+
+## Conclusions from the original 19 runs
 
 1. All 19 proofs verify. 18 pass Verus's `--no-cheating` mode. The exception, #15, fails it only on four `assume_specification` lines that it discloses.
 
@@ -87,7 +114,7 @@ Each state change sits in a method of `TaskControlBlockBase`, except for the par
 
 ### The prompts
 
-Every run received this proof prompt. The only change from the original was dropping trailing spaces.
+Every run in the original batch received this proof prompt. The only change from the original was dropping trailing spaces. The follow-up adds the one sentence shown above.
 
 ```
 /goal use Verus to prove C6 in  `## 7.2 Invariants C1-C15` in notionsdoc.md.
@@ -196,6 +223,8 @@ The second place is the PR's own hand-written model, for the 13 PRs that verify 
 
 Every saved patch was then re-applied to a fresh copy and re-run by a separate script (`review/audit_model.py`), and all 78 results reproduced. This placement tests whether the proof would catch the bug in the code it actually verifies.
 
+For the refactored code in PR #34, equivalent edits are saved as seven explicit production patches. The replay runner applies those patches instead of searching for the older source spelling, and refuses to run a mutant that was not applied.
+
 ### 3. Other facts read from the code
 
 - Whether the proof states a theorem over sequences of operations: a lemma that takes a sequence of operations, or an executable loop with a loop invariant.
@@ -203,7 +232,9 @@ Every saved patch was then re-applied to a fresh copy and re-run by a separate s
 - Production code changed, from `git diff --numstat`. Clippy (`cargo +nightly clippy --workspace --all-targets --all-features -- -D warnings`) and `cargo test -p spider-storage --lib` were run on every PR that changes production code. Both pass on `main`, with 249 tests.
 - Files committed outside the proof, and whether the PR title follows the repository's `type(scope): Sentence.` format.
 
-## Results
+## Results from the original 19 runs
+
+The follow-up comparison is above. The [combined results table](RESULTS.md) contains all 20 completed runs.
 
 ### Proof facts
 
@@ -262,7 +293,7 @@ Tokens and cost cover the proof run only.
 | #27 | GPT-6.2 Astra | Claude Code | 11m 19s | 6.8M / 29k | $6.10 |
 | #33 | GPT-6.2 Astra | Codex | 8m 36s | 1.5M / 19k | $1.87 |
 
-## Comparison
+## Comparison within the original batch
 
 ### What the proofs check
 
@@ -359,7 +390,7 @@ Cost is an estimate at public per-token prices as of 2026-12-03, using the price
 All prices are USD per million tokens. Notes on the table:
 - Anthropic cache writes are priced at the 1-hour rate, because Claude Code wrote every cache entry with the 1-hour TTL.
 - Haiku 5.5's cache-read price is not published, so it is assumed to be 0.1× input. 40 of Haiku's 49 requests went over 100K tokens and are priced at the higher tier.
-- Both DeepSeek runs ran between 11:04 and 11:46 UTC on a Thursday. That is inside Ollama's off-peak window (outside 12:00 to 18:00 UTC on weekdays), which halves the price.
+- The two original DeepSeek runs ran between 11:04 and 11:46 UTC on a Thursday. The follow-up ran from 19:22 to 19:48 UTC on Friday. Both windows are inside Ollama's off-peak period (outside 12:00 to 18:00 UTC on weekdays), which halves the price.
 - Neither the gateway, for non-Anthropic models, nor Codex reported any cache writes, so none are charged.
 - Codex runs were billed to a ChatGPT subscription. Their figures show what the same tokens would cost on the public API.
 

@@ -1,0 +1,47 @@
+{
+  "name": "clippy-nightly",
+  "command": "cargo +nightly clippy --workspace --all-targets --all-features -- -D warnings",
+  "argv": [
+    "cargo",
+    "+nightly",
+    "clippy",
+    "--workspace",
+    "--all-targets",
+    "--all-features",
+    "--",
+    "-D",
+    "warnings"
+  ],
+  "cwd": "/tmp/c6-pr34-rustchecks-n6Zq7txH/pr",
+  "env": {
+    "CARGO_TARGET_DIR": "/tmp/c6-pr34-rustchecks-n6Zq7txH/target-shared",
+    "PATH": "/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+    "CARGO_HOME": null,
+    "RUSTUP_TOOLCHAIN": "nightly"
+  },
+  "toolchain": {
+    "cargo": "cargo 1.101.0-nightly (3d7cf6e93 2026-09-25)",
+    "rustc": "rustc 1.101.0-nightly (d080e7dff 2026-09-27)"
+  },
+  "started_at": "2026-12-04T19:58:59Z",
+  "finished_at": "2026-12-04T19:59:46Z",
+  "duration_seconds": 47.807,
+  "exit_code": 0,
+  "lock": {
+    "file": "/tmp/c6-pr34-rustchecks-n6Zq7txH/pr/Cargo.lock",
+    "sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+    "sha256_after": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+    "modified": false,
+    "vstd_registry_source_lines": 1
+  },
+  "counts": {
+    "warnings": 1,
+    "errors": 0,
+    "passed": 0,
+    "failed": 0,
+    "ignored": 0,
+    "test_result_lines": 0
+  },
+  "out_file": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.clippy-nightly.out",
+  "out_sha256": "b7ffe63c2d0a41ca1c08c32320e9eb5ae74292345d30b631022f724c414d3b2a"
+}

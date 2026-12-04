@@ -1,0 +1,15 @@
+diff --git a/components/spider-storage/src/cache/task.rs b/components/spider-storage/src/cache/task.rs
+--- a/components/spider-storage/src/cache/task.rs
++++ b/components/spider-storage/src/cache/task.rs
+@@ -1110,10 +1110,7 @@
+                 Err(TaskOpError::InstanceLimitExceeded),
+             )),
+     {
+-        if self.state.is_terminal() {
+-            return Err(TaskOpError::AlreadyTerminated(self.state.clone()));
+-        }
+-        if !matches!(self.state, TaskState::Ready | TaskState::Running) {
++        if !matches!(self.state, TaskState::Ready | TaskState::Running) && !self.state.is_terminal() {
+             return Err(TaskOpError::NotReady);
+         }
+         if self.instance_pool.is_full() {

@@ -1,0 +1,799 @@
+cwd: /tmp/c6-pr34-eval-JxQvhm9F/pr
+CARGO_TARGET_DIR=/tmp/c6-pr34-eval-JxQvhm9F/target-verus-no-cheating-fresh
+PATH=/home/nathan/verus/source/target-verus/release:$PATH cargo verus verify -p spider-storage --config 'patch.crates-io.vstd.path="/home/nathan/verus/source/vstd"' -- --no-cheating
+
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.24
+   Compiling libc v0.2.186
+   Compiling version_check v0.9.5
+   Compiling serde v1.0.229
+   Compiling autocfg v1.5.1
+    Checking cfg-if v1.0.4
+   Compiling serde_core v1.0.229
+    Checking pin-project-lite v0.2.17
+   Compiling libm v0.2.16
+   Compiling generic-array v0.14.7
+   Compiling zerocopy v0.8.50
+    Checking bytes v1.12.1
+   Compiling num-traits v0.2.19
+    Checking futures-core v0.3.33
+    Checking itoa v1.0.18
+    Checking smallvec v1.15.1
+    Checking once_cell v1.21.4
+   Compiling icu_properties_data v2.2.0
+   Compiling icu_normalizer_data v2.2.0
+   Compiling stable_deref_trait v1.2.1
+   Compiling const-oid v0.9.6
+   Compiling syn v2.0.119
+   Compiling syn v3.0.3
+    Checking memchr v2.8.1
+    Checking tracing-core v0.1.36
+    Checking errno v0.3.14
+    Checking equivalent v1.0.2
+   Compiling typenum v1.20.1
+    Checking signal-hook-registry v1.4.8
+    Checking mio v1.2.1
+    Checking socket2 v0.6.4
+   Compiling zmij v1.0.21
+   Compiling parking_lot_core v0.9.12
+    Checking futures-sink v0.3.33
+    Checking log v0.4.32
+    Checking slab v0.4.12
+   Compiling crossbeam-utils v0.8.21
+    Checking hashbrown v0.17.1
+    Checking futures-task v0.3.33
+    Checking futures-io v0.3.33
+    Checking indexmap v2.14.0
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling serde_json v1.0.151
+   Compiling subtle v2.6.1
+   Compiling digest v0.10.7
+   Compiling bitflags v2.13.0
+   Compiling thiserror v2.0.19
+   Compiling allocator-api2 v0.2.21
+   Compiling litemap v0.8.2
+   Compiling writeable v0.6.3
+   Compiling foldhash v0.1.5
+    Checking http v1.4.1
+   Compiling hashbrown v0.15.5
+   Compiling utf8_iter v1.0.4
+   Compiling heck v0.5.0
+   Compiling getrandom v0.2.17
+   Compiling zeroize v1.8.2
+   Compiling num-bigint-dig v0.8.6
+   Compiling base64ct v1.8.3
+   Compiling synstructure v0.13.2
+   Compiling pem-rfc7468 v0.7.0
+    Checking http-body v1.0.1
+   Compiling rand_core v0.6.4
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.19
+    Checking percent-encoding v2.3.2
+   Compiling anyhow v1.0.104
+    Checking spin v0.9.8
+   Compiling der v0.7.10
+    Checking lazy_static v1.5.0
+    Checking futures-channel v0.3.32
+   Compiling httparse v1.10.1
+    Checking tower-service v0.3.3
+   Compiling scopeguard v1.2.0
+   Compiling lock_api v0.4.14
+   Compiling spki v0.7.3
+   Compiling zerofrom-derive v0.1.7
+   Compiling yoke-derive v0.8.2
+   Compiling zerovec-derive v0.11.3
+   Compiling displaydoc v0.2.6
+   Compiling tracing-attributes v0.1.31
+   Compiling tokio-macros v2.7.0
+   Compiling futures-macro v0.3.33
+    Checking ppv-lite86 v0.2.21
+   Compiling num-integer v0.1.46
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.3
+    Checking tracing v0.1.44
+    Checking tokio v1.53.1
+   Compiling zerovec v0.11.6
+   Compiling zerotrie v0.2.4
+    Checking futures-util v0.3.33
+   Compiling either v1.16.0
+   Compiling tinystr v0.8.3
+   Compiling potential_utf v0.1.5
+   Compiling icu_collections v2.2.0
+   Compiling rand_chacha v0.3.1
+   Compiling itertools v0.14.0
+   Compiling icu_locale_core v2.2.0
+   Compiling cpufeatures v0.2.17
+   Compiling jobserver v0.1.34
+    Checking icu_provider v2.2.0
+   Compiling tinyvec_macros v0.1.1
+    Checking fnv v1.0.7
+    Checking try-lock v0.2.5
+    Checking atomic-waker v1.1.2
+   Compiling shlex v2.0.1
+   Compiling icu_properties v2.2.0
+   Compiling icu_normalizer v2.2.0
+   Compiling find-msvc-tools v0.1.9
+   Compiling form_urlencoded v1.2.2
+   Compiling cc v1.2.64
+    Checking want v0.3.1
+   Compiling tinyvec v1.11.0
+   Compiling prost-derive v0.14.4
+   Compiling rand v0.8.6
+   Compiling idna_adapter v1.2.2
+   Compiling parking_lot v0.12.5
+   Compiling idna v1.1.0
+   Compiling num-iter v0.1.45
+   Compiling pkcs8 v0.10.2
+    Checking tokio-util v0.7.19
+    Checking tokio-stream v0.1.18
+   Compiling concurrent-queue v2.5.0
+    Checking parking v2.2.1
+    Checking tower-layer v0.3.3
+   Compiling pkg-config v0.3.33
+    Checking h2 v0.4.14
+    Checking sync_wrapper v1.0.2
+    Checking base64 v0.22.1
+   Compiling getrandom v0.3.4
+    Checking httpdate v1.0.3
+   Compiling crc-catalog v2.5.0
+   Compiling crc v3.4.0
+   Compiling event-listener v5.4.1
+   Compiling zstd-sys v2.0.16+zstd.1.5.7
+   Compiling url v2.5.8
+   Compiling pkcs1 v0.7.5
+   Compiling futures-intrusive v0.5.0
+   Compiling unicode-normalization v0.1.25
+   Compiling sha2 v0.10.9
+   Compiling crossbeam-queue v0.3.12
+   Compiling signature v2.2.0
+    Checking http-body-util v0.1.3
+   Compiling hashlink v0.10.0
+   Compiling hmac v0.12.1
+   Compiling rustix v1.1.4
+   Compiling unicode-properties v0.1.4
+   Compiling prettyplease v0.2.37
+   Compiling pulldown-cmark v0.13.4
+    Checking mime v0.3.17
+    Checking regex-syntax v0.8.10
+   Compiling syn v1.0.109
+   Compiling unicode-bidi v0.3.18
+    Checking axum-core v0.5.6
+   Compiling stringprep v0.1.5
+   Compiling sqlx-core v0.8.6
+    Checking regex-automata v0.4.14
+   Compiling rsa v0.9.10
+   Compiling hkdf v0.12.4
+    Checking hyper v1.10.1
+    Checking tower v0.5.3
+   Compiling sha1 v0.10.6
+   Compiling pin-project-internal v1.1.13
+   Compiling atoi v2.0.0
+   Compiling md-5 v0.10.6
+   Compiling unicase v2.9.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling byteorder v1.5.0
+    Checking hyper-util v0.1.20
+    Checking matchit v0.8.4
+   Compiling whoami v1.6.1
+   Compiling hex v0.4.3
+   Compiling dotenvy v0.15.7
+    Checking axum v0.8.9
+    Checking matchers v0.2.0
+    Checking pin-project v1.1.13
+   Compiling sqlx-mysql v0.8.6
+    Checking hyper-timeout v0.5.2
+    Checking rand_core v0.9.5
+   Compiling prost v0.14.4
+    Checking tracing-serde v0.2.0
+    Checking sharded-slab v0.1.7
+   Compiling async-trait v0.1.92
+    Checking thread_local v1.1.9
+    Checking time-core v0.1.9
+    Checking num-conv v0.2.2
+    Checking powerfmt v0.2.0
+   Compiling verus_syn v0.0.0-2026-04-05-0114 (/home/nathan/verus/dependencies/syn)
+   Compiling zstd-safe v7.2.4
+   Compiling fastrand v2.4.1
+    Checking deranged v0.5.8
+   Compiling fixedbitset v0.5.7
+   Compiling tempfile v3.27.0
+   Compiling petgraph v0.8.3
+    Checking tonic v0.14.6
+    Checking tracing-subscriber v0.3.23
+   Compiling sqlx-macros-core v0.8.6
+    Checking time v0.3.51
+   Compiling prost-types v0.14.4
+   Compiling regex v1.12.3
+    Checking rand_chacha v0.9.0
+   Compiling pulldown-cmark-to-cmark v22.0.0
+    Checking rmp v0.8.15
+    Checking crossbeam-channel v0.5.15
+    Checking libyaml-rs v0.3.0
+   Compiling delegate v0.8.0
+   Compiling multimap v0.10.1
+    Checking ryu v1.0.23
+    Checking symlink v0.1.0
+   Compiling prost-build v0.14.4
+    Checking tracing-appender v0.2.5
+    Checking rmp-serde v1.3.1
+    Checking yaml_serde v0.10.4
+   Compiling sqlx-macros v0.8.6
+    Checking rand v0.9.5
+    Checking non-empty-string v0.2.6
+   Compiling tonic-build v0.14.6
+   Compiling strum_macros v0.28.0
+   Compiling indexmap v1.9.3
+   Compiling verus_prettyplease v0.0.0-2026-04-12-0118 (/home/nathan/verus/dependencies/prettyplease)
+    Checking utf8parse v0.2.2
+    Checking anstyle-parse v1.0.0
+   Compiling tonic-prost-build v0.14.6
+    Checking spider-utils v0.1.0-dev (/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-utils)
+    Checking secrecy v0.10.3
+   Compiling spider-derive v0.1.0-dev (/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-derive)
+   Compiling hashbrown v0.12.3
+    Checking anstyle-query v1.1.5
+    Checking sqlx v0.8.6
+    Checking colorchoice v1.0.5
+    Checking is_terminal_polyfill v1.70.2
+    Checking semver v1.0.28
+    Checking anstyle v1.0.14
+   Compiling spider-proto-rust v0.1.0-dev (/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-proto-rust)
+    Checking anstream v1.0.0
+   Compiling vstd v0.0.0-2026-04-20-1748 (/home/nathan/verus/source/vstd)
+    Checking konst_macro_rules v0.2.19
+    Checking strsim v0.11.1
+    Checking clap_lex v1.1.0
+   Compiling unicode-xid v0.2.6
+   Compiling const_format_proc_macros v0.2.34
+    Checking tonic-prost v0.14.6
+    Checking konst v0.2.20
+    Checking clap_builder v4.6.2
+    Checking event-listener-strategy v0.5.4
+   Compiling clap_derive v4.6.4
+    Checking verus_builtin v0.0.0-2026-04-12-0118 (/home/nathan/verus/source/builtin)
+    Checking strum v0.28.0
+    Checking hashbrown v0.14.5
+    Checking const-str v1.1.0
+    Checking async-channel v2.5.0
+    Checking const_format v0.2.36
+    Checking dashmap v6.2.1
+    Checking clap v4.6.4
+    Checking zstd v0.13.3
+    Checking spider-core v0.1.0-dev (/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-core)
+    Checking spider-tdl v0.1.0-dev (/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-tdl)
+   Compiling verus_state_machines_macros v0.0.0-2026-04-20-1748 (/home/nathan/verus/source/state_machines_macros)
+   Compiling verus_builtin_macros v0.0.0-2026-04-20-1748 (/home/nathan/verus/source/builtin_macros)
+error: assume/admit not allowed with --no-cheating
+  --> /home/nathan/verus/source/vstd/std_specs/control_flow.rs:53:5
+   |
+53 |     admit();
+   |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:114:5
+    |
+114 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:121:5
+    |
+121 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:128:5
+    |
+128 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:135:5
+    |
+135 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:142:5
+    |
+142 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:149:5
+    |
+149 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:156:5
+    |
+156 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:163:5
+    |
+163 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:170:5
+    |
+170 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:177:5
+    |
+177 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:184:5
+    |
+184 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:191:5
+    |
+191 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:198:5
+    |
+198 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:205:5
+    |
+205 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:214:5
+    |
+214 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:267:5
+    |
+267 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:615:5
+    |
+615 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:770:5
+    |
+770 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:778:5
+    |
+778 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:792:5
+    |
+792 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:893:5
+    |
+893 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:902:5
+    |
+902 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:949:5
+    |
+949 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/hash.rs:960:5
+    |
+960 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+    --> /home/nathan/verus/source/vstd/std_specs/hash.rs:1010:5
+     |
+1010 |     admit();
+     |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+    --> /home/nathan/verus/source/vstd/std_specs/hash.rs:1022:5
+     |
+1022 |     admit();
+     |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+    --> /home/nathan/verus/source/vstd/std_specs/hash.rs:1077:5
+     |
+1077 |     admit();
+     |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+    --> /home/nathan/verus/source/vstd/std_specs/hash.rs:1206:5
+     |
+1206 |     admit();
+     |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+    --> /home/nathan/verus/source/vstd/std_specs/hash.rs:1286:5
+     |
+1286 |     admit();
+     |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+    --> /home/nathan/verus/source/vstd/std_specs/hash.rs:1293:5
+     |
+1293 |     admit();
+     |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+    --> /home/nathan/verus/source/vstd/std_specs/hash.rs:1329:5
+     |
+1329 |     admit();
+     |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+    --> /home/nathan/verus/source/vstd/std_specs/hash.rs:1338:5
+     |
+1338 |     admit();
+     |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+    --> /home/nathan/verus/source/vstd/std_specs/hash.rs:1381:5
+     |
+1381 |     admit();
+     |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+    --> /home/nathan/verus/source/vstd/std_specs/hash.rs:1389:5
+     |
+1389 |     admit();
+     |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+    --> /home/nathan/verus/source/vstd/std_specs/hash.rs:1428:5
+     |
+1428 |     admit();
+     |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/range.rs:244:13
+    |
+244 |             admit();
+    |             ^^^^^^^
+...
+250 | step_specs!(u8, axiom_spec_range_next_u8);
+    | ----------------------------------------- in this macro invocation
+    |
+    = note: this error originates in the macro `step_specs` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/range.rs:244:13
+    |
+244 |             admit();
+    |             ^^^^^^^
+...
+251 | step_specs!(u16, axiom_spec_range_next_u16);
+    | ------------------------------------------- in this macro invocation
+    |
+    = note: this error originates in the macro `step_specs` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/range.rs:244:13
+    |
+244 |             admit();
+    |             ^^^^^^^
+...
+252 | step_specs!(u32, axiom_spec_range_next_u32);
+    | ------------------------------------------- in this macro invocation
+    |
+    = note: this error originates in the macro `step_specs` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/range.rs:244:13
+    |
+244 |             admit();
+    |             ^^^^^^^
+...
+253 | step_specs!(u64, axiom_spec_range_next_u64);
+    | ------------------------------------------- in this macro invocation
+    |
+    = note: this error originates in the macro `step_specs` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/range.rs:244:13
+    |
+244 |             admit();
+    |             ^^^^^^^
+...
+254 | step_specs!(u128, axiom_spec_range_next_u128);
+    | --------------------------------------------- in this macro invocation
+    |
+    = note: this error originates in the macro `step_specs` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/range.rs:244:13
+    |
+244 |             admit();
+    |             ^^^^^^^
+...
+255 | step_specs!(usize, axiom_spec_range_next_usize);
+    | ----------------------------------------------- in this macro invocation
+    |
+    = note: this error originates in the macro `step_specs` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/range.rs:244:13
+    |
+244 |             admit();
+    |             ^^^^^^^
+...
+256 | step_specs!(i8, axiom_spec_range_next_i8);
+    | ----------------------------------------- in this macro invocation
+    |
+    = note: this error originates in the macro `step_specs` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/range.rs:244:13
+    |
+244 |             admit();
+    |             ^^^^^^^
+...
+257 | step_specs!(i16, axiom_spec_range_next_i16);
+    | ------------------------------------------- in this macro invocation
+    |
+    = note: this error originates in the macro `step_specs` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/range.rs:244:13
+    |
+244 |             admit();
+    |             ^^^^^^^
+...
+258 | step_specs!(i32, axiom_spec_range_next_i32);
+    | ------------------------------------------- in this macro invocation
+    |
+    = note: this error originates in the macro `step_specs` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/range.rs:244:13
+    |
+244 |             admit();
+    |             ^^^^^^^
+...
+259 | step_specs!(i64, axiom_spec_range_next_i64);
+    | ------------------------------------------- in this macro invocation
+    |
+    = note: this error originates in the macro `step_specs` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/range.rs:244:13
+    |
+244 |             admit();
+    |             ^^^^^^^
+...
+260 | step_specs!(i128, axiom_spec_range_next_i128);
+    | --------------------------------------------- in this macro invocation
+    |
+    = note: this error originates in the macro `step_specs` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/range.rs:244:13
+    |
+244 |             admit();
+    |             ^^^^^^^
+...
+261 | step_specs!(isize, axiom_spec_range_next_isize);
+    | ----------------------------------------------- in this macro invocation
+    |
+    = note: this error originates in the macro `step_specs` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/slice.rs:214:5
+    |
+214 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+  --> /home/nathan/verus/source/vstd/std_specs/vec.rs:89:5
+   |
+89 |     admit();
+   |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/vec.rs:320:5
+    |
+320 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/vec.rs:477:5
+    |
+477 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+  --> /home/nathan/verus/source/vstd/std_specs/vecdeque.rs:59:5
+   |
+59 |     admit();
+   |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/vecdeque.rs:258:5
+    |
+258 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/std_specs/vecdeque.rs:371:5
+    |
+371 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+  --> /home/nathan/verus/source/vstd/shared.rs:9:1
+   |
+ 9 | / tokenized_state_machine_vstd!(Dupe<T> {
+10 | |     fields {
+11 | |         #[sharding(storage_option)]
+12 | |         pub storage: Option<T>,
+...  |
+38 | |      fn initialize_one_inductive(post: Self, t: T) { }
+39 | | });
+   | |__^
+   |
+   = note: this error originates in the macro `tokenized_state_machine_vstd` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/rwlock.rs:16:1
+    |
+ 16 | / tokenized_state_machine_vstd!(
+ 17 | | RwLockToks<K, V, Pred: InvariantPredicate<K, V>> {
+ 18 | |     fields {
+ 19 | |         #[sharding(constant)]
+...   |
+235 | | });
+    | |__^
+    |
+    = note: this error originates in the macro `tokenized_state_machine_vstd` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: assume/admit not allowed with --no-cheating
+  --> /home/nathan/verus/source/vstd/rwlock.rs:79:13
+   |
+79 |             require(pre.flag_exc == false);
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+  --> /home/nathan/verus/source/vstd/rwlock.rs:81:13
+   |
+81 |             remove pending_reader -= {()};
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+  --> /home/nathan/verus/source/vstd/rwlock.rs:94:13
+   |
+94 |             remove pending_reader -= {()};
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/rwlock.rs:104:13
+    |
+104 |             require(pre.flag_exc == false);
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/rwlock.rs:115:13
+    |
+115 |             require(pre.flag_rc == 0);
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/rwlock.rs:117:13
+    |
+117 |             remove pending_writer -= Some(());
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/rwlock.rs:132:13
+    |
+132 |             require Pred::inv(pre.k, x);
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/rwlock.rs:133:13
+    |
+133 |             remove writer -= Some(());
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/rwlock.rs:144:13
+    |
+144 |             have reader >= {x};
+    |             ^^^^^^^^^^^^^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/rwlock.rs:151:13
+    |
+151 |             have reader >= {x};
+    |             ^^^^^^^^^^^^^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/rwlock.rs:152:13
+    |
+152 |             have reader >= {y};
+    |             ^^^^^^^^^^^^^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/rwlock.rs:161:13
+    |
+161 |             remove reader -= {x};
+    |             ^^^^^^^^^^^^^^^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+  --> /home/nathan/verus/source/vstd/pervasive.rs:17:5
+   |
+17 |     admit();
+   |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+    --> /home/nathan/verus/source/vstd/set_lib.rs:1488:5
+     |
+1488 |     admit();  // REVIEW, should this be in `set`, or have a proof?
+     |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/string.rs:153:5
+    |
+153 |     admit();
+    |     ^^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/tokens.rs:477:5
+    |
+477 |     assume(false);
+    |     ^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/tokens.rs:486:5
+    |
+486 |     assume(false);
+    |     ^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/tokens.rs:500:5
+    |
+500 |     assume(false);
+    |     ^^^^^^
+
+error: assume/admit not allowed with --no-cheating
+   --> /home/nathan/verus/source/vstd/tokens.rs:507:5
+    |
+507 |     assume(false);
+    |     ^^^^^^
+
+error: could not compile `vstd` (lib) due to 83 previous errors

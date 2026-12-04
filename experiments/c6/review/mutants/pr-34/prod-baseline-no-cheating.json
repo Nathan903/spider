@@ -1,0 +1,46 @@
+{
+  "variant": "baseline-no-cheating",
+  "applied_to": null,
+  "function": null,
+  "argv": [
+    "cargo",
+    "verus",
+    "verify",
+    "-p",
+    "spider-storage",
+    "--config",
+    "patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\"",
+    "--",
+    "--no-cheating"
+  ],
+  "command": "cargo verus verify -p spider-storage --config 'patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\"' -- --no-cheating",
+  "cwd": "/tmp/c6-pr34-eval-JxQvhm9F/pr",
+  "env": {
+    "PATH": "/home/nathan/verus/source/target-verus/release:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+    "CARGO_TARGET_DIR": "/tmp/c6-pr34-eval-JxQvhm9F/target-verus"
+  },
+  "started_at": "2026-12-04T20:04:10.390705+00:00",
+  "duration_seconds": 3.598,
+  "exit": 101,
+  "passed": false,
+  "results": [],
+  "error_lines": [
+    "error: external_body/assume_specification not allowed with --no-cheating",
+    "error: external_body/assume_specification not allowed with --no-cheating",
+    "error: external_body/assume_specification not allowed with --no-cheating",
+    "error: could not compile `spider-storage` (lib) due to 3 previous errors; 2 warnings emitted"
+  ],
+  "forced_storage_reverification": true,
+  "preparation": "os.utime(task.rs, None); no content change; normal trusted vstd artifacts reused",
+  "source_sha256_before": "c303064ae5d6c19ba62b840a3349e42c390b9a64d0b16b8dcc9bbe486bd39405",
+  "source_sha256_after": "c303064ae5d6c19ba62b840a3349e42c390b9a64d0b16b8dcc9bbe486bd39405",
+  "fresh_dependency_attempt": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-baseline-no-cheating.fresh-deps.json",
+  "cached_attempt": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-baseline-no-cheating.cached.json",
+  "lock_sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+  "lock_sha256_after_command": "660bebecf5134399a2b12f921522a7780449ffdff1d3d5eb59f3abf6dc44b330",
+  "lock_sha256_restored": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+  "out": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-baseline-no-cheating.out",
+  "out_sha256": "4043fb571bcaaa7f8f28543c02d4d7a07d285beeb32c82d0cc1b770475729750",
+  "assumption_error_count": 3,
+  "result": "rejects_three_TaskState_assume_specification_contracts"
+}

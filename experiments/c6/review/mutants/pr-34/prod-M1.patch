@@ -1,0 +1,16 @@
+diff --git a/components/spider-storage/src/cache/task.rs b/components/spider-storage/src/cache/task.rs
+--- a/components/spider-storage/src/cache/task.rs
++++ b/components/spider-storage/src/cache/task.rs
+@@ -1227,12 +1227,6 @@
+     {
+         if !self.instance_pool.remove(instance_id) {
+             return Err(TaskOpError::UnknownInstance);
+-        }
+-        if self.state.is_terminal() {
+-            return Err(TaskOpError::AlreadyTerminated(self.state.clone()));
+-        }
+-        if self.state != TaskState::Running {
+-            return Err(TaskOpError::NotRunning);
+         }
+         self.state = TaskState::Succeeded;
+         Ok(())

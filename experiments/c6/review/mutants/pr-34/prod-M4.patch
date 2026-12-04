@@ -1,0 +1,14 @@
+diff --git a/components/spider-storage/src/cache/task.rs b/components/spider-storage/src/cache/task.rs
+--- a/components/spider-storage/src/cache/task.rs
++++ b/components/spider-storage/src/cache/task.rs
+@@ -1412,9 +1412,7 @@
+             !is_terminal_state(old(self).state) ==> final(self).state == TaskState::Cancelled,
+             allowed_step(old(self).state, final(self).state),
+     {
+-        if !self.state.is_terminal() {
+-            self.state = TaskState::Cancelled;
+-        }
++        self.state = TaskState::Cancelled;
+     }
+ }
+ 

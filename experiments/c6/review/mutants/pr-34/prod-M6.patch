@@ -1,0 +1,12 @@
+diff --git a/components/spider-storage/src/cache/task.rs b/components/spider-storage/src/cache/task.rs
+--- a/components/spider-storage/src/cache/task.rs
++++ b/components/spider-storage/src/cache/task.rs
+@@ -1334,7 +1334,7 @@
+             ),
+     {
+         let existed = self.instance_pool.remove(instance_id);
+-        if existed && self.state == TaskState::Running && self.instance_pool.is_empty() {
++        if existed && self.instance_pool.is_empty() {
+             // NOTE: We should not reset the task state to [`TaskState::Ready`] if:
+             // * The task instance is not found in the instance pool, meaning that it may have
+             //   already been removed.

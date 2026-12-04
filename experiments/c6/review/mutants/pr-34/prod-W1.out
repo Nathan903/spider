@@ -1,0 +1,17 @@
+cwd: /tmp/c6-pr34-eval-JxQvhm9F/mutant-W1
+CARGO_TARGET_DIR=/tmp/c6-pr34-eval-JxQvhm9F/target-verus
+PATH=/home/nathan/verus/source/target-verus/release:$PATH cargo verus verify -p spider-storage --config patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\"
+
+    Checking spider-storage v0.1.0-dev (/tmp/c6-pr34-eval-JxQvhm9F/mutant-W1/components/spider-storage)
+warning: Verus doesn't known how to handle this automatically derived item; ignoring it
+  --> components/spider-storage/src/cache/tree/event.rs:28:10
+   |
+28 | #[derive(strum::IntoStaticStr)]
+   |          ^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this warning originates in the derive macro `strum::IntoStaticStr` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+verification results:: 23 verified, 0 errors
+warning: `spider-storage` (lib) generated 2 warnings (1 duplicate)
+verification results:: 0 verified, 0 errors
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.49s

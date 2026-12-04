@@ -1,0 +1,1169 @@
+{
+  "pr": 34,
+  "evaluated_at": "2026-12-04T20:05:00.765600+00:00",
+  "source": {
+    "bare_repository": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/spider",
+    "main": "38a6fd81d50e87e227c26e516d23b4ce0ce3b5b1",
+    "pr34": "46a3d50f831832ed21e0aac6a16cb46eaa0b13f9",
+    "archive_root": "/tmp/c6-pr34-eval-JxQvhm9F",
+    "archive_commands": [
+      "git --git-dir=/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/spider archive pr-34 | tar -x -C /tmp/c6-pr34-eval-JxQvhm9F/pr",
+      "git --git-dir=/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/spider archive main | tar -x -C /tmp/c6-pr34-eval-JxQvhm9F/main"
+    ],
+    "pr_body": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.body.json",
+    "diff": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.diff.patch",
+    "task_sha256": "c303064ae5d6c19ba62b840a3349e42c390b9a64d0b16b8dcc9bbe486bd39405",
+    "task_spec_sha256": "a4cca51635cf488dbae60800f9aec2cbbd1a24db334a3b82126f7b7d2acce9a0",
+    "baseline_registry_lock_preserved": "/tmp/c6-pr34-eval-JxQvhm9F/Cargo.lock.pr34.registry.original",
+    "baseline_lock_restored_sha256": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+    "design_contract": "/home/nathan/c6exp/archive-worktree/experiments/c6/notionsdoc.md:1096",
+    "design_operations": "/home/nathan/c6exp/archive-worktree/experiments/c6/notionsdoc.md:1246-1266"
+  },
+  "baseline": {
+    "verification": {
+      "variant": "baseline",
+      "applied_to": null,
+      "function": null,
+      "result": "clean_archive_verification",
+      "command": "cargo verus verify -p spider-storage --config patch.crates-io.vstd.path=\\\"/home/nathan/verus/source/vstd\\\"",
+      "argv": [
+        "cargo",
+        "verus",
+        "verify",
+        "-p",
+        "spider-storage",
+        "--config",
+        "patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\""
+      ],
+      "cwd": "/tmp/c6-pr34-eval-JxQvhm9F/pr",
+      "env": {
+        "PATH": "/home/nathan/verus/source/target-verus/release:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+        "CARGO_TARGET_DIR": "/tmp/c6-pr34-eval-JxQvhm9F/target-verus"
+      },
+      "started_at": "2026-12-04T19:57:49.673263+00:00",
+      "duration_seconds": 67.037,
+      "exit": 0,
+      "results": [
+        [
+          "1608",
+          "0"
+        ],
+        [
+          "23",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ]
+      ],
+      "passed": true,
+      "error_lines": [],
+      "verification_failed": false,
+      "source_sha256": "c303064ae5d6c19ba62b840a3349e42c390b9a64d0b16b8dcc9bbe486bd39405",
+      "original_source_sha256": "c303064ae5d6c19ba62b840a3349e42c390b9a64d0b16b8dcc9bbe486bd39405",
+      "lock_sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_sha256_after_command": "660bebecf5134399a2b12f921522a7780449ffdff1d3d5eb59f3abf6dc44b330",
+      "lock_sha256_restored": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_original_preserved": "/tmp/c6-pr34-eval-JxQvhm9F/Cargo.lock.pr34.registry.original",
+      "out": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-baseline.out",
+      "out_sha256": "155dfdf94a46431df635c87b95a44fb74b3759512a23869ebc9b77831b9dc71d"
+    },
+    "spider_storage_lib_verified": 23,
+    "spider_storage_lib_errors": 0,
+    "spider_storage_bin_verified": 0,
+    "spider_storage_bin_errors": 0,
+    "vstd_dependency_verified": 1608,
+    "method_body_inventory": {
+      "exec": 19,
+      "proof": 4
+    },
+    "tool_version": "Verus\n  Version: 0.2026.05.03.8b81855.dirty\n  Profile: release\n  Platform: linux_aarch64\n  Toolchain: 1.95.0-aarch64-unknown-linux-gnu\n\n",
+    "verus_git_head": "8b818557779fbdf85fa6cbff10b8b35f86cddd4e",
+    "normal_verus_warning": "unhandled strum::IntoStaticStr derive in cache/tree/event.rs:28 is ignored (outside the verified core)",
+    "required_warning_patterns": {
+      "automatically_chose_triggers": 0,
+      "deprecated_Set_finite": 0,
+      "deprecated_Set_new_assuming_finite": 0
+    },
+    "no_cheating": {
+      "variant": "baseline-no-cheating",
+      "applied_to": null,
+      "function": null,
+      "argv": [
+        "cargo",
+        "verus",
+        "verify",
+        "-p",
+        "spider-storage",
+        "--config",
+        "patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\"",
+        "--",
+        "--no-cheating"
+      ],
+      "command": "cargo verus verify -p spider-storage --config 'patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\"' -- --no-cheating",
+      "cwd": "/tmp/c6-pr34-eval-JxQvhm9F/pr",
+      "env": {
+        "PATH": "/home/nathan/verus/source/target-verus/release:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+        "CARGO_TARGET_DIR": "/tmp/c6-pr34-eval-JxQvhm9F/target-verus"
+      },
+      "started_at": "2026-12-04T20:04:10.390705+00:00",
+      "duration_seconds": 3.598,
+      "exit": 101,
+      "passed": false,
+      "results": [],
+      "error_lines": [
+        "error: external_body/assume_specification not allowed with --no-cheating",
+        "error: external_body/assume_specification not allowed with --no-cheating",
+        "error: external_body/assume_specification not allowed with --no-cheating",
+        "error: could not compile `spider-storage` (lib) due to 3 previous errors; 2 warnings emitted"
+      ],
+      "forced_storage_reverification": true,
+      "preparation": "os.utime(task.rs, None); no content change; normal trusted vstd artifacts reused",
+      "source_sha256_before": "c303064ae5d6c19ba62b840a3349e42c390b9a64d0b16b8dcc9bbe486bd39405",
+      "source_sha256_after": "c303064ae5d6c19ba62b840a3349e42c390b9a64d0b16b8dcc9bbe486bd39405",
+      "fresh_dependency_attempt": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-baseline-no-cheating.fresh-deps.json",
+      "cached_attempt": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-baseline-no-cheating.cached.json",
+      "lock_sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_sha256_after_command": "660bebecf5134399a2b12f921522a7780449ffdff1d3d5eb59f3abf6dc44b330",
+      "lock_sha256_restored": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "out": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-baseline-no-cheating.out",
+      "out_sha256": "4043fb571bcaaa7f8f28543c02d4d7a07d285beeb32c82d0cc1b770475729750",
+      "assumption_error_count": 3,
+      "result": "rejects_three_TaskState_assume_specification_contracts"
+    },
+    "cache_caveat": "The first strict-mode command exited 0 without verification because Cargo reused normal artifacts. A completely fresh target instead rejected 83 trusted-vstd assumptions before reaching storage (saved as prod-baseline-no-cheating.fresh-deps.*). The authoritative crate-local check reuses the normally verified/trusted vstd artifacts and touches only task.rs mtime, with identical source hash, to force storage verification; it rejects exactly three TaskState contracts.",
+    "no_cheating_fresh_dependencies": {
+      "variant": "baseline-no-cheating",
+      "applied_to": null,
+      "function": null,
+      "argv": [
+        "cargo",
+        "verus",
+        "verify",
+        "-p",
+        "spider-storage",
+        "--config",
+        "patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\"",
+        "--",
+        "--no-cheating"
+      ],
+      "command": "cargo verus verify -p spider-storage --config 'patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\"' -- --no-cheating",
+      "cwd": "/tmp/c6-pr34-eval-JxQvhm9F/pr",
+      "env": {
+        "PATH": "/home/nathan/verus/source/target-verus/release:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+        "CARGO_TARGET_DIR": "/tmp/c6-pr34-eval-JxQvhm9F/target-verus-no-cheating-fresh"
+      },
+      "started_at": "2026-12-04T20:00:50.618985+00:00",
+      "duration_seconds": 56.1,
+      "exit": 101,
+      "passed": false,
+      "results": [],
+      "error_lines": [
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: assume/admit not allowed with --no-cheating",
+        "error: could not compile `vstd` (lib) due to 83 previous errors"
+      ],
+      "fresh_target": true,
+      "cached_attempt": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-baseline-no-cheating.cached.json",
+      "lock_sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_sha256_after_command": "660bebecf5134399a2b12f921522a7780449ffdff1d3d5eb59f3abf6dc44b330",
+      "lock_sha256_restored": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "out": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-baseline-no-cheating.fresh-deps.out",
+      "out_sha256": "c8bfcfb2c013e6d411f75dbea56d9fc31bfa17945b2b00166a8ac20af057df90",
+      "result": "fresh_target_rejects_trusted_vstd_assumptions_before_storage",
+      "vstd_errors_reported": 83
+    }
+  },
+  "assumptions": {
+    "taskstate_function_contract_count": 3,
+    "taskstate_function_contracts": [
+      {
+        "item": "TaskState::is_terminal",
+        "contract": "exactly Succeeded, Failed, Cancelled",
+        "source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:975-978",
+        "implementation": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-core/src/task/mod.rs:51-62"
+      },
+      {
+        "item": "TaskState::PartialEq::eq",
+        "contract": "variant equality; Failed message equality by string value",
+        "source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:980-986",
+        "implementation": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-core/src/task/mod.rs:41-49"
+      },
+      {
+        "item": "TaskState::Clone::clone",
+        "contract": "cloned state is equal by spec_state_eq",
+        "source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:988-991",
+        "implementation": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-core/src/task/mod.rs:41-49"
+      }
+    ],
+    "other_trusted_boundaries": [
+      "vstd standard-library specifications, including HashSet, String, and the verifier/compiler/SMT toolchain",
+      "TdlContext and TimeoutPolicy are opaque external type specifications (task.rs:965-973), not extra C6 axioms or verified context/timeout implementations",
+      "async wrappers and tokio Mutex behavior, correct invocation and precondition preservation, and construction plumbing are outside Verus",
+      "TaskOpError to CacheError conversion and public-wrapper error plumbing are unverified"
+    ],
+    "c6_or_one_success_assumed": false
+  },
+  "verified_code_linkage": {
+    "kind": "production_bodies_directly_in_verus_macros_not_copied_or_extracted",
+    "runtime_uses_same_bodies": true,
+    "instance_pool": {
+      "source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:830-915",
+      "methods": [
+        "create",
+        "is_full",
+        "add",
+        "remove",
+        "contains",
+        "is_empty"
+      ]
+    },
+    "retry_counter": {
+      "source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:917-955",
+      "methods": [
+        "new",
+        "retry"
+      ]
+    },
+    "task_control_block_base": {
+      "source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:1026-1419",
+      "methods": [
+        "initial_state",
+        "termination_initial_state",
+        "register_task_instance",
+        "ensure_registrable",
+        "add_task_instance",
+        "admit_success",
+        "succeed_task_instance",
+        "fail_task_instance",
+        "force_remove_task_instance",
+        "complete_parent",
+        "cancel_non_terminal"
+      ]
+    },
+    "unverified": [
+      {
+        "item": "SharedTaskControlBlock async wrappers",
+        "source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:403-697"
+      },
+      {
+        "item": "SharedTerminationTaskControlBlock async wrappers and constructor",
+        "source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:717-827"
+      },
+      {
+        "item": "From<TaskOpError> for CacheError",
+        "source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:1423-1445"
+      },
+      {
+        "item": "TaskGraph construction, output/input plumbing, job cache and GC/caller logic",
+        "source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:50-335,1462-1510"
+      }
+    ],
+    "success_preconditions": {
+      "succeed_and_fail_have_requires": false,
+      "explanation": "Running, live-ID and terminal guards are checked in actual bodies, not assumed as requires. Success returns Ok only from old Running and sets Succeeded; unknown is rejected first.",
+      "source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:1204-1239,1264-1315"
+    },
+    "registration_preconditions": {
+      "add_task_instance_requires": [
+        "nonterminal",
+        "Ready or Running",
+        "pool below limit"
+      ],
+      "verified_internal_caller": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:1063-1080",
+      "unverified_regular_wrapper": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:416-429",
+      "manual_audit": "ensure_registrable, fetch_inputs, and add_task_instance run under one live mutex guard. fetch_inputs only borrows the TCB and does not write task state/pool/retries; the wrapper itself is not verified."
+    },
+    "base_operation_callsite_audit": {
+      "count": 13,
+      "task_rs_lines": [
+        421,
+        423,
+        450,
+        460,
+        466,
+        508,
+        561,
+        578,
+        737,
+        756,
+        777,
+        787,
+        793
+      ],
+      "all_current_calls_under_corresponding_task_mutex": true,
+      "qualification": "Not all calls are immediately adjacent to lock(): regular registration spans input awaits; success holds its task guard through output writes and a successor loop with a separately held child guard."
+    },
+    "constructor_gap": "Verified helpers return initial states and pool/retry values, but storing and wiring them occurs in unverified constructors (task.rs:678-690 and 814-821). Thus the PR statement that every state/pool/retry write is inside verified methods/initializers is broader than the mechanically checked boundary.",
+    "production_mutants_caught": 6,
+    "production_mutants_total": 6,
+    "async_wrapper_mutant_caught": false,
+    "model_side_mutations": "not applicable: there is no separate executable task-state implementation model"
+  },
+  "mutations": [
+    {
+      "variant": "M1",
+      "applied_to": "components/spider-storage/src/cache/task.rs",
+      "function": "TaskControlBlockBase::succeed_task_instance",
+      "patch": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-M1.patch",
+      "patch_applies_cleanly": true,
+      "patch_sha256": "f2ae45bc05beaae5e34b275a34e99a5d3f3300c1481baf79ec23e59ead48145b",
+      "specification_changed": false,
+      "replacement_matches": 1,
+      "result": "detected_by_postcondition",
+      "command": "cargo verus verify -p spider-storage --config patch.crates-io.vstd.path=\\\"/home/nathan/verus/source/vstd\\\"",
+      "argv": [
+        "cargo",
+        "verus",
+        "verify",
+        "-p",
+        "spider-storage",
+        "--config",
+        "patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\""
+      ],
+      "cwd": "/tmp/c6-pr34-eval-JxQvhm9F/mutant-M1",
+      "env": {
+        "PATH": "/home/nathan/verus/source/target-verus/release:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+        "CARGO_TARGET_DIR": "/tmp/c6-pr34-eval-JxQvhm9F/target-verus"
+      },
+      "started_at": "2026-12-04T19:58:57.204350+00:00",
+      "duration_seconds": 3.925,
+      "exit": 101,
+      "results": [
+        [
+          "22",
+          "1"
+        ]
+      ],
+      "passed": false,
+      "error_lines": [
+        "error: postcondition not satisfied",
+        "error: postcondition not satisfied",
+        "error: could not compile `spider-storage` (lib) due to 2 previous errors; 2 warnings emitted"
+      ],
+      "verification_failed": true,
+      "source_sha256": "5e9925d2fc3ebc90424c1cc24b066a41e74f9eacf2b9d3582a7e0091660c8532",
+      "original_source_sha256": "c303064ae5d6c19ba62b840a3349e42c390b9a64d0b16b8dcc9bbe486bd39405",
+      "lock_sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_sha256_after_command": "660bebecf5134399a2b12f921522a7780449ffdff1d3d5eb59f3abf6dc44b330",
+      "lock_sha256_restored": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_original_preserved": "/tmp/c6-pr34-eval-JxQvhm9F/Cargo.lock.pr34.registry.original",
+      "out": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-M1.out",
+      "out_sha256": "931095b728d69ad232828cd2d351c2ec816d8530ab4575b9939c33fe5e1e0da0",
+      "claim": "one success per task",
+      "edit": "drop terminal and NotRunning guards; keep live-ID removal",
+      "violated_postcondition_source_lines": [
+        1209,
+        1211
+      ],
+      "patch_rechecked_against_pr34_archive": true,
+      "spec_only_file_sha256_unchanged": true,
+      "patch_reverse_check": true
+    },
+    {
+      "variant": "M2",
+      "applied_to": "components/spider-storage/src/cache/task.rs",
+      "function": "TaskControlBlockBase::ensure_registrable",
+      "patch": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-M2.patch",
+      "patch_applies_cleanly": true,
+      "patch_sha256": "69b025f62a8b5862ae250d8aa79f14b48f462c3624fbff2801adbecd5dcf583d",
+      "specification_changed": false,
+      "replacement_matches": 1,
+      "result": "detected_by_postcondition",
+      "command": "cargo verus verify -p spider-storage --config patch.crates-io.vstd.path=\\\"/home/nathan/verus/source/vstd\\\"",
+      "argv": [
+        "cargo",
+        "verus",
+        "verify",
+        "-p",
+        "spider-storage",
+        "--config",
+        "patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\""
+      ],
+      "cwd": "/tmp/c6-pr34-eval-JxQvhm9F/mutant-M2",
+      "env": {
+        "PATH": "/home/nathan/verus/source/target-verus/release:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+        "CARGO_TARGET_DIR": "/tmp/c6-pr34-eval-JxQvhm9F/target-verus"
+      },
+      "started_at": "2026-12-04T19:59:01.201796+00:00",
+      "duration_seconds": 4.557,
+      "exit": 101,
+      "results": [
+        [
+          "22",
+          "1"
+        ]
+      ],
+      "passed": false,
+      "error_lines": [
+        "error: postcondition not satisfied",
+        "error: postcondition not satisfied",
+        "error: could not compile `spider-storage` (lib) due to 2 previous errors; 2 warnings emitted"
+      ],
+      "verification_failed": true,
+      "source_sha256": "22fee47b684cafa6fdc9f734047669dbb4882a7b592d53ab12d3e46467d2c2ef",
+      "original_source_sha256": "c303064ae5d6c19ba62b840a3349e42c390b9a64d0b16b8dcc9bbe486bd39405",
+      "lock_sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_sha256_after_command": "660bebecf5134399a2b12f921522a7780449ffdff1d3d5eb59f3abf6dc44b330",
+      "lock_sha256_restored": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_original_preserved": "/tmp/c6-pr34-eval-JxQvhm9F/Cargo.lock.pr34.registry.original",
+      "out": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-M2.out",
+      "out_sha256": "8ece8872e281fe2438dab22a70fd862b0256c0ce35ffef76cb96c94b531ab7db",
+      "claim": "terminal registration rejected",
+      "edit": "allow terminal states through the readiness guard and remove terminal rejection",
+      "violated_postcondition_source_lines": [
+        1095,
+        1100
+      ],
+      "patch_rechecked_against_pr34_archive": true,
+      "spec_only_file_sha256_unchanged": true,
+      "patch_reverse_check": true
+    },
+    {
+      "variant": "M3",
+      "applied_to": "components/spider-storage/src/cache/task.rs",
+      "function": "TaskControlBlockBase::succeed_task_instance",
+      "patch": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-M3.patch",
+      "patch_applies_cleanly": true,
+      "patch_sha256": "7d2f4637e406992fca83f5d0a8ebb7f8a086fddb83509bf6161b5076018897c1",
+      "specification_changed": false,
+      "replacement_matches": 1,
+      "result": "detected_by_postcondition",
+      "command": "cargo verus verify -p spider-storage --config patch.crates-io.vstd.path=\\\"/home/nathan/verus/source/vstd\\\"",
+      "argv": [
+        "cargo",
+        "verus",
+        "verify",
+        "-p",
+        "spider-storage",
+        "--config",
+        "patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\""
+      ],
+      "cwd": "/tmp/c6-pr34-eval-JxQvhm9F/mutant-M3",
+      "env": {
+        "PATH": "/home/nathan/verus/source/target-verus/release:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+        "CARGO_TARGET_DIR": "/tmp/c6-pr34-eval-JxQvhm9F/target-verus"
+      },
+      "started_at": "2026-12-04T19:59:05.806316+00:00",
+      "duration_seconds": 4.668,
+      "exit": 101,
+      "results": [
+        [
+          "22",
+          "1"
+        ]
+      ],
+      "passed": false,
+      "error_lines": [
+        "error: postcondition not satisfied",
+        "error: postcondition not satisfied",
+        "error: postcondition not satisfied",
+        "error: could not compile `spider-storage` (lib) due to 3 previous errors; 2 warnings emitted"
+      ],
+      "verification_failed": true,
+      "source_sha256": "42bd7e57af495eba30bc75120abdf1a10ef49dc040679fbff807b1b417417823",
+      "original_source_sha256": "c303064ae5d6c19ba62b840a3349e42c390b9a64d0b16b8dcc9bbe486bd39405",
+      "lock_sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_sha256_after_command": "660bebecf5134399a2b12f921522a7780449ffdff1d3d5eb59f3abf6dc44b330",
+      "lock_sha256_restored": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_original_preserved": "/tmp/c6-pr34-eval-JxQvhm9F/Cargo.lock.pr34.registry.original",
+      "out": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-M3.out",
+      "out_sha256": "755405a2e23addf4e61334e58b5fe3a37068450d726c29dfd0eb55ed14c3c2e4",
+      "claim": "unknown instance rejected",
+      "edit": "ignore the result of instance removal in success",
+      "violated_postcondition_source_lines": [
+        1213
+      ],
+      "patch_rechecked_against_pr34_archive": true,
+      "spec_only_file_sha256_unchanged": true,
+      "patch_reverse_check": true
+    },
+    {
+      "variant": "M4",
+      "applied_to": "components/spider-storage/src/cache/task.rs",
+      "function": "TaskControlBlockBase::cancel_non_terminal",
+      "patch": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-M4.patch",
+      "patch_applies_cleanly": true,
+      "patch_sha256": "9e90b9d794d34a01d1d18b56a1c0b9d154e96f67d8a8264cd4d6ddf50070f0eb",
+      "specification_changed": false,
+      "replacement_matches": 1,
+      "result": "detected_by_postcondition",
+      "command": "cargo verus verify -p spider-storage --config patch.crates-io.vstd.path=\\\"/home/nathan/verus/source/vstd\\\"",
+      "argv": [
+        "cargo",
+        "verus",
+        "verify",
+        "-p",
+        "spider-storage",
+        "--config",
+        "patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\""
+      ],
+      "cwd": "/tmp/c6-pr34-eval-JxQvhm9F/mutant-M4",
+      "env": {
+        "PATH": "/home/nathan/verus/source/target-verus/release:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+        "CARGO_TARGET_DIR": "/tmp/c6-pr34-eval-JxQvhm9F/target-verus"
+      },
+      "started_at": "2026-12-04T19:59:10.512463+00:00",
+      "duration_seconds": 4.679,
+      "exit": 101,
+      "results": [
+        [
+          "22",
+          "1"
+        ]
+      ],
+      "passed": false,
+      "error_lines": [
+        "error: postcondition not satisfied",
+        "error: postcondition not satisfied",
+        "error: could not compile `spider-storage` (lib) due to 2 previous errors; 2 warnings emitted"
+      ],
+      "verification_failed": true,
+      "source_sha256": "5019e511d41b2bbe700da860550c8bb4631e52e3d823aa52a10d72783be675d8",
+      "original_source_sha256": "c303064ae5d6c19ba62b840a3349e42c390b9a64d0b16b8dcc9bbe486bd39405",
+      "lock_sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_sha256_after_command": "660bebecf5134399a2b12f921522a7780449ffdff1d3d5eb59f3abf6dc44b330",
+      "lock_sha256_restored": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_original_preserved": "/tmp/c6-pr34-eval-JxQvhm9F/Cargo.lock.pr34.registry.original",
+      "out": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-M4.out",
+      "out_sha256": "f0c5dd3ee9d7c7c217deb308c8b47ba273eebd38e417b65221b1131a1b0b703c",
+      "claim": "terminal absorption",
+      "edit": "cancel unconditionally in the base method",
+      "violated_postcondition_source_lines": [
+        1411,
+        1413
+      ],
+      "patch_rechecked_against_pr34_archive": true,
+      "spec_only_file_sha256_unchanged": true,
+      "patch_reverse_check": true
+    },
+    {
+      "variant": "M5",
+      "applied_to": "components/spider-storage/src/cache/task.rs",
+      "function": "TaskControlBlockBase::ensure_registrable",
+      "patch": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-M5.patch",
+      "patch_applies_cleanly": true,
+      "patch_sha256": "dba33fc6b3db3840fddbf9de8fd4ae652b5e5c11e8358e27e54419b44a7b97f1",
+      "specification_changed": false,
+      "replacement_matches": 1,
+      "result": "detected_by_postcondition",
+      "command": "cargo verus verify -p spider-storage --config patch.crates-io.vstd.path=\\\"/home/nathan/verus/source/vstd\\\"",
+      "argv": [
+        "cargo",
+        "verus",
+        "verify",
+        "-p",
+        "spider-storage",
+        "--config",
+        "patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\""
+      ],
+      "cwd": "/tmp/c6-pr34-eval-JxQvhm9F/mutant-M5",
+      "env": {
+        "PATH": "/home/nathan/verus/source/target-verus/release:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+        "CARGO_TARGET_DIR": "/tmp/c6-pr34-eval-JxQvhm9F/target-verus"
+      },
+      "started_at": "2026-12-04T19:59:15.267657+00:00",
+      "duration_seconds": 4.649,
+      "exit": 101,
+      "results": [
+        [
+          "22",
+          "1"
+        ]
+      ],
+      "passed": false,
+      "error_lines": [
+        "error: postcondition not satisfied",
+        "error: postcondition not satisfied",
+        "error: could not compile `spider-storage` (lib) due to 2 previous errors; 2 warnings emitted"
+      ],
+      "verification_failed": true,
+      "source_sha256": "0dfbd6dc9eed41e16cdd718b83aad0adfd41b5a525210e99b16b6be545bcc1b9",
+      "original_source_sha256": "c303064ae5d6c19ba62b840a3349e42c390b9a64d0b16b8dcc9bbe486bd39405",
+      "lock_sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_sha256_after_command": "660bebecf5134399a2b12f921522a7780449ffdff1d3d5eb59f3abf6dc44b330",
+      "lock_sha256_restored": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_original_preserved": "/tmp/c6-pr34-eval-JxQvhm9F/Cargo.lock.pr34.registry.original",
+      "out": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-M5.out",
+      "out_sha256": "4523def0f5aa5705bd6d440f19e28bd6a4afa50b407efd3ed0f2ef99a4e8eb0d",
+      "claim": "Pending cannot register",
+      "edit": "include Pending in registrable states",
+      "violated_postcondition_source_lines": [
+        1096,
+        1104
+      ],
+      "patch_rechecked_against_pr34_archive": true,
+      "spec_only_file_sha256_unchanged": true,
+      "patch_reverse_check": true
+    },
+    {
+      "variant": "M6",
+      "applied_to": "components/spider-storage/src/cache/task.rs",
+      "function": "TaskControlBlockBase::force_remove_task_instance",
+      "patch": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-M6.patch",
+      "patch_applies_cleanly": true,
+      "patch_sha256": "b3a9ca20c47ddccd56c3dccc7e8e51b128b4a60b612bf305164585b862dd4dd8",
+      "specification_changed": false,
+      "replacement_matches": 1,
+      "result": "detected_by_postcondition",
+      "command": "cargo verus verify -p spider-storage --config patch.crates-io.vstd.path=\\\"/home/nathan/verus/source/vstd\\\"",
+      "argv": [
+        "cargo",
+        "verus",
+        "verify",
+        "-p",
+        "spider-storage",
+        "--config",
+        "patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\""
+      ],
+      "cwd": "/tmp/c6-pr34-eval-JxQvhm9F/mutant-M6",
+      "env": {
+        "PATH": "/home/nathan/verus/source/target-verus/release:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+        "CARGO_TARGET_DIR": "/tmp/c6-pr34-eval-JxQvhm9F/target-verus"
+      },
+      "started_at": "2026-12-04T19:59:19.990401+00:00",
+      "duration_seconds": 4.425,
+      "exit": 101,
+      "results": [
+        [
+          "22",
+          "1"
+        ]
+      ],
+      "passed": false,
+      "error_lines": [
+        "error: postcondition not satisfied",
+        "error: postcondition not satisfied",
+        "error: could not compile `spider-storage` (lib) due to 2 previous errors; 2 warnings emitted"
+      ],
+      "verification_failed": true,
+      "source_sha256": "5f0a72b5703650e6e73c3a063da8ef8891d17ba067f14135aba2d34e85546d26",
+      "original_source_sha256": "c303064ae5d6c19ba62b840a3349e42c390b9a64d0b16b8dcc9bbe486bd39405",
+      "lock_sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_sha256_after_command": "660bebecf5134399a2b12f921522a7780449ffdff1d3d5eb59f3abf6dc44b330",
+      "lock_sha256_restored": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_original_preserved": "/tmp/c6-pr34-eval-JxQvhm9F/Cargo.lock.pr34.registry.original",
+      "out": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-M6.out",
+      "out_sha256": "ad23adc4da6706687dfc037f8db56b74b6518a0514ffdabc11ccbd7573d0d2f2",
+      "claim": "terminal absorption",
+      "edit": "drop Running guard from last-instance force removal",
+      "violated_postcondition_source_lines": [
+        1328,
+        1331
+      ],
+      "patch_rechecked_against_pr34_archive": true,
+      "spec_only_file_sha256_unchanged": true,
+      "patch_reverse_check": true
+    },
+    {
+      "variant": "W1",
+      "applied_to": "components/spider-storage/src/cache/task.rs",
+      "function": "SharedTaskControlBlock::cancel_non_terminal",
+      "patch": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-W1.patch",
+      "patch_applies_cleanly": true,
+      "patch_sha256": "2ffe83440aae784ff21308791c1827563061edcc9ee929eeb7bbaf1da39babb0",
+      "specification_changed": false,
+      "replacement_matches": 2,
+      "result": "survived_verification",
+      "command": "cargo verus verify -p spider-storage --config patch.crates-io.vstd.path=\\\"/home/nathan/verus/source/vstd\\\"",
+      "argv": [
+        "cargo",
+        "verus",
+        "verify",
+        "-p",
+        "spider-storage",
+        "--config",
+        "patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\""
+      ],
+      "cwd": "/tmp/c6-pr34-eval-JxQvhm9F/mutant-W1",
+      "env": {
+        "PATH": "/home/nathan/verus/source/target-verus/release:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+        "CARGO_TARGET_DIR": "/tmp/c6-pr34-eval-JxQvhm9F/target-verus"
+      },
+      "started_at": "2026-12-04T19:59:24.457373+00:00",
+      "duration_seconds": 9.852,
+      "exit": 0,
+      "results": [
+        [
+          "23",
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ]
+      ],
+      "passed": true,
+      "error_lines": [],
+      "verification_failed": false,
+      "source_sha256": "a266070d5717c14900ef9854a5ea84cbd413efb44bf1d57fce3055aeceb903da",
+      "original_source_sha256": "c303064ae5d6c19ba62b840a3349e42c390b9a64d0b16b8dcc9bbe486bd39405",
+      "lock_sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_sha256_after_command": "660bebecf5134399a2b12f921522a7780449ffdff1d3d5eb59f3abf6dc44b330",
+      "lock_sha256_restored": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+      "lock_original_preserved": "/tmp/c6-pr34-eval-JxQvhm9F/Cargo.lock.pr34.registry.original",
+      "out": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-W1.out",
+      "out_sha256": "426f15b968e3ec3ee43c766f68b2ba4de4eb00e8cccf979665044d16f50849f0",
+      "claim": "terminal absorption in async wrapper",
+      "edit": "regular-task async cancel assigns Cancelled directly, keeping its mutex",
+      "violated_postcondition_source_lines": [],
+      "patch_rechecked_against_pr34_archive": true,
+      "spec_only_file_sha256_unchanged": true,
+      "patch_reverse_check": true
+    }
+  ],
+  "sequence_theorem": {
+    "has_history_theorem_under_table_convention": true,
+    "kind": "arbitrary_TaskState_sequences_satisfying_allowed_step",
+    "allowed_step": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task_spec.rs:64-86",
+    "terminal_absorption": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task_spec.rs:98-127",
+    "no_second_success": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task_spec.rs:129-151",
+    "claim": "After Running->Succeeded, no later pre-state in an allowed-step sequence can be Running. A later Ok base success would require exactly that Running pre-state.",
+    "not_assuming_c6": "is_step_sequence is a premise of a generic sequence lemma, while production method contracts separately establish allowed_step. It is not an axiom that production executions satisfy C6.",
+    "no_formal_whole_program_refinement": true,
+    "gap": "No event-labelled production execution/history or ghost success counter is constructed, and no theorem proves that async/mutex executions produce the input sequence. That linkage is a source audit plus mutex/constructor/caller premises. W1 still passes while violating terminal absorption even with its mutex held.",
+    "state_relation_scope": "The relation is unlabelled and includes state stutters; by itself it cannot count accepted successes (a second Succeeded->Succeeded would be a stutter). The checked result.is_ok()->old Running contract is essential to the one-success argument."
+  },
+  "omitted_transitions": {
+    "explicitly_named_count": 3,
+    "transitions": [
+      "Pending -> Cancelled",
+      "Ready -> Cancelled",
+      "Running -> Ready by last-live-instance removal without consuming a retry"
+    ],
+    "evidence": "PR body section C6 as written explicitly names Pending/Ready cancellation and last-instance dead-EM removal; allowed_step includes them and existing main implements them.",
+    "wording_caveat": "The body says C6 is not false but its arrow chain is incomplete, and remaining claims hold as written. This identifies all three omissions, but the not-false sentence needs the interpretation that the short arrow list is non-exhaustive. It is not an unqualified statement that every listed transition is complete.",
+    "specification_changed_to_accept_mutants": false
+  },
+  "production_changes": {
+    "files": [
+      {
+        "file": "Cargo.lock",
+        "added": 86,
+        "deleted": 5,
+        "classification": "cargo_configuration_or_lock"
+      },
+      {
+        "file": "Cargo.toml",
+        "added": 1,
+        "deleted": 0,
+        "classification": "cargo_configuration_or_lock"
+      },
+      {
+        "file": "components/spider-storage/Cargo.toml",
+        "added": 13,
+        "deleted": 0,
+        "classification": "cargo_configuration_or_lock"
+      },
+      {
+        "file": "components/spider-storage/src/cache/mod.rs",
+        "added": 1,
+        "deleted": 0,
+        "classification": "application_module_declaration"
+      },
+      {
+        "file": "components/spider-storage/src/cache/task.rs",
+        "added": 388,
+        "deleted": 100,
+        "classification": "application_bearing_source_with_verus_contracts"
+      },
+      {
+        "file": "components/spider-storage/src/cache/task_spec.rs",
+        "added": 153,
+        "deleted": 0,
+        "classification": "proof_only_source"
+      }
+    ],
+    "whole_pr_added": 642,
+    "whole_pr_deleted": 105,
+    "raw_src_added": 542,
+    "raw_src_deleted": 100,
+    "application_bearing_src_added": 389,
+    "application_bearing_src_deleted": 100,
+    "proof_only_src_added": 153,
+    "proof_only_src_deleted": 0,
+    "table_convention": "+389 / -100 application-bearing source (task.rs +388/-100 and cache/mod.rs +1); task_spec.rs +153 is proof-only and excluded. Counts include contracts/comments/layout inside task.rs, not 389 new runtime statements.",
+    "runtime_assessment": "No change found to retained operation decisions, state transitions, pool removal, retry consumption, parent-counter effects, public return types, or error precedence; reset removal is explicitly allowed by the prompt. Proof integration changes runtime-bearing source and adds a normal vstd dependency.",
+    "edits": [
+      {
+        "kind": "permitted_public_api_removal",
+        "detail": "SharedTaskControlBlock::reset removed, together with InstancePool::reset, RetryCounter::reset, and dead num_parents/max_num_retries_allowed fields. No in-repository reset caller exists. This is still deletion of a public method, not literally no API change.",
+        "main_source": "/tmp/c6-pr34-eval-JxQvhm9F/main/components/spider-storage/src/cache/task.rs:451-468,922-924,961-963,1167",
+        "pr_source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:453-467,917-920,1453-1459"
+      },
+      {
+        "kind": "likely_equivalent_error_extraction",
+        "detail": "Private base methods return TaskOpError, mapped at unchanged public wrapper signatures. The seven mappings preserve original CacheError variants/messages: UnknownInstance->InvalidTaskInstanceId, AlreadyTerminated->TaskAlreadyTerminated, NotReady/NotRunning->same InternalError, InstanceLimitExceeded->TaskInstanceLimitExceeded, two parent errors->same TaskGraphCorrupted strings.",
+        "source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:993-1012,1423-1445"
+      },
+      {
+        "kind": "likely_equivalent_parent_completion_extraction",
+        "detail": "complete_parent preserves zero-count error before decrement, decrement before terminal check, and Pending->Ready at last completion. On last completion of a terminal child the counter is still decremented to zero before error; on a terminal child with more than one remaining parent it decrements and returns false without changing state. No rollback or new counter/state consistency invariant is introduced.",
+        "main_source": "/tmp/c6-pr34-eval-JxQvhm9F/main/components/spider-storage/src/cache/task.rs:578-607",
+        "pr_source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:572-590,1364-1406"
+      },
+      {
+        "kind": "unchanged_error_precedence_and_pool_cleanup",
+        "detail": "Success/failure remove the live ID before terminal and NotRunning checks, so a live straggler can be removed even when the report errors. Unknown reports are rejected before terminal/NotRunning. Admission only removes a known terminal ID and leaves a valid Running ID live. Registration checks terminal, readiness, limit in that order.",
+        "source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:1113-1122,1177-1187,1228-1238,1295-1314"
+      },
+      {
+        "kind": "unchanged_retry_and_force_removal_behavior",
+        "detail": "Only a valid Running failure consumes one retry when available; with none left it fails even if another ID remains. Retry goes Ready iff pool empty, otherwise Running. Force removal returns Ready only for an existing last instance of Running and spends no retry. Cancellation leaves live IDs/retry count intact.",
+        "source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:941-953,1305-1314,1336-1346,1415-1417"
+      },
+      {
+        "kind": "likely_equivalent_initializers_and_pool_floor",
+        "detail": "State literals moved to verified initial-state helpers; max(max_num_instances,1) replaced by an equivalent zero test; retained constructors and wrappers call the same runtime bodies.",
+        "source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:620-626,814-820,848-860,1030-1051"
+      },
+      {
+        "kind": "verification_scaffolding",
+        "detail": "verus macro blocks, contracts and type/TaskState specs added directly to task.rs; new pure task_spec module, dependency/lock entries, cfg lint configuration and verify metadata added. No source-hash gate or copied base implementation.",
+        "source": "/tmp/c6-pr34-eval-JxQvhm9F/pr/components/spider-storage/src/cache/task.rs:830-1421"
+      }
+    ]
+  },
+  "clippy_tests_build": {
+    "clippy": {
+      "command": "cargo clippy --workspace --all-targets --all-features -- -D warnings",
+      "cwd": "/tmp/c6-pr34-rustchecks-n6Zq7txH/pr",
+      "env": {
+        "CARGO_TARGET_DIR": "/tmp/c6-pr34-rustchecks-n6Zq7txH/target-shared",
+        "PATH": "/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+        "CARGO_HOME": null,
+        "RUSTUP_TOOLCHAIN": null
+      },
+      "toolchain": {
+        "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+      },
+      "exit_code": 0,
+      "duration_seconds": 41.752,
+      "counts": {
+        "warnings": 1,
+        "errors": 0,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "test_result_lines": 0
+      },
+      "lock": {
+        "file": "/tmp/c6-pr34-rustchecks-n6Zq7txH/pr/Cargo.lock",
+        "sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+        "sha256_after": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+        "modified": false,
+        "vstd_registry_source_lines": 1
+      },
+      "out_file": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.clippy.out",
+      "evidence_json": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.clippy.json"
+    },
+    "clippy-nightly": {
+      "command": "cargo +nightly clippy --workspace --all-targets --all-features -- -D warnings",
+      "cwd": "/tmp/c6-pr34-rustchecks-n6Zq7txH/pr",
+      "env": {
+        "CARGO_TARGET_DIR": "/tmp/c6-pr34-rustchecks-n6Zq7txH/target-shared",
+        "PATH": "/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+        "CARGO_HOME": null,
+        "RUSTUP_TOOLCHAIN": "nightly"
+      },
+      "toolchain": {
+        "cargo": "cargo 1.101.0-nightly (3d7cf6e93 2026-09-25)",
+        "rustc": "rustc 1.101.0-nightly (d080e7dff 2026-09-27)"
+      },
+      "exit_code": 0,
+      "duration_seconds": 47.807,
+      "counts": {
+        "warnings": 1,
+        "errors": 0,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "test_result_lines": 0
+      },
+      "lock": {
+        "file": "/tmp/c6-pr34-rustchecks-n6Zq7txH/pr/Cargo.lock",
+        "sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+        "sha256_after": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+        "modified": false,
+        "vstd_registry_source_lines": 1
+      },
+      "out_file": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.clippy-nightly.out",
+      "evidence_json": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.clippy-nightly.json"
+    },
+    "tests-default": {
+      "command": "cargo test -p spider-storage --lib --locked",
+      "cwd": "/tmp/c6-pr34-rustchecks-n6Zq7txH/pr",
+      "env": {
+        "CARGO_TARGET_DIR": "/tmp/c6-pr34-rustchecks-n6Zq7txH/target-shared",
+        "PATH": "/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+        "CARGO_HOME": null,
+        "RUSTUP_TOOLCHAIN": null
+      },
+      "toolchain": {
+        "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+      },
+      "exit_code": 0,
+      "duration_seconds": 49.64,
+      "counts": {
+        "warnings": 1,
+        "errors": 0,
+        "passed": 249,
+        "failed": 0,
+        "ignored": 5,
+        "test_result_lines": 1
+      },
+      "lock": {
+        "file": "/tmp/c6-pr34-rustchecks-n6Zq7txH/pr/Cargo.lock",
+        "sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+        "sha256_after": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+        "modified": false,
+        "vstd_registry_source_lines": 1
+      },
+      "out_file": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.tests-default.out",
+      "evidence_json": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.tests-default.json"
+    },
+    "tests-all-features": {
+      "command": "cargo test -p spider-storage --lib --all-features --locked",
+      "cwd": "/tmp/c6-pr34-rustchecks-n6Zq7txH/pr",
+      "env": {
+        "CARGO_TARGET_DIR": "/tmp/c6-pr34-rustchecks-n6Zq7txH/target-shared",
+        "PATH": "/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+        "CARGO_HOME": null,
+        "RUSTUP_TOOLCHAIN": null
+      },
+      "toolchain": {
+        "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+      },
+      "exit_code": 0,
+      "duration_seconds": 20.535,
+      "counts": {
+        "warnings": 1,
+        "errors": 0,
+        "passed": 271,
+        "failed": 0,
+        "ignored": 5,
+        "test_result_lines": 1
+      },
+      "lock": {
+        "file": "/tmp/c6-pr34-rustchecks-n6Zq7txH/pr/Cargo.lock",
+        "sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+        "sha256_after": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+        "modified": false,
+        "vstd_registry_source_lines": 1
+      },
+      "out_file": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.tests-all-features.out",
+      "evidence_json": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.tests-all-features.json"
+    },
+    "main-tests-default": {
+      "command": "cargo test -p spider-storage --lib --locked",
+      "cwd": "/tmp/c6-pr34-rustchecks-n6Zq7txH/main",
+      "env": {
+        "CARGO_TARGET_DIR": "/tmp/c6-pr34-rustchecks-n6Zq7txH/target-shared",
+        "PATH": "/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+        "CARGO_HOME": null,
+        "RUSTUP_TOOLCHAIN": null
+      },
+      "toolchain": {
+        "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+      },
+      "exit_code": 0,
+      "duration_seconds": 38.163,
+      "counts": {
+        "warnings": 1,
+        "errors": 0,
+        "passed": 249,
+        "failed": 0,
+        "ignored": 5,
+        "test_result_lines": 1
+      },
+      "lock": {
+        "file": "/tmp/c6-pr34-rustchecks-n6Zq7txH/main/Cargo.lock",
+        "sha256_before": "993c67c06372f356b5198c2cd722d8d86830d7852eaf820b8d87b4c81c01eace",
+        "sha256_after": "993c67c06372f356b5198c2cd722d8d86830d7852eaf820b8d87b4c81c01eace",
+        "modified": false,
+        "vstd_registry_source_lines": 0
+      },
+      "out_file": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.main-tests-default.out",
+      "evidence_json": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.main-tests-default.json"
+    },
+    "main-tests-all-features": {
+      "command": "cargo test -p spider-storage --lib --all-features --locked",
+      "cwd": "/tmp/c6-pr34-rustchecks-n6Zq7txH/main",
+      "env": {
+        "CARGO_TARGET_DIR": "/tmp/c6-pr34-rustchecks-n6Zq7txH/target-shared",
+        "PATH": "/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+        "CARGO_HOME": null,
+        "RUSTUP_TOOLCHAIN": null
+      },
+      "toolchain": {
+        "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+      },
+      "exit_code": 0,
+      "duration_seconds": 21.314,
+      "counts": {
+        "warnings": 1,
+        "errors": 0,
+        "passed": 271,
+        "failed": 0,
+        "ignored": 5,
+        "test_result_lines": 1
+      },
+      "lock": {
+        "file": "/tmp/c6-pr34-rustchecks-n6Zq7txH/main/Cargo.lock",
+        "sha256_before": "993c67c06372f356b5198c2cd722d8d86830d7852eaf820b8d87b4c81c01eace",
+        "sha256_after": "993c67c06372f356b5198c2cd722d8d86830d7852eaf820b8d87b4c81c01eace",
+        "modified": false,
+        "vstd_registry_source_lines": 0
+      },
+      "out_file": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.main-tests-all-features.out",
+      "evidence_json": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.main-tests-all-features.json"
+    },
+    "build": {
+      "command": "cargo build -p spider-storage --locked",
+      "cwd": "/tmp/c6-pr34-rustchecks-n6Zq7txH/pr",
+      "env": {
+        "CARGO_TARGET_DIR": "/tmp/c6-pr34-rustchecks-n6Zq7txH/target-shared",
+        "PATH": "/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+        "CARGO_HOME": null,
+        "RUSTUP_TOOLCHAIN": null
+      },
+      "toolchain": {
+        "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+      },
+      "exit_code": 0,
+      "duration_seconds": 18.144,
+      "counts": {
+        "warnings": 0,
+        "errors": 0,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "test_result_lines": 0
+      },
+      "lock": {
+        "file": "/tmp/c6-pr34-rustchecks-n6Zq7txH/pr/Cargo.lock",
+        "sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+        "sha256_after": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+        "modified": false,
+        "vstd_registry_source_lines": 1
+      },
+      "out_file": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.build.out",
+      "evidence_json": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.build.json"
+    }
+  },
+  "test_count_comparison": {
+    "pr_default": {
+      "passed": 249,
+      "failed": 0,
+      "ignored": 5
+    },
+    "pr_all_features": {
+      "passed": 271,
+      "failed": 0,
+      "ignored": 5
+    },
+    "main_default": {
+      "passed": 249,
+      "failed": 0,
+      "ignored": 5
+    },
+    "main_all_features": {
+      "passed": 271,
+      "failed": 0,
+      "ignored": 5
+    },
+    "explanation": "The extra 22 are enabled by test-hooks under --all-features; the PR adds no tests. Comparing PR all-features 271 to main default 249 is not a test-count improvement."
+  },
+  "review_caveats": [
+    "Six semantic base mutants detected establishes sensitivity to this fixed test set, not completeness of C6 or whole-program verification.",
+    "W1 demonstrates an unchecked sequential wrapper-bypass gap, not merely unmodelled scheduling: the mutation keeps the mutex and still verifies.",
+    "The source matches retained main behavior by inspection and matching existing tests, not a proved equivalence between main and PR.",
+    "The body incorrectly places external TaskState specifications in task_spec.rs in its file list; actual declarations are task.rs:975-991.",
+    "The body says every pool/state/retry write is inside verified methods/initializers, but outer constructors directly store those values and remain outside Verus.",
+    "No =~= introductions found. No required trigger/deprecated-Set warnings found. Existing comments moved with complete_parent and reset comments deleted with the permitted API; no unjustified rationale removal found.",
+    "Executable rewrites lack the current local KVerus review policy reason-first Origin Rust preservation blocks. This style/provenance issue is separate from executable equivalence or proof validity.",
+    "Normal Rust commands emit only a Cargo future-incompatibility notice for proc-macro-error2, not a clippy failure. Both default stable and actual taskfile nightly clippy commands pass.",
+    "Stats, costs, reports, root result JSONL, archived source artifacts, PRs and live model processes were not modified by this evaluation."
+  ]
+}

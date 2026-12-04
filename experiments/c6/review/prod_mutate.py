@@ -4,13 +4,14 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # also support python3 -I
 from mutants import MUTANTS
-from review_env import CMDS, extract_pr, mutant_output, verify
+from review_env import CMDS, HERE, extract_pr, mutant_output, verify
 
 FILES = ["components/spider-storage/src/cache/task/base.rs", "components/spider-storage/src/cache/task.rs"]
 PINS = {
@@ -27,14 +28,22 @@ def run(pr, base, out, variant, mutant, bypass):
         target.mkdir()
         applied = None
         if mutant:
-            for file in FILES:
-                path = work / file
-                if path.exists():
-                    text = path.read_text()
-                    if mutant["old"] in text:
-                        path.write_text(text.replace(mutant["old"], mutant["new"], 1))
-                        applied = file
-                        break
+            patch = HERE / "mutants" / f"pr-{pr}" / f"prod-{variant}.patch"
+            if patch.is_file():
+                subprocess.run(["patch", "-p1", "--forward", "-i", str(patch)], cwd=work, check=True,
+                               capture_output=True, text=True)
+                applied = ", ".join(re.findall(r"^\+\+\+ b/(.+)$", patch.read_text(), re.M))
+            else:
+                for file in FILES:
+                    path = work / file
+                    if path.exists():
+                        text = path.read_text()
+                        if mutant["old"] in text:
+                            path.write_text(text.replace(mutant["old"], mutant["new"], 1))
+                            applied = file
+                            break
+            if not applied:
+                raise SystemExit(f"Mutant {variant} did not apply to PR #{pr}; refusing an unmodified test")
         cmd, result = verify(pr, work, target)
         text = result.stdout + result.stderr
 

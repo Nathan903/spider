@@ -1,0 +1,45 @@
+{
+  "name": "main-tests-all-features",
+  "command": "cargo test -p spider-storage --lib --all-features --locked",
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "spider-storage",
+    "--lib",
+    "--all-features",
+    "--locked"
+  ],
+  "cwd": "/tmp/c6-pr34-rustchecks-n6Zq7txH/main",
+  "env": {
+    "CARGO_TARGET_DIR": "/tmp/c6-pr34-rustchecks-n6Zq7txH/target-shared",
+    "PATH": "/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+    "CARGO_HOME": null,
+    "RUSTUP_TOOLCHAIN": null
+  },
+  "toolchain": {
+    "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+    "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+  },
+  "started_at": "2026-12-04T19:55:15Z",
+  "finished_at": "2026-12-04T19:55:36Z",
+  "duration_seconds": 21.314,
+  "exit_code": 0,
+  "lock": {
+    "file": "/tmp/c6-pr34-rustchecks-n6Zq7txH/main/Cargo.lock",
+    "sha256_before": "993c67c06372f356b5198c2cd722d8d86830d7852eaf820b8d87b4c81c01eace",
+    "sha256_after": "993c67c06372f356b5198c2cd722d8d86830d7852eaf820b8d87b4c81c01eace",
+    "modified": false,
+    "vstd_registry_source_lines": 0
+  },
+  "counts": {
+    "warnings": 1,
+    "errors": 0,
+    "passed": 271,
+    "failed": 0,
+    "ignored": 5,
+    "test_result_lines": 1
+  },
+  "out_file": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/prodcheck/pr-34.main-tests-all-features.out",
+  "out_sha256": "f47a8742530b46be6ccf28740fad353a904c15bd5648a280cd25b216f22d8abf"
+}

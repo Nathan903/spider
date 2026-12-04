@@ -1,0 +1,59 @@
+{
+  "variant": "M5",
+  "applied_to": "components/spider-storage/src/cache/task.rs",
+  "function": "TaskControlBlockBase::ensure_registrable",
+  "patch": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-M5.patch",
+  "patch_applies_cleanly": true,
+  "patch_sha256": "dba33fc6b3db3840fddbf9de8fd4ae652b5e5c11e8358e27e54419b44a7b97f1",
+  "specification_changed": false,
+  "replacement_matches": 1,
+  "result": "detected_by_postcondition",
+  "command": "cargo verus verify -p spider-storage --config patch.crates-io.vstd.path=\\\"/home/nathan/verus/source/vstd\\\"",
+  "argv": [
+    "cargo",
+    "verus",
+    "verify",
+    "-p",
+    "spider-storage",
+    "--config",
+    "patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\""
+  ],
+  "cwd": "/tmp/c6-pr34-eval-JxQvhm9F/mutant-M5",
+  "env": {
+    "PATH": "/home/nathan/verus/source/target-verus/release:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.antigravity-ide-server/bin/2.9.0-021820754b38bd33967f549fa46e3962c493e320/bin/remote-cli:/home/nathan/.local/bin:/home/nathan/.elan/bin:/home/nathan/.local/bin:/home/nathan/.local/bin:/home/nathan/.cargo/bin:/home/nathan/.nvm/versions/node/v24.19.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+    "CARGO_TARGET_DIR": "/tmp/c6-pr34-eval-JxQvhm9F/target-verus"
+  },
+  "started_at": "2026-12-04T19:59:15.267657+00:00",
+  "duration_seconds": 4.649,
+  "exit": 101,
+  "results": [
+    [
+      "22",
+      "1"
+    ]
+  ],
+  "passed": false,
+  "error_lines": [
+    "error: postcondition not satisfied",
+    "error: postcondition not satisfied",
+    "error: could not compile `spider-storage` (lib) due to 2 previous errors; 2 warnings emitted"
+  ],
+  "verification_failed": true,
+  "source_sha256": "0dfbd6dc9eed41e16cdd718b83aad0adfd41b5a525210e99b16b6be545bcc1b9",
+  "original_source_sha256": "c303064ae5d6c19ba62b840a3349e42c390b9a64d0b16b8dcc9bbe486bd39405",
+  "lock_sha256_before": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+  "lock_sha256_after_command": "660bebecf5134399a2b12f921522a7780449ffdff1d3d5eb59f3abf6dc44b330",
+  "lock_sha256_restored": "bc1fd4aff1da6a0ed28019d16ae7f2b5955d509218044f5faa86785a25b85f0a",
+  "lock_original_preserved": "/tmp/c6-pr34-eval-JxQvhm9F/Cargo.lock.pr34.registry.original",
+  "out": "/home/nathan/c6exp/archive-worktree/experiments/c6/generated/review/mutants/pr-34/prod-M5.out",
+  "out_sha256": "4523def0f5aa5705bd6d440f19e28bd6a4afa50b407efd3ed0f2ef99a4e8eb0d",
+  "claim": "Pending cannot register",
+  "edit": "include Pending in registrable states",
+  "violated_postcondition_source_lines": [
+    1096,
+    1104
+  ],
+  "patch_rechecked_against_pr34_archive": true,
+  "spec_only_file_sha256_unchanged": true,
+  "patch_reverse_check": true
+}

@@ -75,7 +75,7 @@ def archived_cost(run_dir, k):
         c, t = price(k, row["prompt_tokens"], *tokens)
         cost += c
         tiered += t
-        requests += row["source"] != "aggregate_remainder"
+        requests += row["source"] not in ("aggregate_remainder", "aggregate_adjustment")
         totals = [a + b for a, b in zip(totals, tokens)]
     return cost, tiered, requests, totals
 
@@ -107,7 +107,9 @@ def cc_cost(slug, k):
         cost += c; tiered += t
         for i, v in enumerate((unc, cr, cw, out)):
             acc[i] += v
-    rest = [max(0, a - b) for a, b in zip(tot, acc)]
+    rest = [a - b for a, b in zip(tot, acc)]
+    if any(value < 0 for value in rest):
+        print(f"{slug}: transcript and aggregate usage disagree; pricing the signed reconciliation at the base tier", file=sys.stderr)
     cost += price(k, 0, *rest)[0]
     return cost, tiered, len(seen), tot
 

@@ -207,5 +207,20 @@
     "sequence_theorem": "yes",
     "omitted_transitions_named": "3",
     "production_changes": "none"
+  },
+  "34": {
+    "model_name": "DeepSeek V4.1 Flash",
+    "harness": "Claude Code",
+    "baseline": "23; fails `--no-cheating` (3 `assume_specification` contracts in storage)",
+    "approach": "Production code, refactored",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 6,
+    "sequence_theorem": "yes",
+    "sequence_scope": "Generic TaskState histories obeying allowed_step; linkage from actual async calls to those histories is an informal refinement argument.",
+    "omitted_transitions_named": "3",
+    "production_changes": "+389 / \u2212100 (annotations, helpers, error adapter, removes `reset`); +153 proof-only lines in task_spec.rs",
+    "assumption_count": 3,
+    "async_wrapper_mutant_rejected": false,
+    "detailed_evaluation": "review/evaluations/pr-34.json"
   }
 }

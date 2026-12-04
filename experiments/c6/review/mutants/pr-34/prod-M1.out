@@ -1,0 +1,43 @@
+cwd: /tmp/c6-pr34-eval-JxQvhm9F/mutant-M1
+CARGO_TARGET_DIR=/tmp/c6-pr34-eval-JxQvhm9F/target-verus
+PATH=/home/nathan/verus/source/target-verus/release:$PATH cargo verus verify -p spider-storage --config patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\"
+
+    Checking spider-storage v0.1.0-dev (/tmp/c6-pr34-eval-JxQvhm9F/mutant-M1/components/spider-storage)
+warning: Verus doesn't known how to handle this automatically derived item; ignoring it
+  --> components/spider-storage/src/cache/tree/event.rs:28:10
+   |
+28 | #[derive(strum::IntoStaticStr)]
+   |          ^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this warning originates in the derive macro `strum::IntoStaticStr` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+    --> components/spider-storage/src/cache/task.rs:1204:5
+     |
+1204 | /     fn succeed_task_instance(&mut self, instance_id: TaskInstanceId) -> (result: Result<
+1205 | |         (),
+1206 | |         TaskOpError,
+1207 | |     >)
+     | |_____^
+
+error: postcondition not satisfied
+    --> components/spider-storage/src/cache/task.rs:1209:13
+     |
+1209 |             result.is_ok() ==> old(self).state == TaskState::Running,
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+1232 |         Ok(())
+     |         ------ at the end of the function body
+
+error: postcondition not satisfied
+    --> components/spider-storage/src/cache/task.rs:1211:13
+     |
+1211 |             result.is_ok() ==> allowed_step(old(self).state, final(self).state),
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+1232 |         Ok(())
+     |         ------ at the end of the function body
+
+verification results:: 22 verified, 1 errors
+warning: `spider-storage` (lib) generated 2 warnings (1 duplicate)
+error: could not compile `spider-storage` (lib) due to 2 previous errors; 2 warnings emitted

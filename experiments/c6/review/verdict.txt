@@ -116,3 +116,11 @@
 - Cancel a newly created task before registration to get `Pending → Cancelled`
 - or `Ready → Cancelled`.
 - force-remove it to get `Running → Ready`.
+########## #34
+- * `Running → Ready` on a retry with no other live instance, or when the instance pool removes the last instance;
+- * any non-terminal state `→ Cancelled`;
+- * instance-pool removal returns `Running → Ready` only when the last instance leaves;
+- * cancellation moves any non-terminal task to `Cancelled` and leaves terminal tasks unchanged;
+- C6 is not false, but its arrow chain is incomplete.
+- Production also cancels `Pending` and `Ready` tasks (`cancel_non_terminal`; §8.5 says "A non-terminal task becomes `Cancelled`"), and it moves `Running → Ready` when the instance pool removes the last instance of a dead EM, not only on a retry (§8.5).
+- * Mutation checks: removing the terminal check from `ensure_registrable`, removing it from `succeed_task_instance`, and changing the success result state to `Ready` each make verification fail with the expected postcondition.

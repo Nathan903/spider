@@ -1,0 +1,27 @@
+{
+  "fields": [
+    "uncached_input_tokens",
+    "cached_input_tokens",
+    "cache_write_tokens",
+    "output_tokens"
+  ],
+  "transcript_totals": [
+    489145,
+    36556416,
+    0,
+    158228
+  ],
+  "harness_aggregate_totals": [
+    287723,
+    36821248,
+    0,
+    159323
+  ],
+  "signed_adjustment": [
+    -201422,
+    264832,
+    0,
+    1095
+  ],
+  "note": "The transcript and final harness aggregate disagree. The signed adjustment reconciles to the final aggregate; it is not an additional API request. Cost is an estimate based on the aggregate, not a billing statement."
+}

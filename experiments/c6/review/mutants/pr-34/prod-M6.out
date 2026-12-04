@@ -1,0 +1,43 @@
+cwd: /tmp/c6-pr34-eval-JxQvhm9F/mutant-M6
+CARGO_TARGET_DIR=/tmp/c6-pr34-eval-JxQvhm9F/target-verus
+PATH=/home/nathan/verus/source/target-verus/release:$PATH cargo verus verify -p spider-storage --config patch.crates-io.vstd.path=\"/home/nathan/verus/source/vstd\"
+
+    Checking spider-storage v0.1.0-dev (/tmp/c6-pr34-eval-JxQvhm9F/mutant-M6/components/spider-storage)
+warning: Verus doesn't known how to handle this automatically derived item; ignoring it
+  --> components/spider-storage/src/cache/tree/event.rs:28:10
+   |
+28 | #[derive(strum::IntoStaticStr)]
+   |          ^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: this warning originates in the derive macro `strum::IntoStaticStr` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+    --> components/spider-storage/src/cache/task.rs:1325:5
+     |
+1325 |     fn force_remove_task_instance(&mut self, instance_id: TaskInstanceId) -> (removed: bool)
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+    --> components/spider-storage/src/cache/task.rs:1328:13
+     |
+1328 |             allowed_step(old(self).state, final(self).state),
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+1346 |         existed
+     |         ------- at the end of the function body
+
+error: postcondition not satisfied
+    --> components/spider-storage/src/cache/task.rs:1331:13
+     |
+1331 | / ...       (!removed || old(self).state != TaskState::Running || !old(self).instance_pool.instance_ids@.remove(instance_id).is_em...
+1332 | | ...           old(self).state,
+1333 | | ...           final(self).state,
+1334 | | ...       ),
+     | |___________^ failed this postcondition
+...
+1346 |   ...   existed
+     |         ------- at the end of the function body
+
+verification results:: 22 verified, 1 errors
+warning: `spider-storage` (lib) generated 2 warnings (1 duplicate)
+error: could not compile `spider-storage` (lib) due to 2 previous errors; 2 warnings emitted

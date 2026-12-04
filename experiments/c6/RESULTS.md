@@ -1,6 +1,6 @@
 # C6 experiment results
 
-This table covers all 19 completed runs: 15 in Claude Code and four in Codex. It compares what each proof checks, which planted bugs it detects, and the measured time, tokens and cost. No LLM-assigned scores are used.
+This table covers all 20 completed runs: 16 in Claude Code and 4 in Codex. It compares what each proof checks, which planted bugs it detects, and the measured time, tokens and cost. No LLM-assigned scores are used.
 
 Times and costs cover the proof run, excluding the later PR step. Input includes cached input and cache writes. Costs use the published rates recorded in [the report](experiment_report.md#cost), including Ollama Cloud rates for the `:cloud` models; they are estimates, not invoices.
 
@@ -25,6 +25,7 @@ Times and costs cover the proof run, excluding the later PR step. Input includes
 | GPT-6.1 Terra | Codex | max | [result](https://github.com/Nathan903/spider/pull/31) | Production code extracted at verification time | 6/6 | 6/6 | Yes | 3/3 | +69 (3 tests) | 21m 01s | 12.0M / 56k | $1.02 |
 | GPT-6.2 Sol | Codex | max | [result](https://github.com/Nathan903/spider/pull/32) | Production code extracted at verification time | 6/6 | 6/6 | Yes | 3/3 | none | 13m 13s | 3.3M / 34k | $0.93 |
 | GPT-6.2 Astra | Codex | high | [result](https://github.com/Nathan903/spider/pull/33) | Production code extracted at verification time | 6/6 | 6/6 | Yes | 3/3 | none | 8m 36s | 1.5M / 19k | $1.87 |
+| DeepSeek V4.1 Flash (production-code requirement) | Claude Code | max | [result](https://github.com/Nathan903/spider/pull/34) | Production code after refactoring | 6/6 | 6/6 | Yes | 3/3 | +389 / −100 (annotations, helpers, error adapter, removes `reset`) | 25m 41s | 37.1M / 159k | $0.25 |
 
 ## How to read the checks
 
@@ -33,9 +34,11 @@ Times and costs cover the proof run, excluding the later PR step. Input includes
 - The operation-sequence column records whether the proof includes a theorem about histories or sequences, or a loop invariant over an arbitrary operation list. A Yes does not mean that async callers or every production execution are verified; the scope limits remain in [the full report](experiment_report.md#how-much-the-proofs-catch).
 - The three missing transitions are `Pending → Cancelled`, `Ready → Cancelled`, and `Running → Ready` when the last live instance is removed without consuming a retry. The transition column counts which ones the PR text identifies as missing from C6, not how many transitions the proof allows.
 - The production-change column records added/deleted source lines and the kind of edit. Changes to proof-only files do not count as production changes. Lint and test outcomes are recorded in [the full report](experiment_report.md#production-code-and-repository-hygiene).
-- All baseline proofs verify. All but #15 also pass `--no-cheating`; #15 declares four trusted external function contracts with `assume_specification`. Failing that strict mode identifies an assumption boundary, not by itself an incorrect proof.
+- All baseline proofs verify. PR #15 declares four trusted external function contracts with `assume_specification`; PR #34 declares three. Their application-level checks fail `--no-cheating`. Failing that strict mode identifies an assumption boundary, not by itself an incorrect proof. PR #34 also requires forcing Cargo to recheck the application rather than reusing cached artifacts.
 - PR #27 first rejects changed production source by its hash pin. After accepting the new hash in a temporary copy, the proof also rejects all six edits.
 - The separate async-wrapper edit W1 passes verification in every proof. PR #31 initially refuses it because the unverified source hash changed; it passes after that hash is updated. This is not a verified concurrency or wrapper-level guarantee.
+- PR #34 is the separate DeepSeek prompt variation: the original prompt plus one sentence requiring production code rather than a copy or model. Its exact prompt is saved in [prompt_goal_production.txt](prompt_goal_production.txt).
+- For PR #34, transcript usage and final harness aggregates disagree. The cost uses the final aggregate; [usage_reconciliation.json](runs/deepseek-v4-1-flash-production/usage_reconciliation.json) preserves the signed adjustment. Treat the dollar figure as an estimate.
 - GPT-6.1 Terra under Claude Code was requested after these runs, but the gateway returned `HTTP 400: unknown model group: gpt-6.1-terra`. It produced no code branch and is not counted as a completed run.
 
 ## Saved results

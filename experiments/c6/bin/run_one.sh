@@ -1,6 +1,6 @@
 #!/bin/bash
 . "$(dirname -- "${BASH_SOURCE[0]}")/paths.sh"
-# usage: run_one.sh SLUG MODEL EFFORT
+# usage: run_one.sh SLUG MODEL EFFORT [GOAL_PROMPT_FILE]
 # Fresh clone -> /goal proof run (4h cap) -> add fork remote -> PR step in the same session (1h cap).
 set -u
 SLUG=$1 M=$2 E=$3
@@ -9,6 +9,8 @@ R=$C6_RUNS_DIR/$SLUG
 C=$R/spider
 if [ -e "$R" ]; then printf "Run already exists: %s\n" "$R" >&2; exit 1; fi
 mkdir -p "$R" "$C6_RESULTS_DIR"
+cp "${4:-$ROOT/prompt_goal.txt}" "$R/prompt_goal.txt" || exit 1
+cp "$ROOT/prompt_pr.txt" "$R/prompt_pr.txt" || exit 1
 git clone -q https://github.com/y-scope/spider.git "$C" || { echo clone-failed > "$R/run.exit"; exit 1; }
 git -C "$C" checkout -q -B main 38a6fd81d50e87e227c26e516d23b4ce0ce3b5b1 || exit 1
 printf "%s\n" "38a6fd81d50e87e227c26e516d23b4ce0ce3b5b1" > "$R/base_commit"
@@ -23,7 +25,7 @@ FLAGS=(--model "$M" --effort "$E" --settings "$SETTINGS" --agents "$AGENTS" --da
 
 cd "$C" || exit 1
 date -u +%FT%TZ > "$R/proof_start"
-timeout 4h claude -p "$(cat "$ROOT/prompt_goal.txt")" --session-id "$SID" "${FLAGS[@]}" </dev/null >"$R/run.json" 2>"$R/run.stderr"
+timeout 4h claude -p "$(cat "$R/prompt_goal.txt")" --session-id "$SID" "${FLAGS[@]}" </dev/null >"$R/run.json" 2>"$R/run.stderr"
 echo $? > "$R/run.exit"
 date -u +%FT%TZ > "$R/proof_end"
 
@@ -34,6 +36,6 @@ if python3 -I -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1]))["
 fi
 
 git remote add fork https://github.com/Nathan903/spider.git
-timeout 1h claude -p "$(cat "$ROOT/prompt_pr.txt")" --resume "$SID" "${FLAGS[@]}" </dev/null >"$R/pr.json" 2>"$R/pr.stderr"
+timeout 1h claude -p "$(cat "$R/prompt_pr.txt")" --resume "$SID" "${FLAGS[@]}" </dev/null >"$R/pr.json" 2>"$R/pr.stderr"
 echo $? > "$R/pr.exit"
 date -u +%FT%TZ > "$R/pr_end"
