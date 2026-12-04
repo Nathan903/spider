@@ -4,6 +4,18 @@ version = { workspace = true }
 edition = { workspace = true }
 autotests = false
 
+# The cache's task state machine carries Verus specifications; see
+# `src/cache/task_spec.rs` and the `verus!` blocks in `src/cache/task.rs`.
+[package.metadata.verus]
+verify = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = [
+  'cfg(verus_only)',
+  'cfg(verus_keep_ghost)',
+  'cfg(verus_keep_ghost_body)',
+] }
+
 [features]
 test-hooks = []
 
@@ -44,6 +56,7 @@ tokio = {
 tokio-util = { workspace = true, features = ["rt"] }
 tonic = { workspace = true }
 tracing = { workspace = true, features = ["attributes"] }
+vstd = { workspace = true }
 
 [dev-dependencies]
 anyhow = { workspace = true }
