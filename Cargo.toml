@@ -96,6 +96,7 @@ tracing-subscriber = {
   default-features = false,
   features = ["env-filter", "fmt", "json"]
 }
+vstd = "=0.0.0-2026-04-20-1748"
 yaml_serde = "0.10.4"
 zstd = "0.13.3"
 
