@@ -1,0 +1,23 @@
+--- a/verus/c6/src/lib.rs
++++ b/verus/c6/src/lib.rs
+@@ -317,7 +317,7 @@
+ pub open spec fn step(s: SpecTcb, op: Op) -> SpecTcb {
+     match op {
+         Op::Register(id) => {
+-            if s.state.spec_is_terminal() || !s.state.spec_is_ready_or_running() || s.pool.len()
++            if (!s.state.spec_is_ready_or_running() && !s.state.spec_is_terminal()) || s.pool.len()
+                 >= s.max_instances {
+                 s
+             } else {
+@@ -864,10 +864,7 @@
+             Result::Err(_) => false,
+         },
+     {
+-        if self.state.is_terminal() {
+-            return Err(Error::TaskAlreadyTerminated(self.state.clone()));
+-        }
+-        if !self.state.is_ready_or_running() {
++        if !self.state.is_ready_or_running() && !self.state.is_terminal() {
+             return Err(Error::TaskNotReady);
+         }
+         if self.instance_pool.is_full() {

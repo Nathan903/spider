@@ -1,0 +1,29 @@
+$ cd /tmp/mm-24 && verus verification/c6.rs --out-dir /tmp/mm24M4-cra4whdv
+verification results:: 11 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/c6.rs:254:7
+    |
+254 | proof fn step_preserves_c6(model: TaskModel, action: Action)
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> verification/c6.rs:257:9
+    |
+257 |         c6_invariant(apply(model, action)),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+261 |         Action::ParentsCompleted => {},
+    |         ------------------------ at the end of the function body
+
+error: postcondition not satisfied
+   --> verification/c6.rs:258:9
+    |
+258 |         implemented_edge(model.state, apply(model, action).state),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+261 |         Action::ParentsCompleted => {},
+    |         ------------------------ at the end of the function body
+
+error: aborting due to 2 previous errors
+
+exit status: 1

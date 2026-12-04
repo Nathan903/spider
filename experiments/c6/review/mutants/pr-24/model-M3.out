@@ -1,0 +1,29 @@
+$ cd /tmp/mm-24 && verus verification/c6.rs --out-dir /tmp/mm24M3-jl70udc6
+verification results:: 11 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/c6.rs:298:7
+    |
+298 | proof fn unknown_instance_report_is_rejected(model: TaskModel, instance_id: int)
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> verification/c6.rs:301:9
+    |
+298 | proof fn unknown_instance_report_is_rejected(model: TaskModel, instance_id: int)
+    |       -------------------------------------------------------------------------- at the end of the function body
+...
+301 |         !success_allowed(model, instance_id),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+   --> verification/c6.rs:303:9
+    |
+298 | proof fn unknown_instance_report_is_rejected(model: TaskModel, instance_id: int)
+    |       -------------------------------------------------------------------------- at the end of the function body
+...
+303 |         apply(model, Action::Succeed(instance_id)).state == model.state,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: aborting due to 2 previous errors
+
+exit status: 1

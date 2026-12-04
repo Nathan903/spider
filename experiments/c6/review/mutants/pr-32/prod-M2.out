@@ -1,0 +1,30 @@
+$ python3 components/spider-storage/verification/c6/verify.py
+(cwd: copy of pr-32, mutant M2 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 33 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> /tmp/spider-c6-tnhufi6f/task_state.rs:273:5
+    |
+273 |     fn ensure_registrable(&self) -> (result: Result<(), CacheError>)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> /tmp/spider-c6-tnhufi6f/task_state.rs:274:17
+    |
+274 |         ensures result.is_ok() == self.registrable(),
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+283 |         Ok(())
+    |         ------ at the end of the function body
+
+error: postcondition not satisfied
+   --> /tmp/spider-c6-tnhufi6f/task_state.rs:275:13
+    |
+275 |             self.state.terminal() ==> already_terminal(result, self.state),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+281 |             return Err(StaleStateError::TaskInstanceLimitExceeded.into());
+    |             ------------------------------------------------------------- at this exit
+
+error: aborting due to 2 previous errors
+

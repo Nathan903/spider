@@ -1,0 +1,15 @@
+$ python3 components/spider-storage/verification/c6/verify.py
+(cwd: copy of pr-32, mutant M5 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 33 verified, 1 errors
+error: postcondition not satisfied
+   --> /tmp/spider-c6-d7t5c9_t/task_state.rs:274:17
+    |
+274 |         ensures result.is_ok() == self.registrable(),
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+286 |         Ok(())
+    |         ------ at the end of the function body
+
+error: aborting due to 1 previous error
+

@@ -1,0 +1,20 @@
+--- a/components/spider-storage/verus/c6_task_state_machine.rs
++++ b/components/spider-storage/verus/c6_task_state_machine.rs
+@@ -387,7 +387,7 @@
+     pub open spec fn registration_check(self) -> Result<(), CacheError> {
+         if self.state.is_terminal() {
+             Err(CacheError::StaleState(StaleStateError::TaskAlreadyTerminated(self.state)))
+-        } else if !(self.state is Ready || self.state is Running) {
++        } else if !(self.state is Pending || self.state is Ready || self.state is Running) {
+             Err(CacheError::Internal(InternalError::TaskNotReady))
+         } else if self.live.len() >= self.limit {
+             Err(CacheError::StaleState(StaleStateError::TaskInstanceLimitExceeded))
+@@ -764,7 +764,7 @@
+         if self.state.is_terminal() {
+             return Err(StaleStateError::TaskAlreadyTerminated(self.state.clone()).into());
+         }
+-        if !matches!(self.state, TaskState::Ready | TaskState::Running) {
++        if !matches!(self.state, TaskState::Pending | TaskState::Ready | TaskState::Running) {
+             return Err(InternalError::TaskNotReady.into());
+         }
+         if self.instance_pool.is_full() {

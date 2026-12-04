@@ -1,0 +1,21 @@
+$ cd verus/c6 && cargo-verus build
+(cwd: copy of pr-19, mutant baseline applied to None)
+
+verification results:: 1608 verified, 0 errors
+verification results:: 41 verified, 0 errors
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling verus_syn v0.0.0-2026-04-05-0114 (/home/nathan/verus/dependencies/syn)
+   Compiling autocfg v1.5.1
+   Compiling verus_prettyplease v0.0.0-2026-04-12-0118 (/home/nathan/verus/dependencies/prettyplease)
+   Compiling hashbrown v0.12.3
+   Compiling vstd v0.0.0-2026-04-20-1748 (/home/nathan/verus/source/vstd)
+   Compiling verus_builtin v0.0.0-2026-04-12-0118 (/home/nathan/verus/source/builtin)
+   Compiling indexmap v1.9.3
+   Compiling syn v2.0.119
+   Compiling synstructure v0.13.2
+   Compiling verus_state_machines_macros v0.0.0-2026-04-20-1748 (/home/nathan/verus/source/state_machines_macros)
+   Compiling verus_builtin_macros v0.0.0-2026-04-20-1748 (/home/nathan/verus/source/builtin_macros)
+   Compiling spider-task-fsm-c6 v0.1.0 (/tmp/pm19-baseline-ahw_5uor/verus/c6)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 07s

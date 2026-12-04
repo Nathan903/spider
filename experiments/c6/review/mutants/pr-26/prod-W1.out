@@ -1,0 +1,4 @@
+$ python3 tools/verus/c6/verify.py
+(cwd: copy of pr-26, mutant W1 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 35 verified, 0 errors

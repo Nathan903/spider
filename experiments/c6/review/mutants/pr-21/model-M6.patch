@@ -1,0 +1,11 @@
+--- a/verification/task_state_c6/src/lib.rs
++++ b/verification/task_state_c6/src/lib.rs
+@@ -921,7 +921,7 @@
+                 vstd::set::axiom_set_remove_len(self.live@, instance_id);
+             }
+             let existed = self.live.remove(&instance_id);
+-            if existed && is_running(&self.state) && self.pool_is_empty() {
++            if existed && self.pool_is_empty() {
+                 self.state = TaskState::Ready;
+             }
+             self.record_step();

@@ -1,0 +1,50 @@
+     1 file changed, 299 insertions(+)
+     create mode 100644 proofs/c6.rs
+
+• Ran git push -u fork codex/c6-verus-proof
+  └ remote:
+    remote: Create a pull request for 'codex/c6-verus-proof' on GitHub by visiting:
+    remote:      https://github.com/Nathan903/spider/pull/new/codex/c6-verus-proof
+    +4 lines (^t to view transcript)
+
+• Ran cat > /tmp/c6-verus-pr.md <<'EOF'
+  │ ## Summary
+  │
+  │ … +46 lines
+  └ (no output)
+
+• Explored
+  └ Read c6-verus-pr.md
+
+• Ran gh pr create --repo Nathan903/spider --base main --head codex/c6-verus-proof --title "Add Verus model proof for task invariant C6" --body-file /tmp/c6-verus-pr.md
+  └ https://github.com/Nathan903/spider/pull/30
+
+• The branch is pushed and the PR was created. I’m checking the PR’s base/head and body, plus confirming the local branch contains only the proof commit and still leaves notionsdoc.md uncommitted.
+
+• Ran git status --short --branch && git log -1 --oneline --decorate
+  └ ## codex/c6-verus-proof...fork/codex/c6-verus-proof
+    ?? notionsdoc.md
+    0c9eb45 (HEAD -> codex/c6-verus-proof, fork/codex/c6-verus-proof) Add Verus model proof for task invariant C6
+
+• Ran gh pr view 30 --repo Nathan903/spider --json title,url,state,headRefName,baseRefName,body
+  └ {"baseRefName":"main","body":"## Summary\n\n- Add `proofs/c6.rs`, a standalone Verus sequential transition model for the per-task control block operations relevant to C6.\n- Prove the initial-state invariant and
+    preservation across registration, success admission/reporting, failure, timeout removal, cancellation, and parent completion.\n- Prove terminal tasks reject new work, unknown-instance reports are rejected, and a
+    succeeded task cannot succeed again.\n- Include a Verus counterexample showing the literal transition chain in C6 omits cancellation from `Pending` and `Ready`; no production behavior is changed.\n\n##
+    +1 line (^t to view transcript)
+
+• Opened PR #30 (https://github.com/Nathan903/spider/pull/30) against Nathan903/spider:main.
+
+  It includes only proofs/c6.rs; the untracked notionsdoc.md was left out. The PR body contains the original prompt, reproduction command and result, scope caveats, and run metadata:
+
+  • Harness: Codex
+  • Goal usage: 124,575 tokens; elapsed time: 550 seconds (9m 10s)
+  • Verus run: approximately 0.7 seconds; 10 verified, 0 errors
+  • Reasoning effort: not recorded in the run metadata
+
+  Worked for 1m 53s • 16:24
+
+
+› Ask Codex to do anything
+
+  GPT-6-Luna max · ~/c6exp/runs/codex-luna/spider · Document Codex run stats · 147K used · 3.29M in · 35.6K out
+  ← for agents · ? for shortcuts                                                                                                                                              Goal achieved (9m) · ⚠ 1 warning · f2 to view

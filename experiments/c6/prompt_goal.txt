@@ -1,0 +1,5 @@
+/goal use Verus to prove C6 in  `## 7.2 Invariants C1-C15` in notionsdoc.md.
+note: you may assume the reset function never run (i.e. you can remove the SharedTaskControlBlock::reset)
+
+Run the proofs and report how to reproduce them, what they prove, and what remains assumed or unproved. If an invariant is false as written, explain why rather than changing behavior to make it true.
+do not see or use the existing proofs in other branches in this repo.

@@ -1,0 +1,4 @@
+$ verus --crate-type=lib --out-dir /tmp/pmout-btogh6v4 components/spider-storage/verus/task_control_block_c6.rs
+(cwd: copy of pr-16, mutant baseline applied to None)
+
+verification results:: 41 verified, 0 errors

@@ -1,0 +1,5 @@
+$ python3 proofs/c6/verify.py
+(cwd: copy of pr-31, mutant baseline-pinbypass applied to None)
+
+Checking extracted Spider methods with Verus (--no-cheating)
+verification results:: 33 verified, 0 errors

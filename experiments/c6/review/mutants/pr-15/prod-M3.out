@@ -1,0 +1,49 @@
+$ bash components/spider-storage/verus/verify.sh
+(cwd: copy of pr-15, mutant M3 applied to components/spider-storage/src/cache/task/base.rs)
+
+verification results:: 37 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> /tmp/pm15-M3-9irvaxm8/components/spider-storage/verus/src/../../src/cache/task/base.rs:197:5
+    |
+197 | /     pub(super) fn succeed_task_instance(
+198 | |         &mut self,
+199 | |         instance_id: TaskInstanceId,
+200 | |     ) -> Result<(), CacheError> {
+    | |_______________________________^
+
+error: postcondition not satisfied
+   --> /tmp/pm15-M3-9irvaxm8/components/spider-storage/verus/src/../../src/cache/task/base.rs:195:13
+    |
+195 |             (final(self)@, ret) == task_model::succeed(old(self)@, instance_id),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+206 |             return Err(InternalError::TaskNotRunning.into());
+    |             ------------------------------------------------ at this exit
+
+error: postcondition not satisfied
+   --> /tmp/pm15-M3-9irvaxm8/components/spider-storage/verus/src/../../src/cache/task/base.rs:195:13
+    |
+195 |               (final(self)@, ret) == task_model::succeed(old(self)@, instance_id),
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+200 |       ) -> Result<(), CacheError> {
+    |  _________________________________-
+201 | |         self.instance_pool.remove(instance_id);
+202 | |         if self.state.is_terminal() {
+203 | |             return Err(StaleStateError::TaskAlreadyTerminated(self.state.clone()).into());
+...   |
+209 | |         Ok(())
+210 | |     }
+    | |_____- at the end of the function body
+
+error: postcondition not satisfied
+   --> /tmp/pm15-M3-9irvaxm8/components/spider-storage/verus/src/../../src/cache/task/base.rs:195:13
+    |
+195 |             (final(self)@, ret) == task_model::succeed(old(self)@, instance_id),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+203 |             return Err(StaleStateError::TaskAlreadyTerminated(self.state.clone()).into());
+    |             ----------------------------------------------------------------------------- at this exit
+
+error: aborting due to 3 previous errors
+

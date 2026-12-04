@@ -1,0 +1,26 @@
+$ cd /tmp/mm-22 && verus verus_c6/c6_task_state_machine.rs --out-dir /tmp/mm22M6-_eifqj18
+verification results:: 19 verified, 3 errors
+error: assertion failed
+   --> verus_c6/c6_task_state_machine.rs:599:24
+    |
+599 |                 assert(same_state(s.state, st.state));
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ assertion failed
+
+error: postcondition not satisfied
+   --> verus_c6/c6_task_state_machine.rs:635:9
+    |
+631 | proof fn terminal_absorbing(s: MachineState, op: TaskOp)
+    |       -------------------------------------------------- at the end of the function body
+...
+635 |         same_state(s.state, (step(s, op).state).state),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: assertion failed
+   --> verus_c6/c6_task_state_machine.rs:864:16
+    |
+864 |         assert(same_state(s.state, st.state));
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ assertion failed
+
+error: aborting due to 3 previous errors
+
+exit status: 1

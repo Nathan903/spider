@@ -1,0 +1,30 @@
+$ bash components/spider-storage/verus/verify.sh
+(cwd: copy of pr-15, mutant M2 applied to components/spider-storage/src/cache/task/base.rs)
+
+verification results:: 37 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> /tmp/pm15-M2-9brjayup/components/spider-storage/verus/src/../../src/cache/task/base.rs:122:5
+    |
+122 |     pub(super) fn ensure_registrable(&self) -> Result<(), CacheError> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> /tmp/pm15-M2-9brjayup/components/spider-storage/verus/src/../../src/cache/task/base.rs:120:13
+    |
+120 |             ret == task_model::ensure_registrable(self@),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+127 |             return Err(StaleStateError::TaskInstanceLimitExceeded.into());
+    |             ------------------------------------------------------------- at this exit
+
+error: postcondition not satisfied
+   --> /tmp/pm15-M2-9brjayup/components/spider-storage/verus/src/../../src/cache/task/base.rs:120:13
+    |
+120 |             ret == task_model::ensure_registrable(self@),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+129 |         Ok(())
+    |         ------ at the end of the function body
+
+error: aborting due to 2 previous errors
+

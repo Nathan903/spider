@@ -1,0 +1,11 @@
+--- a/verus_c6/c6_task_state_machine.rs
++++ b/verus_c6/c6_task_state_machine.rs
+@@ -289,7 +289,7 @@
+         TaskOp::RegisterInstance(id) => {
+             if is_terminal(s.state) {
+                 Step { state: s, error: Some(StepError::TaskAlreadyTerminated) }
+-            } else if !(is_ready(s.state) || is_running(s.state)) {
++            } else if !(is_pending(s.state) || is_ready(s.state) || is_running(s.state)) {
+                 // Only `Pending` is left here (task.rs:1009-1011).
+                 Step { state: s, error: Some(StepError::TaskNotReady) }
+             } else if s.pool.len() >= s.instance_limit {

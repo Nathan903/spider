@@ -1,0 +1,54 @@
+$ python3 verification/c6/check.py
+(cwd: copy of pr-27, mutant M2-pinbypass applied to components/spider-storage/src/cache/task.rs)
+
+[hash pin updated 1x to accept the mutated source]
+Verifying base.rs
+verification results:: 23 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> base.rs:212:5
+    |
+212 |     fn ensure_registrable(&self) -> (r: Result<(), CacheError>)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> base.rs:213:13
+    |
+213 |     ensures forall|p: nat, id: u64| reply(r) == (#[trigger] step(self.task(p), Op::Register(id))).1,
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+227 |         Ok(())
+    |         ------ at the end of the function body
+
+error: postcondition not satisfied
+   --> base.rs:213:13
+    |
+213 |     ensures forall|p: nat, id: u64| reply(r) == (#[trigger] step(self.task(p), Op::Register(id))).1,
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+225 |             return Err(StaleStateError::TaskInstanceLimitExceeded.into());
+    |             ------------------------------------------------------------- at this exit
+
+error: postcondition not satisfied
+   --> base.rs:214:13
+    |
+214 | /             r == if self.state.phase() == Phase::Pending { Err(CacheError::Internal(InternalError::TaskNotReady)) }
+215 | |                 else if matches!(self.state.phase(), Phase::Succeeded | Phase::Failed | Phase::Cancelled) {
+216 | |                     Err(CacheError::StaleState(StaleStateError::TaskAlreadyTerminated(self.state)))
+217 | |                 } else if self.instance_pool.instance_ids@.len() >= self.instance_pool.max_num_instances {
+218 | |                     Err(CacheError::StaleState(StaleStateError::TaskInstanceLimitExceeded))
+219 | |                 } else { Ok(()) }
+    | |_________________________________^ failed this postcondition
+...
+227 |           Ok(())
+    |           ------ at the end of the function body
+
+error: aborting due to 3 previous errors
+
+Traceback (most recent call last):
+  File "/tmp/pm27-M2-sy115vdb/verification/c6/check.py", line 123, in <module>
+    main()
+  File "/tmp/pm27-M2-sy115vdb/verification/c6/check.py", line 119, in main
+    subprocess.run(['verus', '--no-cheating', '--crate-type=lib', entry], cwd=folder, check=True)
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['verus', '--no-cheating', '--crate-type=lib', 'base.rs']' returned non-zero exit status 1.

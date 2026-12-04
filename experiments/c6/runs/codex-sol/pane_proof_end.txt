@@ -1,0 +1,50 @@
+    +1 line (^t to view transcript)
+
+• Ran CARGO_TARGET_DIR=/tmp/spider-c6.ACX8zx/cargo-target cargo test --locked -p spider-storage --lib --features test-hooks --quiet
+  └
+    running 276 tests
+    ....................................................................................... 87/276
+    +5 lines (^t to view transcript)
+
+• Ran verus --version && python3 components/spider-storage/verification/c6/verify.py && python3 components/spider-storage/verification/c6/verify.py --verus /home/nathan/.local/bin/verus --emit /tmp/spider-c6.ACX8zx/
+  │ confirmed.rs && python3 - <<'PY'
+  │ from pathlib import Path
+  │ … +31 lines
+  └ Verus
+      Version: 0.2026.05.03.8b81855.dirty
+      Profile: release
+    +7 lines (^t to view transcript)
+
+• Ran git diff --check && python3 - <<'PY'
+  │ from pathlib import Path
+  │ import ast
+  │ … +12 lines
+  └ components/spider-storage/src/cache/task.rs:80:    pub async fn cancel_non_terminal(&mut self) {
+    components/spider-storage/src/cache/task.rs:470:    pub async fn cancel_non_terminal(&self) {
+    components/spider-storage/src/cache/task.rs:550:    pub(super) async fn succeed_task_instance<'guard>(
+    +15 lines (^t to view transcript)
+
+• C6’s transition list is incomplete. Verus checked counterexamples for both Pending → Cancelled and Ready → Cancelled: cancelling a job before it starts cancels all its non-terminal tasks. Verus also checked that losing
+  the last live instance can return a task from Running to Ready with zero failure retries left, as §8.5 describes. All changes are in the verification harness. C6 (notionsdoc.md:1096) · Cancellation code (components/
+  spider-storage/src/cache/job.rs:761)
+
+  Using the current Rust method bodies, the proof checks the implemented transitions for regular, commit, and cleanup tasks. It proves that each task control block can transition to Succeeded at most once, terminal tasks
+  reject registration, and success and failure reports cannot be accepted for IDs absent from the live set at the time of the check.
+
+  Run from the repository root.
+
+  python3 components/spider-storage/verification/c6/verify.py
+  cargo test --locked -p spider-storage --lib --features test-hooks
+
+  Verus reported 34 verified, 0 errors with --no-cheating. Storage unit tests reported 271 passed, 0 failed, 5 ignored. The ignored tests require MariaDB.
+
+  The proof assumes SharedTaskControlBlock::reset never runs and relies on the existing task locks to serialize the verified operations. It covers one in-memory task control block lifetime. Async lock behavior, graph-
+  wide counter correctness, RPC outcomes, persistence, and crash recovery are outside its scope. Proof and reproduction notes (components/spider-storage/verification/c6/README.md)
+
+  Worked for 13m 10s • 17:17
+
+
+› Ask Codex to do anything
+
+  GPT-6.2-Sol max · ~/c6exp/runs/codex-sol/spider · 167K used · 3.3M in · 34.4K out
+  ← for agents · ? for shortcuts                                                                                                                                             Goal achieved (12m) · ⚠ 1 warning · f2 to view

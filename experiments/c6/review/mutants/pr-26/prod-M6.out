@@ -1,0 +1,34 @@
+$ python3 tools/verus/c6/verify.py
+(cwd: copy of pr-26, mutant M6 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 34 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> /tmp/spider-c6-d00u1h_u/c6.rs:470:5
+    |
+470 |     fn force_remove_task_instance(&mut self, instance_id: TaskInstanceId) -> bool {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> /tmp/spider-c6-d00u1h_u/c6.rs:463:9
+    |
+463 | /         final(self).state == if found && old(self).state is Running && final(self).live().is_empty() {
+464 | |             TaskState::Ready
+465 | |         } else {
+466 | |             old(self).state
+467 | |         },
+    | |_________^ failed this postcondition
+...
+481 |           existed
+    |           ------- at the end of the function body
+
+error: postcondition not satisfied
+   --> /tmp/spider-c6-d00u1h_u/c6.rs:468:9
+    |
+468 |         base_step(old(self).state, final(self).state, false),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+481 |         existed
+    |         ------- at the end of the function body
+
+error: aborting due to 2 previous errors
+

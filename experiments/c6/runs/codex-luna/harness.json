@@ -1,0 +1,6 @@
+{
+ "version": "codex-cli 0.169.1",
+ "model": "gpt-6-luna",
+ "effort": "max",
+ "command": "cd /home/nathan/c6exp/runs/codex-luna/spider && codex -m gpt-6-luna -c 'model_reasoning_effort=\"max\"' --dangerously-bypass-approvals-and-sandbox --no-alt-screen"
+}

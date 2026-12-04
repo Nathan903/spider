@@ -1,0 +1,81 @@
+$ verus verification/c6_task_state_machine.rs --out-dir /tmp/mm-20/out-M5-srhO
+(cwd: copy of pr-20 at /tmp/mm-20/mut/M5, model mutant M5 applied; see model-M5.patch)
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/c6_task_state_machine.rs:658:5
+    |
+658 |     fn ensure_registrable(&self) -> (result: Result<(), CacheError>)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:663:13
+    |
+663 | /             !state_is_terminal(self.state) && !state_is_ready_or_running(self.state) ==> result
+664 | |                 == Result::<(), CacheError>::Err(CacheError::Internal(InternalError::TaskNotReady)),
+    | |___________________________________________________________________________________________________^ failed this postcondition
+...
+681 | /             return Result::Err(CacheError::StaleState(
+682 | |                 StaleStateError::TaskInstanceLimitExceeded,
+683 | |             ));
+    | |______________- at this exit
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:663:13
+    |
+663 | /             !state_is_terminal(self.state) && !state_is_ready_or_running(self.state) ==> result
+664 | |                 == Result::<(), CacheError>::Err(CacheError::Internal(InternalError::TaskNotReady)),
+    | |___________________________________________________________________________________________________^ failed this postcondition
+...
+685 |           Result::Ok(())
+    |           -------------- at the end of the function body
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/c6_task_state_machine.rs:622:5
+    |
+622 |     fn register_task_instance(&mut self, instance_id: u64) -> (result: Result<(), CacheError>)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:625:13
+    |
+625 |               outcome_of_ok(result) == base_step_outcome(old(self), TaskOp::Register(instance_id)),
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+628 | /         match self.ensure_registrable() {
+629 | |             Result::Ok(()) => {
+630 | |                 self.add_task_instance(instance_id);
+631 | |                 assert(base_model(self).state == step_base(pre, TaskOp::Register(instance_id)).0.state);
+...   |
+641 | |             },
+642 | |         }
+    | |_________- at the end of the function body
+
+error: assertion failed
+   --> verification/c6_task_state_machine.rs:639:24
+    |
+639 |                 assert(base_model(self) == step_base(pre, TaskOp::Register(instance_id)).0);
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ assertion failed
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:970:9
+    |
+970 |         allowed_edge(pre.base.state, step(pre, op).0.base.state),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+973 |         TaskOp::Register(_) => {},
+    |         ------------------- at the end of the function body
+
+error: postcondition not satisfied
+    --> verification/c6_task_state_machine.rs:1153:9
+     |
+1153 |         wf(step(pre, op).0),
+     |         ^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+1157 |         TaskOp::Register(instance_id) => {
+     |         ----------------------------- at the end of the function body
+
+verification results:: 34 verified, 4 errors
+error: aborting due to 6 previous errors
+
+
+exit status: 1

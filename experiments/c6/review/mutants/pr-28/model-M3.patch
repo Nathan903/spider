@@ -1,0 +1,36 @@
+--- a/verus/c6_task_state.rs
++++ b/verus/c6_task_state.rs
+@@ -141,22 +141,18 @@
+ 
+ /// Models a success report after the output-count check has passed.
+ pub open spec fn succeed(pre: Task, instance_id: InstanceId) -> Transition {
+-    if !pre.live_instances.contains(instance_id) {
+-        reject(pre, Rejection::UnknownInstance)
++    let remaining = pre.live_instances.remove(instance_id);
++    if pre.state.is_terminal() {
++        reject_terminal(pre, remaining)
++    } else if pre.state != TaskState::Running {
++        reject(Task { live_instances: remaining, ..pre }, Rejection::NotRunning)
+     } else {
+-        let remaining = pre.live_instances.remove(instance_id);
+-        if pre.state.is_terminal() {
+-            reject_terminal(pre, remaining)
+-        } else if pre.state != TaskState::Running {
+-            reject(Task { live_instances: remaining, ..pre }, Rejection::NotRunning)
+-        } else {
+-            accept(Task {
+-                state: TaskState::Succeeded,
+-                live_instances: remaining,
+-                success_count: pre.success_count + 1,
+-                ..pre
+-            })
+-        }
++        accept(Task {
++            state: TaskState::Succeeded,
++            live_instances: remaining,
++            success_count: pre.success_count + 1,
++            ..pre
++        })
+     }
+ }
+ 

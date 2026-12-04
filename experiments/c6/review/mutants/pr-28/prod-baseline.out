@@ -1,0 +1,4 @@
+$ verus verus/c6_task_state.rs --out-dir /tmp/pmout-1vj58ubf
+(cwd: copy of pr-28, mutant baseline applied to None)
+
+verification results:: 5 verified, 0 errors

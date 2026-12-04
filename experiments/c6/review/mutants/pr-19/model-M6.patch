@@ -1,0 +1,20 @@
+--- a/verus/c6/src/lib.rs
++++ b/verus/c6/src/lib.rs
+@@ -412,7 +412,7 @@
+             let existed = s.pool.contains(id);
+             let pool = s.pool.remove(id);
+             SpecTcb {
+-                state: if existed && s.state == TaskState::Running && pool.is_empty() {
++                state: if existed && pool.is_empty() {
+                     TaskState::Ready
+                 } else {
+                     s.state
+@@ -1121,7 +1121,7 @@
+         }
+         let ghost old_pool: Set<u64> = self.instance_pool.instance_ids@;
+         let existed = self.instance_pool.remove(instance_id);
+-        if existed && self.state == TaskState::Running && self.instance_pool.is_empty() {
++        if existed && self.instance_pool.is_empty() {
+             self.state = TaskState::Ready;
+         } else {
+             proof {

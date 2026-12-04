@@ -1,0 +1,33 @@
+$ cd /tmp/mm-23 && verus verification/c6_task_state_machine.rs --out-dir /tmp/mm23M1-x624q7m6
+verification results:: 14 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/c6_task_state_machine.rs:301:5
+    |
+301 |     fn succeed_task_instance(&mut self, instance_id: u64) -> (r: Result<(), TaskError>)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:306:13
+    |
+306 |             edge_or_same(old(self).state, final(self).state),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+332 |         Ok(())
+    |         ------ at the end of the function body
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:317:13
+    |
+317 | /             old(self).instance_pool@.contains(instance_id) && !old(self).state.is_terminal()
+318 | |                 && !matches!(old(self).state, TaskState::Running) ==> matches!(
+319 | |                 r,
+320 | |                 Err(TaskError::TaskNotRunning)
+321 | |             ),
+    | |_____________^ failed this postcondition
+...
+332 |           Ok(())
+    |           ------ at the end of the function body
+
+error: aborting due to 2 previous errors
+
+exit status: 1

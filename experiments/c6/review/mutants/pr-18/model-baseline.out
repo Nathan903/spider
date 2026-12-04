@@ -1,0 +1,3 @@
+$ verus verification/verus/c6_task_state_machine.rs --out-dir /tmp/tmp.zXnWBD9p1r
+verification results:: 24 verified, 0 errors
+exit 0

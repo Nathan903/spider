@@ -1,0 +1,12 @@
+--- a/components/spider-storage/proofs/c6_task_control_block.rs
++++ b/components/spider-storage/proofs/c6_task_control_block.rs
+@@ -63,7 +63,8 @@
+         Operation::ParentCompleted => model.state == TaskState::Pending,
+         Operation::Register => {
+             !is_terminal(model.state)
+-                && (model.state == TaskState::Ready || model.state == TaskState::Running)
++                && (model.state == TaskState::Pending || model.state == TaskState::Ready
++                    || model.state == TaskState::Running)
+         }
+         Operation::Succeed(instance_is_live) | Operation::Fail(instance_is_live, _) => {
+             instance_is_live && model.live_instances > 0 && model.state == TaskState::Running

@@ -1,0 +1,43 @@
+{
+  "pr": 28,
+  "command": "verus verus/c6_task_state.rs --out-dir {T}",
+  "baseline": "5 verified, 0 errors",
+  "mutants": {
+    "M1": {
+      "result": "caught",
+      "verus": "4 verified, 1 errors",
+      "changed": "verus/c6_task_state.rs:succeed",
+      "note": "Removed the terminal and not-Running branches, so any known instance gives an accepted Succeeded transition with success_count + 1; operation_preserves_c6 fails on c6_transition."
+    },
+    "M2": {
+      "result": "caught",
+      "verus": "4 verified, 1 errors",
+      "changed": "verus/c6_task_state.rs:register",
+      "note": "Replaced the terminal rejection with the production guard `!matches!(Ready | Running) && !is_terminal`, so a terminal task registers and moves to Running; operation_preserves_c6 fails on c6_transition."
+    },
+    "M3": {
+      "result": "caught",
+      "verus": "4 verified, 1 errors",
+      "changed": "verus/c6_task_state.rs:succeed",
+      "note": "Removed the unknown-instance rejection (removing an absent id is a no-op), so a Running task succeeds for an unknown instance; operation_preserves_c6 fails on c6_transition."
+    },
+    "M4": {
+      "result": "caught",
+      "verus": "4 verified, 1 errors",
+      "changed": "verus/c6_task_state.rs:cancel",
+      "note": "cancel now always returns state Cancelled, including from a terminal state; operation_preserves_c6 fails on c6_transition."
+    },
+    "M5": {
+      "result": "caught",
+      "verus": "4 verified, 1 errors",
+      "changed": "verus/c6_task_state.rs:register",
+      "note": "Added Pending to the registrable states, so registration moves Pending to Running; operation_preserves_c6 fails on c6_transition."
+    },
+    "M6": {
+      "result": "caught",
+      "verus": "4 verified, 1 errors",
+      "changed": "verus/c6_task_state.rs:remove",
+      "note": "Dropped `pre.state == Running` from the reset condition, so removing the last instance of a terminal task sets Ready; operation_preserves_c6 fails on c6_transition."
+    }
+  }
+}

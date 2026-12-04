@@ -1,0 +1,6 @@
+* text=auto eol=lf
+# Preserve the exact experiment inputs and captured tool output.
+notionsdoc.md -text -whitespace
+runs/** -text -whitespace
+review/mutants/** -text -whitespace
+review/prodcheck/** -text -whitespace

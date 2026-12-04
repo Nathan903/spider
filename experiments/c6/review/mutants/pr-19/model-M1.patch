@@ -1,0 +1,36 @@
+--- a/verus/c6/src/lib.rs
++++ b/verus/c6/src/lib.rs
+@@ -348,20 +348,6 @@
+         Op::Succeed(id) => {
+             if !s.pool.contains(id) {
+                 s
+-            } else if s.state.spec_is_terminal() {
+-                SpecTcb {
+-                    state: s.state,
+-                    pool: s.pool.remove(id),
+-                    retries_left: s.retries_left,
+-                    max_instances: s.max_instances,
+-                }
+-            } else if s.state != TaskState::Running {
+-                SpecTcb {
+-                    state: s.state,
+-                    pool: s.pool.remove(id),
+-                    retries_left: s.retries_left,
+-                    max_instances: s.max_instances,
+-                }
+             } else {
+                 SpecTcb {
+                     state: TaskState::Succeeded,
+@@ -1035,12 +1021,6 @@
+         if !self.instance_pool.remove(instance_id) {
+             return Err(Error::InvalidTaskInstanceId);
+         }
+-        if self.state.is_terminal() {
+-            return Err(Error::TaskAlreadyTerminated(self.state.clone()));
+-        }
+-        if self.state != TaskState::Running {
+-            return Err(Error::TaskNotRunning);
+-        }
+         self.state = TaskState::Succeeded;
+         Ok(())
+     }

@@ -1,0 +1,43 @@
+{
+  "pr": 30,
+  "command": "verus proofs/c6.rs --rlimit 30 --out-dir {T}",
+  "baseline": "10 verified, 0 errors",
+  "mutants": {
+    "M1": {
+      "result": "caught",
+      "verus": "8 verified, 2 errors",
+      "changed": "proofs/c6.rs:succeed",
+      "note": "Removed the terminal and not-Running branches, so a known instance always gives Succeeded with successes + 1; succeed_preserves_c6 (c6_invariant, implementation_edge) and succeeded_task_rejects_later_work fail."
+    },
+    "M2": {
+      "result": "caught",
+      "verus": "8 verified, 2 errors",
+      "changed": "proofs/c6.rs:register",
+      "note": "Replaced the terminal check with the production guard `!registerable && !terminal`; register_preserves_c6 and succeeded_task_rejects_later_work fail."
+    },
+    "M3": {
+      "result": "caught",
+      "verus": "9 verified, 1 errors",
+      "changed": "proofs/c6.rs:succeed",
+      "note": "Removed the unknown-instance branch; succeed_preserves_c6's unknown-instance postconditions fail."
+    },
+    "M4": {
+      "result": "caught",
+      "verus": "9 verified, 1 errors",
+      "changed": "proofs/c6.rs:cancel",
+      "note": "cancel now always sets Cancelled; cancel_preserves_c6 (c6_invariant, implementation_edge) fails."
+    },
+    "M5": {
+      "result": "caught",
+      "verus": "9 verified, 1 errors",
+      "changed": "proofs/c6.rs:register",
+      "note": "Accepted Pending in register's guard, leaving the single-caller `registerable` helper unchanged; register_preserves_c6 fails on implementation_edge (Pending to Running)."
+    },
+    "M6": {
+      "result": "caught",
+      "verus": "9 verified, 1 errors",
+      "changed": "proofs/c6.rs:force_remove",
+      "note": "Dropped `m.state == Running` from the reset condition; force_remove_preserves_c6 (c6_invariant, implementation_edge) fails."
+    }
+  }
+}

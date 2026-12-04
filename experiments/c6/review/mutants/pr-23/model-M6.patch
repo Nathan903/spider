@@ -1,0 +1,11 @@
+--- a/verification/c6_task_state_machine.rs
++++ b/verification/c6_task_state_machine.rs
+@@ -468,7 +468,7 @@
+             },
+     {
+         let existed = self.instance_pool.remove(&instance_id);
+-        if existed && matches!(self.state, TaskState::Running) && self.instance_pool.is_empty() {
++        if existed && self.instance_pool.is_empty() {
+             self.state = TaskState::Ready;
+         }
+         existed

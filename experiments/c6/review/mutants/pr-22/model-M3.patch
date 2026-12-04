@@ -1,0 +1,13 @@
+--- a/verus_c6/c6_task_state_machine.rs
++++ b/verus_c6/c6_task_state_machine.rs
+@@ -310,9 +310,7 @@
+         },
+         // `succeed_task_instance` (task.rs:1066-1078): unknown instance, terminal, running.
+         TaskOp::ReportSuccess(id) => {
+-            if !s.pool.contains(id) {
+-                Step { state: s, error: Some(StepError::InvalidTaskInstanceId) }
+-            } else if is_terminal(s.state) {
++            if is_terminal(s.state) {
+                 // The instance was removed by the pooled check and cannot report again.
+                 Step {
+                     state: rebuild(

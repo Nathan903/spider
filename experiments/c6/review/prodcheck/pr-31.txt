@@ -1,0 +1,5 @@
+ref=pr-31 clippy_exit=101 test_exit=0
+      1 error: adding items after statements is confusing, since items exist from the start of the scope
+      1 error: could not compile `spider-storage` (lib test) due to 1 previous error
+      1 warning: build failed, waiting for other jobs to finish...
+test result: ok. 252 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 1.12s

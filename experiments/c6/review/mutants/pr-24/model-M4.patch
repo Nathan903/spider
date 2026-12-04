@@ -1,0 +1,23 @@
+--- a/verification/c6.rs
++++ b/verification/c6.rs
+@@ -183,15 +183,11 @@
+             }
+         },
+         Action::Cancel => {
+-            if !is_terminal(model.state) {
+-                TaskModel {
+-                    state: TaskState::Cancelled,
+-                    live_instances: model.live_instances,
+-                    retries_left: model.retries_left,
+-                    successes: model.successes,
+-                }
+-            } else {
+-                model
++            TaskModel {
++                state: TaskState::Cancelled,
++                live_instances: model.live_instances,
++                retries_left: model.retries_left,
++                successes: model.successes,
+             }
+         },
+     }

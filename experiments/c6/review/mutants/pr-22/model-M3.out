@@ -1,0 +1,35 @@
+$ cd /tmp/mm-22 && verus verus_c6/c6_task_state_machine.rs --out-dir /tmp/mm22M3-muzaa_4k
+verification results:: 20 verified, 2 errors
+error: assertion failed
+   --> verus_c6/c6_task_state_machine.rs:566:24
+    |
+566 |                 assert(same_state(s.state, st.state));
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ assertion failed
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+    --> verus_c6/c6_task_state_machine.rs:1150:7
+     |
+1150 | proof fn c6_unknown_instance_is_rejected(s: MachineState, id: TaskInstance, msg: String)
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+    --> verus_c6/c6_task_state_machine.rs:1154:9
+     |
+1150 | proof fn c6_unknown_instance_is_rejected(s: MachineState, id: TaskInstance, msg: String)
+     |       ---------------------------------------------------------------------------------- at the end of the function body
+...
+1154 |         !admitted(step(s, TaskOp::ReportSuccess(id))),
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+    --> verus_c6/c6_task_state_machine.rs:1155:9
+     |
+1150 | proof fn c6_unknown_instance_is_rejected(s: MachineState, id: TaskInstance, msg: String)
+     |       ---------------------------------------------------------------------------------- at the end of the function body
+...
+1155 |         is_invalid_instance_error(step(s, TaskOp::ReportSuccess(id))),
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: aborting due to 3 previous errors
+
+exit status: 1

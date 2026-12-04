@@ -1,0 +1,53 @@
+$ cd /tmp/mm-24 && verus verification/c6.rs --out-dir /tmp/mm24M1-up2zgxol
+verification results:: 10 verified, 2 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/c6.rs:249:7
+    |
+249 | proof fn step_preserves_c6(model: TaskModel, action: Action)
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> verification/c6.rs:252:9
+    |
+252 |         c6_invariant(apply(model, action)),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+256 |         Action::ParentsCompleted => {},
+    |         ------------------------ at the end of the function body
+
+error: postcondition not satisfied
+   --> verification/c6.rs:253:9
+    |
+253 |         implemented_edge(model.state, apply(model, action).state),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+256 |         Action::ParentsCompleted => {},
+    |         ------------------------ at the end of the function body
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/c6.rs:308:7
+    |
+308 | proof fn succeeded_task_rejects_straggler(model: TaskModel, instance_id: int)
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> verification/c6.rs:312:9
+    |
+308 | proof fn succeeded_task_rejects_straggler(model: TaskModel, instance_id: int)
+    |       ----------------------------------------------------------------------- at the end of the function body
+...
+312 |         !success_allowed(model, instance_id),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+   --> verification/c6.rs:314:9
+    |
+308 | proof fn succeeded_task_rejects_straggler(model: TaskModel, instance_id: int)
+    |       ----------------------------------------------------------------------- at the end of the function body
+...
+314 |         apply(model, Action::Succeed(instance_id)).successes == model.successes,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: aborting due to 4 previous errors
+
+exit status: 1

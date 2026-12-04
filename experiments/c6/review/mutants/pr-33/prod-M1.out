@@ -1,0 +1,15 @@
+$ python3 verification/c6/verify.py
+(cwd: copy of pr-33, mutant M1 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 35 verified, 1 errors
+error: postcondition not satisfied
+   --> /tmp/tmpt5l5h6bw/c6.rs:235:17
+    |
+235 |         ensures r == report_check(old(self)@, instance_id),
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+245 |         Ok(())
+    |         ------ at the end of the function body
+
+error: aborting due to 1 previous error
+

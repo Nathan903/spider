@@ -1,0 +1,15 @@
+--- a/verification/verus/c6_task_state_machine.rs
++++ b/verification/verus/c6_task_state_machine.rs
+@@ -300,11 +300,7 @@
+             !(removed && old(self).state is Running && final(self).instance_pool.instance_ids@.is_empty()) ==> final(self).state == old(self).state,
+     {
+         let removed = self.instance_pool.remove(instance_id);
+-        let running = match self.state {
+-            TaskState::Running => true,
+-            _ => false,
+-        };
+-        if removed && running && self.instance_pool.is_empty() {
++        if removed && self.instance_pool.is_empty() {
+             self.state = TaskState::Ready;
+         }
+         removed

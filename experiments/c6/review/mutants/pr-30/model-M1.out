@@ -1,0 +1,53 @@
+$ cd /tmp/mm-30 && verus proofs/c6.rs --rlimit 30 --out-dir /tmp/tmp.2AAEYt4u0Y
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> proofs/c6.rs:213:1
+    |
+213 | pub proof fn succeed_preserves_c6(m: Model, id: int, outputs_match: bool)
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> proofs/c6.rs:216:9
+    |
+213 | pub proof fn succeed_preserves_c6(m: Model, id: int, outputs_match: bool)
+    | ------------------------------------------------------------------------- at the end of the function body
+...
+216 |         c6_invariant(succeed(m, id, outputs_match).0),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+   --> proofs/c6.rs:217:9
+    |
+213 | pub proof fn succeed_preserves_c6(m: Model, id: int, outputs_match: bool)
+    | ------------------------------------------------------------------------- at the end of the function body
+...
+217 |         implementation_edge(m.state, succeed(m, id, outputs_match).0.state),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> proofs/c6.rs:262:1
+    |
+262 | pub proof fn succeeded_task_rejects_later_work(m: Model, id: int, has_capacity: bool, outputs_match: bool)
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> proofs/c6.rs:271:9
+    |
+262 | pub proof fn succeeded_task_rejects_later_work(m: Model, id: int, has_capacity: bool, outputs_match: bool)
+    | ---------------------------------------------------------------------------------------------------------- at the end of the function body
+...
+271 |         !succeed(m, id, outputs_match).1,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+   --> proofs/c6.rs:275:9
+    |
+262 | pub proof fn succeeded_task_rejects_later_work(m: Model, id: int, has_capacity: bool, outputs_match: bool)
+    | ---------------------------------------------------------------------------------------------------------- at the end of the function body
+...
+275 |         succeed(m, id, outputs_match).0.successes == m.successes,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+verification results:: 8 verified, 2 errors
+error: aborting due to 4 previous errors
+
+exit=1

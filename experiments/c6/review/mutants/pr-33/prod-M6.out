@@ -1,0 +1,20 @@
+$ python3 verification/c6/verify.py
+(cwd: copy of pr-33, mutant M6 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 35 verified, 1 errors
+error: postcondition not satisfied
+   --> /tmp/tmpx7219hia/c6.rs:295:17
+    |
+295 | /                 final(self)@ == (BaseView {
+296 | |                     state: if existed && old(self).state is Running && final(self)@.live.is_empty() {
+297 | |                         TaskState::Ready
+298 | |                     } else { old(self).state },
+299 | |                     ..removed(old(self)@, instance_id)
+300 | |                 })
+    | |__________________^ failed this postcondition
+...
+312 |           existed
+    |           ------- at the end of the function body
+
+error: aborting due to 1 previous error
+

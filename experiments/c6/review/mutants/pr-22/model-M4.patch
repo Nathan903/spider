@@ -1,0 +1,15 @@
+--- a/verus_c6/c6_task_state_machine.rs
++++ b/verus_c6/c6_task_state_machine.rs
+@@ -407,11 +407,7 @@
+         // `cancel_non_terminal` (task.rs:1153-1157): a non-terminal task becomes
+         // `Cancelled`; live instances are left as they are.
+         TaskOp::Cancel => {
+-            let new_state = if is_terminal(s.state) {
+-                s.state
+-            } else {
+-                TState::Cancelled
+-            };
++            let new_state = TState::Cancelled;
+             Step {
+                 state: rebuild(s, new_state, s.pool, s.retry_left, s.unfinished_parents),
+                 error: None,

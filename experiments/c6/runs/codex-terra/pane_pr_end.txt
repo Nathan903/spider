@@ -1,0 +1,50 @@
+  │
+  │ … +56 lines
+  └ (no output)
+
+• Ran gh pr create --repo Nathan903/spider --base main --head codex/c6-verus-proof-terra --title 'Verify C6 task-control safety properties with Verus' --body-file /tmp/spider-c6-pr-body.md
+  └ https://github.com/Nathan903/spider/pull/31
+
+• The branch is pushed and the PR has been created on your fork. I’m checking the published description and branch target now, including the original prompt and the completed proof turn’s usage figures.
+
+• Ran gh pr view 31 --repo Nathan903/spider --json number,url,title,state,baseRefName,headRefName,headRepositoryOwner,isDraft,body,commits > /tmp/spider-c6-published.json
+  │ python3 - <<'PY'
+  │ import json
+  │ … +10 lines
+  └ PR: https://github.com/Nathan903/spider/pull/31 state: OPEN draft: False
+    base: main head: Nathan903:codex/c6-verus-proof-terra
+    commits: 2b059fe0d320
+    +7 lines (^t to view transcript)
+
+• Ran git status --short; git log -1 --format='%H %s'; gh pr checks 31 --repo Nathan903/spider
+  └ ?? notionsdoc.md
+    2b059fe0d32052c658b802edbe5522003ae6cfc6 Verify C6 task-control invariants with Verus
+    no checks reported on the 'codex/c6-verus-proof-terra' branch
+
+• Ran python3 - <<'PY'
+  │ from pathlib import Path
+  │ p = Path('/tmp/spider-c6-pr-body.md')
+  │ … +5 lines
+  └ https://github.com/Nathan903/spider/pull/31
+
+• Ran gh pr view 31 --repo Nathan903/spider --json url,state,baseRefName,headRefName,body,commits,files
+  └ {"baseRefName":"main","body":"## Summary\n\nVerify the task-control-block safety properties behind C6 with Verus. The harness extracts the current Rust method bodies and successor update into a proof of their
+    contracts, then proves preservation over arbitrary finite sequences of serialized operations. It checks that terminal states remain final, terminal tasks reject registration, an absent instance ID is rejected, and at
+    most one success changes a TCB to `Succeeded`.\n\nAdd executable counterexamples and Rust tests, including concurrent success reports. The proof notes include the C6 wording because `notionsdoc.md` was provided
+    +1 line (^t to view transcript)
+
+• Opened PR #31: Verify C6 task-control safety properties with Verus (https://github.com/Nathan903/spider/pull/31) against Nathan903/spider:main.
+
+  The PR includes the original prompt, proof scope and counterexamples, reproduction commands, and Codex run statistics: gpt-6.1-terra, max reasoning effort, 20m 59s for the proof turn, and 12,071,830 aggregate model-
+  call tokens including cached input.
+
+  Verus reported 33 verified, 0 errors; the task and job test groups passed 21 and 6 tests. GitHub has not reported any PR checks. The separately supplied notionsdoc.md remains untracked; the relevant C6 wording is
+  included in the proof notes.
+
+  Worked for 3m 57s • 17:03
+
+
+› Ask Codex to do anything
+
+  GPT-6.1 Terra max · ~/c6exp/runs/codex-terra/spider · Document Codex PR stats · 231K used · 15.9M in · 66K out
+  ← for agents · ? for shortcuts                                                                                                                                             Goal achieved (20m) · ⚠ 1 warning · f2 to view

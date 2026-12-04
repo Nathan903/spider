@@ -1,0 +1,3 @@
+$ cd /tmp/mm-23 && verus verification/c6_task_state_machine.rs --out-dir /tmp/tmp.hTZPSlsagQ
+verification results:: 15 verified, 0 errors
+exit status: 0

@@ -1,0 +1,43 @@
+{
+  "pr": 17,
+  "command": "verus components/spider-storage/verus/c6_task_state_machine.rs --out-dir {T}",
+  "baseline": "60 verified, 0 errors",
+  "mutants": {
+    "M1": {
+      "result": "caught",
+      "verus": "57 verified, 3 errors",
+      "changed": "components/spider-storage/verus/c6_task_state_machine.rs:TaskControlBlockBase::succeed_task_instance, TaskView::succeed, TaskView::accepts_success",
+      "note": "Exec and spec transition changed together (shared report_check left since admit/fail use it); fails lemma_apply_follows_c6, two ensures of lemma_one_success, and succeed_task_instance's `r == report_check` and c6_step."
+    },
+    "M2": {
+      "result": "caught",
+      "verus": "57 verified, 3 errors",
+      "changed": "components/spider-storage/verus/c6_task_state_machine.rs:TaskControlBlockBase::ensure_registrable, TaskView::registration_check",
+      "note": "Exec and registration_check changed together; fails lemma_apply_follows_c6, both ensures of lemma_terminal_task_accepts_no_instance, and add_task_instance's c6_step."
+    },
+    "M3": {
+      "result": "caught",
+      "verus": "58 verified, 2 errors",
+      "changed": "components/spider-storage/verus/c6_task_state_machine.rs:TaskControlBlockBase::succeed_task_instance, TaskView::succeed, TaskView::accepts_success",
+      "note": "Exec and spec transition changed together (shared report_check left since admit/fail use it); fails lemma_unknown_instance_rejected (`succeed(id) == view`) and succeed_task_instance's `r == report_check`."
+    },
+    "M4": {
+      "result": "caught",
+      "verus": "58 verified, 2 errors",
+      "changed": "components/spider-storage/verus/c6_task_state_machine.rs:TaskControlBlockBase::cancel_non_terminal, TaskView::cancel",
+      "note": "Exec and spec transition changed together; fails lemma_apply_follows_c6 and cancel_non_terminal's c6_step."
+    },
+    "M5": {
+      "result": "caught",
+      "verus": "58 verified, 2 errors",
+      "changed": "components/spider-storage/verus/c6_task_state_machine.rs:TaskControlBlockBase::ensure_registrable, TaskView::registration_check",
+      "note": "Exec and registration_check changed together; fails lemma_apply_follows_c6 and add_task_instance's c6_step (Pending -> Running is not a c6_edge)."
+    },
+    "M6": {
+      "result": "caught",
+      "verus": "58 verified, 2 errors",
+      "changed": "components/spider-storage/verus/c6_task_state_machine.rs:TaskControlBlockBase::force_remove_task_instance, TaskView::force_remove",
+      "note": "Exec and spec transition changed together; fails lemma_apply_follows_c6 and force_remove_task_instance's c6_step."
+    }
+  }
+}

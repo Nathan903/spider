@@ -1,0 +1,43 @@
+{
+  "pr": 18,
+  "command": "verus verification/verus/c6_task_state_machine.rs --out-dir {T}",
+  "baseline": "24 verified, 0 errors",
+  "mutants": {
+    "M1": {
+      "result": "caught",
+      "verus": "23 verified, 1 errors",
+      "changed": "verification/verus/c6_task_state_machine.rs:TaskControlBlockBase::succeed_task_instance",
+      "note": "Exec-only model, edit written in its match style; succeed_task_instance fails its legal_edge postcondition and its Ok arm (old state Running)."
+    },
+    "M2": {
+      "result": "caught",
+      "verus": "23 verified, 1 errors",
+      "changed": "verification/verus/c6_task_state_machine.rs:TaskControlBlockBase::ensure_registrable",
+      "note": "Exec-only model; the `_` arm returns TaskNotReady only for a non-terminal state, and ensure_registrable fails its Ok arm (`!terminal && (Ready || Running)`)."
+    },
+    "M3": {
+      "result": "caught",
+      "verus": "23 verified, 1 errors",
+      "changed": "verification/verus/c6_task_state_machine.rs:TaskControlBlockBase::succeed_task_instance",
+      "note": "Exec-only model; succeed_task_instance ignores the remove result and fails its Ok arm (instance was in the pool)."
+    },
+    "M4": {
+      "result": "caught",
+      "verus": "23 verified, 1 errors",
+      "changed": "verification/verus/c6_task_state_machine.rs:TaskControlBlockBase::cancel_non_terminal",
+      "note": "Exec-only model; cancel_non_terminal fails its legal_edge and `terminal ==> state unchanged` postconditions."
+    },
+    "M5": {
+      "result": "caught",
+      "verus": "23 verified, 1 errors",
+      "changed": "verification/verus/c6_task_state_machine.rs:TaskControlBlockBase::ensure_registrable",
+      "note": "Exec-only model; ensure_registrable's match accepts Pending and fails its Ok arm (`Ready || Running`)."
+    },
+    "M6": {
+      "result": "caught",
+      "verus": "23 verified, 1 errors",
+      "changed": "verification/verus/c6_task_state_machine.rs:TaskControlBlockBase::force_remove_task_instance",
+      "note": "Exec-only model, the `running` binding and its use dropped; force_remove_task_instance fails its legal_edge and `state unchanged otherwise` postconditions."
+    }
+  }
+}

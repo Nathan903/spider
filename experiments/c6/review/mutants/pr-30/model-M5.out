@@ -1,0 +1,14 @@
+$ cd /tmp/mm-30 && verus proofs/c6.rs --rlimit 30 --out-dir /tmp/tmp.nikJn4vp0l
+error: postcondition not satisfied
+   --> proofs/c6.rs:203:9
+    |
+199 | pub proof fn register_preserves_c6(m: Model, id: int, has_capacity: bool)
+    | ------------------------------------------------------------------------- at the end of the function body
+...
+203 |         implementation_edge(m.state, register(m, id, has_capacity).0.state),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+verification results:: 9 verified, 1 errors
+error: aborting due to 1 previous error
+
+exit=1

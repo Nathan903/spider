@@ -1,0 +1,18 @@
+$ bash components/spider-storage/verus/verify.sh
+(cwd: copy of pr-15, mutant M4 applied to components/spider-storage/src/cache/task/base.rs)
+
+verification results:: 37 verified, 1 errors
+error: postcondition not satisfied
+   --> /tmp/pm15-M4-ijyliu9m/components/spider-storage/verus/src/../../src/cache/task/base.rs:297:13
+    |
+297 |               final(self)@ == task_model::cancel(old(self)@),
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+298 |       ))]
+299 |       pub(super) fn cancel_non_terminal(&mut self) {
+    |  __________________________________________________-
+300 | |         self.state = TaskState::Cancelled;
+301 | |     }
+    | |_____- at the end of the function body
+
+error: aborting due to 1 previous error
+

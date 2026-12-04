@@ -1,0 +1,4 @@
+$ verus components/spider-storage/proofs/c6_task_control_block.rs --out-dir /tmp/pmout-lm0x2218
+(cwd: copy of pr-25, mutant M1 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 9 verified, 0 errors

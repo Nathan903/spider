@@ -1,0 +1,12 @@
+$ python3 verification/c6/check.py
+(cwd: copy of pr-27, mutant M2 applied to components/spider-storage/src/cache/task.rs)
+
+Traceback (most recent call last):
+  File "/tmp/pm27-M2-q292m2zt/verification/c6/check.py", line 123, in <module>
+    main()
+  File "/tmp/pm27-M2-q292m2zt/verification/c6/check.py", line 111, in main
+    source = generate()
+             ^^^^^^^^^^
+  File "/tmp/pm27-M2-q292m2zt/verification/c6/check.py", line 57, in generate
+    raise ValueError(f'source drift in C6 declarations/impls: {fingerprint}; review extraction')
+ValueError: source drift in C6 declarations/impls: 387b071d5a15824b792df27eb61ec2ad817ab92d0f86e5a6f916452b02ac0a11; review extraction

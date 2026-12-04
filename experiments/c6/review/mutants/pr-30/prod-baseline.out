@@ -1,0 +1,4 @@
+$ verus proofs/c6.rs --rlimit 30 --out-dir /tmp/pmout-_t5chvej
+(cwd: copy of pr-30, mutant baseline applied to None)
+
+verification results:: 10 verified, 0 errors

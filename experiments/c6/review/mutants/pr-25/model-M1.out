@@ -1,0 +1,14 @@
+$ cd /tmp/mm-25 && verus components/spider-storage/proofs/c6_task_control_block.rs --out-dir /tmp/mm25M1-0czjpi27
+verification results:: 8 verified, 1 errors
+error: postcondition not satisfied
+   --> components/spider-storage/proofs/c6_task_control_block.rs:210:9
+    |
+210 |         c6_safety(step(model, operation)),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+213 |         Operation::ParentCompleted => {},
+    |         -------------------------- at the end of the function body
+
+error: aborting due to 1 previous error
+
+exit status: 1

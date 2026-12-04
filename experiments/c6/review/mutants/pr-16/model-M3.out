@@ -1,0 +1,53 @@
+$ cd /tmp/mm-16 && verus --crate-type=lib --out-dir /tmp/tmp.bmCMcP8kfk components/spider-storage/verus/task_control_block_c6.rs
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> components/spider-storage/verus/task_control_block_c6.rs:449:5
+    |
+449 |     fn succeed_task_instance(&mut self, instance_id: TaskInstanceId) -> (r: Result<(), CacheError>)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/task_control_block_c6.rs:455:13
+    |
+455 | /             !old(self).instance_pool.live().contains(instance_id) ==> {
+456 | |                 &&& stale_unknown_instance(r)
+457 | |                 &&& final(self).same_as(*old(self))
+458 | |             },
+    | |_____________^ failed this postcondition
+...
+478 |               return Err(InternalError::TaskNotRunning.into());
+    |               ------------------------------------------------ at this exit
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/task_control_block_c6.rs:455:13
+    |
+455 | /             !old(self).instance_pool.live().contains(instance_id) ==> {
+456 | |                 &&& stale_unknown_instance(r)
+457 | |                 &&& final(self).same_as(*old(self))
+458 | |             },
+    | |_____________^ failed this postcondition
+...
+472 | /     {
+473 | |         self.instance_pool.remove(instance_id);
+474 | |         if self.state.is_terminal() {
+475 | |             return Err(StaleStateError::TaskAlreadyTerminated(self.state.clone()).into());
+...   |
+482 | |         Ok(())
+483 | |     }
+    | |_____- at the end of the function body
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/task_control_block_c6.rs:455:13
+    |
+455 | /             !old(self).instance_pool.live().contains(instance_id) ==> {
+456 | |                 &&& stale_unknown_instance(r)
+457 | |                 &&& final(self).same_as(*old(self))
+458 | |             },
+    | |_____________^ failed this postcondition
+...
+475 |               return Err(StaleStateError::TaskAlreadyTerminated(self.state.clone()).into());
+    |               ----------------------------------------------------------------------------- at this exit
+
+verification results:: 40 verified, 1 errors
+error: aborting due to 3 previous errors
+
+exit status: 1

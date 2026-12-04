@@ -1,0 +1,4 @@
+$ verus verification/c6_task_state_machine.rs --out-dir /tmp/pmout-2w59v6k8
+(cwd: copy of pr-20, mutant M3 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 38 verified, 0 errors

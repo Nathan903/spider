@@ -1,0 +1,119 @@
+$ verus verification/c6_task_state_machine.rs --out-dir /tmp/mm-20/out-M2-v20k
+(cwd: copy of pr-20 at /tmp/mm-20/mut/M2, model mutant M2 applied; see model-M2.patch)
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/c6_task_state_machine.rs:658:5
+    |
+658 |     fn ensure_registrable(&self) -> (result: Result<(), CacheError>)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:660:13
+    |
+660 | /             state_is_terminal(self.state) ==> result == Result::<(), CacheError>::Err(
+661 | |                 CacheError::StaleState(StaleStateError::TaskAlreadyTerminated(self.state)),
+662 | |             ),
+    | |_____________^ failed this postcondition
+...
+676 | /             return Result::Err(CacheError::StaleState(
+677 | |                 StaleStateError::TaskInstanceLimitExceeded,
+678 | |             ));
+    | |______________- at this exit
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:660:13
+    |
+660 | /             state_is_terminal(self.state) ==> result == Result::<(), CacheError>::Err(
+661 | |                 CacheError::StaleState(StaleStateError::TaskAlreadyTerminated(self.state)),
+662 | |             ),
+    | |_____________^ failed this postcondition
+...
+680 |           Result::Ok(())
+    |           -------------- at the end of the function body
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/c6_task_state_machine.rs:622:5
+    |
+622 |     fn register_task_instance(&mut self, instance_id: u64) -> (result: Result<(), CacheError>)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:625:13
+    |
+625 |               outcome_of_ok(result) == base_step_outcome(old(self), TaskOp::Register(instance_id)),
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+628 | /         match self.ensure_registrable() {
+629 | |             Result::Ok(()) => {
+630 | |                 self.add_task_instance(instance_id);
+631 | |                 assert(base_model(self).state == step_base(pre, TaskOp::Register(instance_id)).0.state);
+...   |
+641 | |             },
+642 | |         }
+    | |_________- at the end of the function body
+
+error: assertion failed
+   --> verification/c6_task_state_machine.rs:639:24
+    |
+639 |                 assert(base_model(self) == step_base(pre, TaskOp::Register(instance_id)).0);
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ assertion failed
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:965:9
+    |
+965 |         allowed_edge(pre.base.state, step(pre, op).0.base.state),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+968 |         TaskOp::Register(_) => {},
+    |         ------------------- at the end of the function body
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:983:9
+    |
+983 |         step(pre, op).0.base.state == pre.base.state,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+986 |         TaskOp::Register(_) => {},
+    |         ------------------- at the end of the function body
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+    --> verification/c6_task_state_machine.rs:1055:1
+     |
+1055 | pub proof fn lemma_terminal_rejects_registration(pre: TaskModel, instance_id: u64)
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+    --> verification/c6_task_state_machine.rs:1063:9
+     |
+1055 | pub proof fn lemma_terminal_rejects_registration(pre: TaskModel, instance_id: u64)
+     | ---------------------------------------------------------------------------------- at the end of the function body
+...
+1063 |         step(pre, TaskOp::Register(instance_id)).0 == pre,
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+    --> verification/c6_task_state_machine.rs:1059:9
+     |
+1055 |   pub proof fn lemma_terminal_rejects_registration(pre: TaskModel, instance_id: u64)
+     |   ---------------------------------------------------------------------------------- at the end of the function body
+...
+1059 | /         matches!(
+1060 | |             step(pre, TaskOp::Register(instance_id)).1,
+1061 | |             StepOutcome::Stale(StaleStateError::TaskAlreadyTerminated(_)),
+1062 | |         ),
+     | |_________^ failed this postcondition
+
+error: postcondition not satisfied
+    --> verification/c6_task_state_machine.rs:1148:9
+     |
+1148 |         wf(step(pre, op).0),
+     |         ^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+1152 |         TaskOp::Register(instance_id) => {
+     |         ----------------------------- at the end of the function body
+
+verification results:: 32 verified, 6 errors
+error: aborting due to 9 previous errors
+
+
+exit status: 1

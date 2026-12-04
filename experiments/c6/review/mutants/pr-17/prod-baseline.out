@@ -1,0 +1,4 @@
+$ verus components/spider-storage/verus/c6_task_state_machine.rs --out-dir /tmp/pmout-hsywqbfs
+(cwd: copy of pr-17, mutant baseline applied to None)
+
+verification results:: 60 verified, 0 errors

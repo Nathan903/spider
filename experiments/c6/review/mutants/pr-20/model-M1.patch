@@ -1,0 +1,36 @@
+--- a/verification/c6_task_state_machine.rs
++++ b/verification/c6_task_state_machine.rs
+@@ -210,16 +210,6 @@
+         TaskOp::Succeed(instance_id) => {
+             if !pre.pool.contains(instance_id) {
+                 (pre, StepOutcome::Stale(StaleStateError::InvalidTaskInstanceId))
+-            } else if state_is_terminal(pre.state) {
+-                (
+-                    BaseModel { pool: pre.pool.remove(instance_id), ..pre },
+-                    StepOutcome::Stale(StaleStateError::TaskAlreadyTerminated(pre.state)),
+-                )
+-            } else if !state_is_running(pre.state) {
+-                (
+-                    BaseModel { pool: pre.pool.remove(instance_id), ..pre },
+-                    StepOutcome::Internal(InternalError::TaskNotRunning),
+-                )
+             } else {
+                 (
+                     BaseModel {
+@@ -777,16 +767,6 @@
+             assert(base_model(self) == step_base(pre, TaskOp::Succeed(instance_id)).0);
+             return Result::Err(CacheError::StaleState(StaleStateError::InvalidTaskInstanceId));
+         }
+-        if self.state.is_terminal() {
+-            assert(base_model(self) == step_base(pre, TaskOp::Succeed(instance_id)).0);
+-            return Result::Err(CacheError::StaleState(StaleStateError::TaskAlreadyTerminated(
+-                self.state,
+-            )));
+-        }
+-        if !matches!(self.state, TaskState::Running) {
+-            assert(base_model(self) == step_base(pre, TaskOp::Succeed(instance_id)).0);
+-            return Result::Err(CacheError::Internal(InternalError::TaskNotRunning));
+-        }
+         self.state = TaskState::Succeeded;
+         assert(base_model(self) == step_base(pre, TaskOp::Succeed(instance_id)).0);
+         Result::Ok(())

@@ -1,0 +1,7 @@
+$ python3 verification/c6/check.py
+(cwd: copy of pr-27, mutant W1 applied to components/spider-storage/src/cache/task.rs)
+
+Verifying base.rs
+verification results:: 24 verified, 0 errors
+Verifying c6.rs
+verification results:: 6 verified, 0 errors

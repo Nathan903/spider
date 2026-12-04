@@ -1,0 +1,4 @@
+$ verus --crate-type=lib --out-dir /tmp/pmout-tevdxw8d components/spider-storage/verus/task_control_block_c6.rs
+(cwd: copy of pr-16, mutant M3 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 41 verified, 0 errors

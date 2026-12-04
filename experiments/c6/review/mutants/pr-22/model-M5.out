@@ -1,0 +1,17 @@
+$ cd /tmp/mm-22 && verus verus_c6/c6_task_state_machine.rs --out-dir /tmp/mm22M5-3dqgxejc
+verification results:: 20 verified, 2 errors
+error: assertion failed
+   --> verus_c6/c6_task_state_machine.rs:559:24
+    |
+559 |                 assert(same_state(s.state, st.state));
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ assertion failed
+
+error: assertion failed
+   --> verus_c6/c6_task_state_machine.rs:695:16
+    |
+695 |         assert(is_pending(st.state));
+    |                ^^^^^^^^^^^^^^^^^^^^ assertion failed
+
+error: aborting due to 2 previous errors
+
+exit status: 1

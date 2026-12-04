@@ -1,0 +1,15 @@
+$ bash components/spider-storage/verus/verify.sh
+(cwd: copy of pr-15, mutant M6 applied to components/spider-storage/src/cache/task/base.rs)
+
+verification results:: 37 verified, 1 errors
+error: postcondition not satisfied
+   --> /tmp/pm15-M6-991t7bzm/components/spider-storage/verus/src/../../src/cache/task/base.rs:278:13
+    |
+278 |             (final(self)@, ret) == task_model::force_remove(old(self)@, instance_id),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+291 |         existed
+    |         ------- at the end of the function body
+
+error: aborting due to 1 previous error
+

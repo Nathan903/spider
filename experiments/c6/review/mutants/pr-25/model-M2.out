@@ -1,0 +1,38 @@
+$ cd /tmp/mm-25 && verus components/spider-storage/proofs/c6_task_control_block.rs --out-dir /tmp/mm25M2-lul45tqv
+verification results:: 7 verified, 2 errors
+error: postcondition not satisfied
+   --> components/spider-storage/proofs/c6_task_control_block.rs:215:9
+    |
+215 |         c6_safety(step(model, operation)),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+218 |         Operation::ParentCompleted => {},
+    |         -------------------------- at the end of the function body
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> components/spider-storage/proofs/c6_task_control_block.rs:242:7
+    |
+242 | proof fn lemma_terminal_rejects_registration(model: TaskModel)
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> components/spider-storage/proofs/c6_task_control_block.rs:247:9
+    |
+242 | proof fn lemma_terminal_rejects_registration(model: TaskModel)
+    |       -------------------------------------------------------- at the end of the function body
+...
+247 |         !is_accepted(model, Operation::Register),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+   --> components/spider-storage/proofs/c6_task_control_block.rs:248:9
+    |
+242 | proof fn lemma_terminal_rejects_registration(model: TaskModel)
+    |       -------------------------------------------------------- at the end of the function body
+...
+248 |         step(model, Operation::Register) == model,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: aborting due to 3 previous errors
+
+exit status: 1

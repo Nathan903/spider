@@ -1,0 +1,4321 @@
+{
+  "captured_on": "2026-12-04",
+  "note": "Current local skill snapshot. Original run-time hashes were not recorded; this snapshot is an available dependency for reruns, not proof that every original run used identical files.",
+  "files": [
+    {
+      "path": "kverus-common/SKILL.md",
+      "sha256": "27f5c5745c6211225cc098a6aea3a77462baf86f8b38141afda8c413b3dcbad9",
+      "bytes": 7558
+    },
+    {
+      "path": "kverus-common/agents/openai.yaml",
+      "sha256": "7fef7aa6a8d058b2a0651245977092911b2fdbd8f647819b2c102d5ce93fb6fb",
+      "bytes": 206
+    },
+    {
+      "path": "kverus-common/references/arithmetic-lemmas.md",
+      "sha256": "a362f9d207b1bd6dda113229852acf680e0b03aa4403d341067d1d53678bcda1",
+      "bytes": 387
+    },
+    {
+      "path": "kverus-common/references/calc-blocks.md",
+      "sha256": "9287fed8a2ff68718e7b61c3e97c0d37aa45b729cd78d9fcf5db3e634457c836",
+      "bytes": 854
+    },
+    {
+      "path": "kverus-common/references/common-errors.md",
+      "sha256": "f3b760721ecb0540d0b7ec1a770d86372f040e31c1c079d6fd5ec651ebe3d976",
+      "bytes": 3686
+    },
+    {
+      "path": "kverus-common/references/exec-code-preservation.md",
+      "sha256": "8977135e3e98ec035f8cdf8a1af376b001cf1b4fb54f064ba7fb230ea3a3ffe4",
+      "bytes": 3203
+    },
+    {
+      "path": "kverus-common/references/ghost-tracked.md",
+      "sha256": "fa4ff84b21cf2aa05c16c0aa90628c829c04fedecc135f5ce6ebe1d763c7f3c2",
+      "bytes": 4575
+    },
+    {
+      "path": "kverus-common/references/invariants.md",
+      "sha256": "e7764e39d0cb3009335d5f875025ce6f45b47f10e436163fc46a5f1385c86788",
+      "bytes": 6115
+    },
+    {
+      "path": "kverus-common/references/lemma-shape.md",
+      "sha256": "52913df6a68106a074bea7da8ad24bf690dd4a7097fc41405588e9a5fb593469",
+      "bytes": 379
+    },
+    {
+      "path": "kverus-common/references/opaque-reveal.md",
+      "sha256": "76e9ce192b4be82508ddea49b25c6fe5738722fc031f0e01da78c1a35da1c035",
+      "bytes": 556
+    },
+    {
+      "path": "kverus-common/references/proof-engineering-and-trust-boundaries.md",
+      "sha256": "a8878718becb09fc5adc36f8efb662382c2c414063030095566f436d3cfd7e35",
+      "bytes": 9661
+    },
+    {
+      "path": "kverus-common/references/proof-localization.md",
+      "sha256": "97bb993900b1a38a395b0f6b3aa5d4bccf5337fd58b470c8b984f91bd08175bf",
+      "bytes": 788
+    },
+    {
+      "path": "kverus-common/references/quantifiers.md",
+      "sha256": "b0ef123dee1b20d12fba64efcd2e5204b1acd6187639a43b22e85fa116c5d91d",
+      "bytes": 1356
+    },
+    {
+      "path": "kverus-common/references/set-reasoning.md",
+      "sha256": "d606952e312347f2ebab8e0088e272abe2f6c0891a85d1b40c3718615db9a02f",
+      "bytes": 3540
+    },
+    {
+      "path": "kverus-common/references/solvers.md",
+      "sha256": "7dfd36c56d4eed923cfb23b47f7181441d20a07a4563e6b7c6a3e5f0ad04078f",
+      "bytes": 2681
+    },
+    {
+      "path": "kverus-common/references/std-external-specifications.md",
+      "sha256": "77248af6b627133f87670e88bf5489872f16441fb3997be996dd954a2312fe05",
+      "bytes": 4938
+    },
+    {
+      "path": "kverus-common/references/tokenized-state-machine.md",
+      "sha256": "a308cca046276ef4c03abdfef03e559342d6f3a9ab098d0aeeb01d0401e07e8e",
+      "bytes": 1695
+    },
+    {
+      "path": "kverus-common/references/unsupported-features/async-blocks.md",
+      "sha256": "9d894ecc18bda3f69b79bbf6acb8defcd43a2ad985073b63b7cd7e0c418f70b9",
+      "bytes": 1400
+    },
+    {
+      "path": "kverus-common/references/unsupported-features/async-functions.md",
+      "sha256": "618ad0336a4e64a9d133b7e972544657c7a2ad1606dd728374d9f62d8ee3db1e",
+      "bytes": 1658
+    },
+    {
+      "path": "kverus-common/references/unsupported-features/await.md",
+      "sha256": "2169beaa5a79f9d11940ec7bd903f78418b11915fb1f4dcefa075c714d1c95f2",
+      "bytes": 1458
+    },
+    {
+      "path": "kverus-common/references/unsupported-features/debug-serde-traits.md",
+      "sha256": "ca4152a3a8838c7c778506cab85e0eeb9fd3f771e0978590f4689fe1418c4564",
+      "bytes": 2197
+    },
+    {
+      "path": "kverus-common/references/unsupported-features/destructuring-assignment.md",
+      "sha256": "578167fe8dfd4b14124a5973d34437a07c92eb4ceb61c31c2a9630726e8014fd",
+      "bytes": 1554
+    },
+    {
+      "path": "kverus-common/references/unsupported-features/drop.md",
+      "sha256": "a6c2ca4a9149336529ed5362490d139daf7fb73e59d28a94257f466ee8f09fa1",
+      "bytes": 2408
+    },
+    {
+      "path": "kverus-common/references/unsupported-features/function-pointer-types.md",
+      "sha256": "f762cd820f48cfca0fa54775819aa88ae592519af6e909ba3d08413e8985454b",
+      "bytes": 2321
+    },
+    {
+      "path": "kverus-common/references/unsupported-features/hardware-intrinsics.md",
+      "sha256": "bf4d1e480e1d5a238fc1ab958893282c1f8fbbbc33d9ff0ea5423406702c7fc3",
+      "bytes": 2250
+    },
+    {
+      "path": "kverus-common/references/unsupported-features/index.md",
+      "sha256": "08b706824bd7edaaf84bb777f5ba2be53369242296db1b075b1a911fc04a7e02",
+      "bytes": 1372
+    },
+    {
+      "path": "kverus-common/references/unsupported-features/pin.md",
+      "sha256": "2f71ff87191fe76bdf8c9cea18ca218b8cd12f2ba19b7bac0fea75cca81e7b5d",
+      "bytes": 2095
+    },
+    {
+      "path": "kverus-common/references/unsupported-features/printing-io.md",
+      "sha256": "e077090128e9c4ee3bc3b7d02672ea3271e64b02bf96072fd35ecc60f0a087b8",
+      "bytes": 2782
+    },
+    {
+      "path": "kverus-common/references/unsupported-features/std-mutex-rwlock.md",
+      "sha256": "513d0dbdf018269f2df52836438f676e0f91e849ca5fb5ccd114687838119bdf",
+      "bytes": 2650
+    },
+    {
+      "path": "kverus-common/references/unsupported-features/transmute.md",
+      "sha256": "f74da80183df8ea9b66fa9b9598a50ec4e19b22b139349839fc5d57cfd29b232",
+      "bytes": 2650
+    },
+    {
+      "path": "kverus-common/references/verus-syntax-quickref.md",
+      "sha256": "c3cf542a7e7eb2891c9cf2f389dcfaf6749fb723097da8dc92f967671fbb12da",
+      "bytes": 9331
+    },
+    {
+      "path": "kverus-eval/SKILL.md",
+      "sha256": "460b8c0505a2ff030c58b522781960dd32d32c05537cb1d709e56b43d9b8f6c0",
+      "bytes": 2245
+    },
+    {
+      "path": "kverus-eval/agents/openai.yaml",
+      "sha256": "59ffa11f87946a4e1e7739c1ba9bb89036d310b69372bcc117dc0a6e4c46e6b9",
+      "bytes": 137
+    },
+    {
+      "path": "kverus-fix/SKILL.md",
+      "sha256": "7d785e47d771d7f24b39d973a6b005a66aa6adb8e11682d32eaf4450d68f3c20",
+      "bytes": 9956
+    },
+    {
+      "path": "kverus-fix/agents/openai.yaml",
+      "sha256": "961476ee9513966393e4e026e100338d515bd58d954382644844140b7668c372",
+      "bytes": 124
+    },
+    {
+      "path": "kverus-migrate/SKILL.md",
+      "sha256": "6a0f66520ad02dc1f43576879cae42f184d3fdb6ea4f24cd507f7cde0e733883",
+      "bytes": 6778
+    },
+    {
+      "path": "kverus-migrate/agents/openai.yaml",
+      "sha256": "f85c834bcbf68be6c016f0eaee02082b14a1cb47895e0599c72174bcb92786ed",
+      "bytes": 134
+    },
+    {
+      "path": "kverus-postprocess/.cache/nathan903_spider_review_rules.json",
+      "sha256": "865f3ee31ee4cdf61752c15b6a768a438500cd617ce879c598ada92c312f1c26",
+      "bytes": 147
+    },
+    {
+      "path": "kverus-postprocess/.cache/y-scope_spider_review_rules.json",
+      "sha256": "1bf410f84ceeb9b680c88c3b0f16acaca54272b31897ebc07ef8d75b0319cc71",
+      "bytes": 1614
+    },
+    {
+      "path": "kverus-postprocess/.gitignore",
+      "sha256": "692d48e87d135fd97d9e5e1e229fff1c28f56fecb20c175a05e4449c0e1e040c",
+      "bytes": 27
+    },
+    {
+      "path": "kverus-postprocess/SKILL.md",
+      "sha256": "f1b6cfcbc6a0aec364bfbaf5ed092588fe42ffec9ebe1f1395a8368a1701bef1",
+      "bytes": 5793
+    },
+    {
+      "path": "kverus-postprocess/agents/openai.yaml",
+      "sha256": "ffd8e55fb84675113b50d59af553f137eca04beed5e804dce731dc02e21c4322",
+      "bytes": 195
+    },
+    {
+      "path": "kverus-postprocess/references/review-rule-policy.md",
+      "sha256": "78e043b1f6cf193b7a6040ce18fa9f5fe684733c254735b248926767bb321f92",
+      "bytes": 3264
+    },
+    {
+      "path": "kverus-postprocess/scripts/kverus_postprocess.py",
+      "sha256": "9c29450991af214cdacb8cddba190407a8b2459d7f1278e4cf910d80e78285b6",
+      "bytes": 33289
+    },
+    {
+      "path": "kverus-postprocess/scripts/run_postprocess.ps1",
+      "sha256": "934bf7b2ebdfa988fa77ceaa5151bab430be30c9f8531a479f712e97fe70aafe",
+      "bytes": 3877
+    },
+    {
+      "path": "kverus-postprocess/scripts/run_postprocess.sh",
+      "sha256": "99e235a1b8cd7cab3e02d4b6f9e6903af1ed45dcf39d24fa2061ddfefbedb664",
+      "bytes": 3614
+    },
+    {
+      "path": "kverus-review/SKILL.md",
+      "sha256": "5d4ecf91e381f8175f5c3f11021fbe87d0aa733661a06b3c07ad9977bc5eaed4",
+      "bytes": 14064
+    },
+    {
+      "path": "kverus-review/agents/openai.yaml",
+      "sha256": "17fef4f8db57a2ba5cab830da2a3527aa085362d33a4fdedd3c91ddad65590b7",
+      "bytes": 282
+    },
+    {
+      "path": "kverus-run/SKILL.md",
+      "sha256": "a051bf66f98c84748ca332795a4ea07ac42bc42d72c667b95f5ed13432447b75",
+      "bytes": 15232
+    },
+    {
+      "path": "kverus-run/agents/openai.yaml",
+      "sha256": "1fcf4a35237b4d117d5908d180547c0369c49033a379865f28bdca6c1ac252c6",
+      "bytes": 112
+    },
+    {
+      "path": "kverus-semantic-audit/SKILL.md",
+      "sha256": "36de15cd5ffad6e9922960df9983149942f53016fee90ec69f1670f350d70312",
+      "bytes": 9554
+    },
+    {
+      "path": "kverus-semantic-audit/agents/openai.yaml",
+      "sha256": "95b8853ebf5539eb592883c366b37d365dbf1607c8cb5bbbe236dcc3e79d423f",
+      "bytes": 340
+    },
+    {
+      "path": "kverus-semantic-audit/scripts/collect_exec_diffs.py",
+      "sha256": "2f624d56dba7363d9e6f59a6fac5dc121d9152fb20b88fb70475e628c11f19ae",
+      "bytes": 11861
+    },
+    {
+      "path": "kverus-spec/SKILL.md",
+      "sha256": "f47e68339bbb98b4d591432c9a5a4d849fd6b660028dc7b0e0bb69600e747c61",
+      "bytes": 3312
+    },
+    {
+      "path": "kverus-spec/agents/openai.yaml",
+      "sha256": "eef3780f399c813c70e3a8b1470ea6dc39fcccb0085d9360cf5d82c494ad58bc",
+      "bytes": 137
+    },
+    {
+      "path": "kverus-strip/SKILL.md",
+      "sha256": "9fb65b67249ddf89563525f0a76357c66d98702628cb55f8f890ecf121127ce6",
+      "bytes": 23639
+    },
+    {
+      "path": "kverus-strip/agents/openai.yaml",
+      "sha256": "8e798c00ea7bc210b37dcc20065683943ed89cbedfab6e034e3f6df035c365c7",
+      "bytes": 242
+    },
+    {
+      "path": "kverus-strip/scripts/simplify_proof.py",
+      "sha256": "9dc3d1b166b45f3de95e470da070265b04f0d70ee6eee5661f37f048f68505e3",
+      "bytes": 74823
+    },
+    {
+      "path": "rust-pr-review/SKILL.md",
+      "sha256": "02cfd57f2fc9f942046ba4426339b1adf02118cc86b15c8e83d7b1c7fd98ce76",
+      "bytes": 2239
+    },
+    {
+      "path": "rust-pr-review/pr-review.md",
+      "sha256": "3001e27a30695d4b8ce6f78d0e07164d08f6fe0f50bbff851c8d4d38a47acd9b",
+      "bytes": 21195
+    },
+    {
+      "path": "rust-style/SKILL.md",
+      "sha256": "5ee0c57902c42f4320febc4a17b38b78685b424e770f307ae0c33cb98df4e129",
+      "bytes": 2364
+    },
+    {
+      "path": "rust-style/coding-style.md",
+      "sha256": "5a12779dcce2963270434ba183d721b553caf5a9d86c297a4d3a3b81f213279f",
+      "bytes": 18444
+    },
+    {
+      "path": "verus-expert/SKILL.md",
+      "sha256": "3e958a6b1738602e792faa0662a62d63f4b771d911b836fd3e38b8fe873f64b7",
+      "bytes": 2526
+    },
+    {
+      "path": "verus-expert/references/INDEX.md",
+      "sha256": "47c5eceb76bb815462aa35b3d90ec4630633861efa3400a7bb2e142464c37472",
+      "bytes": 3022
+    },
+    {
+      "path": "verus-expert/references/RESEARCH.md",
+      "sha256": "3db97bc2ce41758c8a50c9db5f4a55bbec586bff891f03cb962226b564b1015a",
+      "bytes": 2829
+    },
+    {
+      "path": "verus-expert/references/SNAPSHOT.md",
+      "sha256": "2667307a5c326c9248bbbcdb4383bd619596341b1e18d1c1f4ad9248444716dc",
+      "bytes": 615
+    },
+    {
+      "path": "verus-expert/references/SOURCES.md",
+      "sha256": "46ef5ad1882de7e1dd87d8cf68167cd4bd78e16da4613debc83dca0f28f439bb",
+      "bytes": 1379
+    },
+    {
+      "path": "verus-expert/references/examples/README.md",
+      "sha256": "ae87ebc42b7922ce6f645b061abce4a0c21794335aec774a0e245c7d80186adb",
+      "bytes": 1161
+    },
+    {
+      "path": "verus-expert/references/examples/adts.rs",
+      "sha256": "a7f8d048ea67cb860c742512b4afcff1ac52e6b18cdd9ff9b294007ee35edaed",
+      "bytes": 1623
+    },
+    {
+      "path": "verus-expert/references/examples/adts_eq.rs",
+      "sha256": "41f184a068a182dcdf11c37d8b4c690248e9c6309b74ea155c8b960b05c11258",
+      "bytes": 459
+    },
+    {
+      "path": "verus-expert/references/examples/assert_by_compute.rs",
+      "sha256": "8bbcd7e64e2494b250e5533efe4bc0d3466b88b764a88c6c8eb0d0e857cc8ee7",
+      "bytes": 16110
+    },
+    {
+      "path": "verus-expert/references/examples/assertions.rs",
+      "sha256": "cc4899bb46bc6afb91482680ab3eeddfe0c6710aaeed3d2de04858cbcc55e426",
+      "bytes": 374
+    },
+    {
+      "path": "verus-expert/references/examples/assorted_demo.rs",
+      "sha256": "257ee3faa10e8a83084b78cdda994ac98f9ac4764e3867be0e1020219a25466e",
+      "bytes": 1111
+    },
+    {
+      "path": "verus-expert/references/examples/atomic_increment.rs",
+      "sha256": "8115ed900ba94dafee7f578a00f2ebc1fc034a4c9416b217f531f03ac2982ec8",
+      "bytes": 5641
+    },
+    {
+      "path": "verus-expert/references/examples/atomics.rs",
+      "sha256": "37f6c3f28eb7d6663efc81b5509d08dab5988855cb8c069aa1badfd3e4220c44",
+      "bytes": 3253
+    },
+    {
+      "path": "verus-expert/references/examples/basic_failure.rs",
+      "sha256": "eabf01df6d65a7d7f077515b5f6951e4ef52b956cec87d2df94859dc63378c8f",
+      "bytes": 424
+    },
+    {
+      "path": "verus-expert/references/examples/basic_lock1.rs",
+      "sha256": "e83d5151beeb291d71fc795f77b6dd7045a3934322494acf408e549827574968",
+      "bytes": 3096
+    },
+    {
+      "path": "verus-expert/references/examples/basic_lock2.rs",
+      "sha256": "8c102535bfc417dc8b3183eb898f270e407648b01b432d0dab8436249a4e6e11",
+      "bytes": 2108
+    },
+    {
+      "path": "verus-expert/references/examples/bitmap.rs",
+      "sha256": "0a5a8eee4703a73062e5eee86a43560396a56835c568919a7d699040b11b2f91",
+      "bytes": 5163
+    },
+    {
+      "path": "verus-expert/references/examples/bitvector_basic.rs",
+      "sha256": "98f976850e022824301e892081351f8ed632bcf0a0d08b0ebdd7f82d9059af28",
+      "bytes": 3865
+    },
+    {
+      "path": "verus-expert/references/examples/bitvector_equivalence.rs",
+      "sha256": "932d5d309507eea14e09e2805eeccbb4425c515d642c857748700afe11da91d1",
+      "bytes": 5694
+    },
+    {
+      "path": "verus-expert/references/examples/bitvector_garbage_collection.rs",
+      "sha256": "8808b71aa5b2876552db97ccd3434e6eed0fe2232fe163d350e28531d4ae84da",
+      "bytes": 4182
+    },
+    {
+      "path": "verus-expert/references/examples/broadcast_proof.rs",
+      "sha256": "9b2181370791c9e2e0a24a90501b8cec512186301a085c4b69901de9d1e09824",
+      "bytes": 4472
+    },
+    {
+      "path": "verus-expert/references/examples/calc.rs",
+      "sha256": "93f6ae856455896e9524d67a1c2b0edc1420c0bcee7c5e5318452cc564a7c016",
+      "bytes": 880
+    },
+    {
+      "path": "verus-expert/references/examples/cells.rs",
+      "sha256": "8cbe57fd709b207ff70d2ed622fa7a3b9f048a40cc19afcf29bfd03722f02caf",
+      "bytes": 449
+    },
+    {
+      "path": "verus-expert/references/examples/cuckoo_hash_table/cuckoo.rs",
+      "sha256": "d93d77d463b3ecf779d3cb418bc48f74d89dd09427fdea6aa909266b4c2e122b",
+      "bytes": 56767
+    },
+    {
+      "path": "verus-expert/references/examples/cuckoo_hash_table/main.rs",
+      "sha256": "89f741f2beb8774b60be2d1c5b0b4b761d9112d9931c660f804691e3e52fc96f",
+      "bytes": 1461
+    },
+    {
+      "path": "verus-expert/references/examples/cuckoo_hash_table/rwlock.rs",
+      "sha256": "45fd1a49af69f790775f4a2c10d640301498ba1defd0021774c3cd13b3e5e1e3",
+      "bytes": 21792
+    },
+    {
+      "path": "verus-expert/references/examples/datatypes.rs",
+      "sha256": "b48aaae9176dcf5b5da74fbf2c552fbb6ba82ff99cae80e2b1625575307ca6ec",
+      "bytes": 2089
+    },
+    {
+      "path": "verus-expert/references/examples/debug.rs",
+      "sha256": "e6147aa14428c678e3058ef28b49210c646c8aec190009ffc733285e7459685b",
+      "bytes": 1684
+    },
+    {
+      "path": "verus-expert/references/examples/debug_expand.rs",
+      "sha256": "c3fe6478a29d6e81d52d76dead08166bbfa03be9a533bd6c4521a7786aba4604",
+      "bytes": 7062
+    },
+    {
+      "path": "verus-expert/references/examples/doubly_linked.rs",
+      "sha256": "1415b74135852fc781baa3f79737f6252092c57c96e2d102e92ef44adddd9cde",
+      "bytes": 26010
+    },
+    {
+      "path": "verus-expert/references/examples/doubly_linked_xor.rs",
+      "sha256": "f521487cdbdd661b3d6e547fe0fb22b7e3f15e7013416ae60d0cbe44887d99ee",
+      "bytes": 18218
+    },
+    {
+      "path": "verus-expert/references/examples/entry_api.rs",
+      "sha256": "23b6881384bf24931c618579a0d9e6a2d9fabbab8f28a6235a4073cc7060e2af",
+      "bytes": 1463
+    },
+    {
+      "path": "verus-expert/references/examples/even_cell.rs",
+      "sha256": "352c46361a459e558ea4acac0cf24e54229aea34e9aedcc9fd5ea041eaa4509f",
+      "bytes": 1407
+    },
+    {
+      "path": "verus-expert/references/examples/exec_termination_example.rs",
+      "sha256": "7389c87a861a721cbd9a270a85e43d7d188976a2e3a7f0d515e95aee933c21b0",
+      "bytes": 2790
+    },
+    {
+      "path": "verus-expert/references/examples/extensionality.rs",
+      "sha256": "cfab5732f9a5528e1dca249601e57cb4ac6ec19440d35e91f12c504bfb0745bd",
+      "bytes": 2766
+    },
+    {
+      "path": "verus-expert/references/examples/external.rs",
+      "sha256": "b171f784cebbff71e209141854d1e96555503dd3cf3bb77bd7a217539fea00ff",
+      "bytes": 247
+    },
+    {
+      "path": "verus-expert/references/examples/float.rs",
+      "sha256": "3874480f1c82fa4a4f6582ef897e5c28a0cd6ec334f08ad37a830893a70b9166",
+      "bytes": 2934
+    },
+    {
+      "path": "verus-expert/references/examples/fun_ext.rs",
+      "sha256": "05eefa2c6e42f27304da3f24dc7ad70e220ebe4911bbeee42f7bc1891bef94c7",
+      "bytes": 679
+    },
+    {
+      "path": "verus-expert/references/examples/generics.rs",
+      "sha256": "5836065cc209815eee5d7ee3ef5aceefca49b86801ff01ffc19b20c89ca86cff",
+      "bytes": 1060
+    },
+    {
+      "path": "verus-expert/references/examples/guide/assert_by_compute.rs",
+      "sha256": "a0f771d7ecb67cb153a2fea0c08ba48e714bde9baa7b48a371544fc0e134c66f",
+      "bytes": 1813
+    },
+    {
+      "path": "verus-expert/references/examples/guide/bst_map.rs",
+      "sha256": "23b5e50eedffc3a04dec5c86829e813079f658d99c37287b7da13c4a7df10ae0",
+      "bytes": 13399
+    },
+    {
+      "path": "verus-expert/references/examples/guide/bst_map_generic.rs",
+      "sha256": "11d71d01ce3009b77a269c4a232d6311355d02b763b34d3fc93a5c13f3f12821",
+      "bytes": 25151
+    },
+    {
+      "path": "verus-expert/references/examples/guide/bst_map_type_invariant.rs",
+      "sha256": "e79858497849fb448822f6aea7b9d1ae42c11b6dfdcca1bfe43ddaae03adb4ca",
+      "bytes": 13339
+    },
+    {
+      "path": "verus-expert/references/examples/guide/calc.rs",
+      "sha256": "67a2784268bb007050deedaf147c7884013c70604648bc54023a7684439513bf",
+      "bytes": 684
+    },
+    {
+      "path": "verus-expert/references/examples/guide/const.rs",
+      "sha256": "a36df0bd6d5e23b28a930e286889e1a87e58219e482bfd1c6d24b8d880ccaf44",
+      "bytes": 1491
+    },
+    {
+      "path": "verus-expert/references/examples/guide/datatypes.rs",
+      "sha256": "c5de0c762acd2aacb74d3ac0806cfa9f1c5c9151898c67ea955476843839b247",
+      "bytes": 2353
+    },
+    {
+      "path": "verus-expert/references/examples/guide/equality.rs",
+      "sha256": "bfb5b1463e526119cc796568ccf8ea51b8dd868af28fb25456dcd6396b03daa5",
+      "bytes": 751
+    },
+    {
+      "path": "verus-expert/references/examples/guide/exec_attr.rs",
+      "sha256": "d0ca937bb5a793b68abcb661e628899c79cf4a4cc57b329ecffa7c5a91ddaf18",
+      "bytes": 1913
+    },
+    {
+      "path": "verus-expert/references/examples/guide/exec_spec_unverified.rs",
+      "sha256": "7b5d0fc41a2d92e1e87ccd374adfdc9a2a8ee3e9143ba8b3eccc23a00874cbc1",
+      "bytes": 576
+    },
+    {
+      "path": "verus-expert/references/examples/guide/exec_spec_verified.rs",
+      "sha256": "dc838d5c64fb8f8b2375c4bdca179989bff0299e329ac10913cd866dfcd26202",
+      "bytes": 628
+    },
+    {
+      "path": "verus-expert/references/examples/guide/ext_equal.rs",
+      "sha256": "437688b5243f04b72387b29bef97902a7cd52b6ef57f0cc4f8f6aed985159d01",
+      "bytes": 2311
+    },
+    {
+      "path": "verus-expert/references/examples/guide/external_trait_specs.rs",
+      "sha256": "5da82e084dd6eb662b4872e06b119d2c0a1a3e82c8a7852da774e804295a91b8",
+      "bytes": 2004
+    },
+    {
+      "path": "verus-expert/references/examples/guide/getting_started.rs",
+      "sha256": "9085e7775c3b52823d3951c9702be796149d07e34fb306054a612526542ca8bf",
+      "bytes": 417
+    },
+    {
+      "path": "verus-expert/references/examples/guide/higher_order_fns.rs",
+      "sha256": "62694c219ba60feab8d532d76ba9a03fd92a2b143cb2b2a1b5130e36e24354fa",
+      "bytes": 3864
+    },
+    {
+      "path": "verus-expert/references/examples/guide/integers.rs",
+      "sha256": "d952492823d2207b76a01fd0993af9bd03c67df2cac8a6a0329ccd555ec10b50",
+      "bytes": 2389
+    },
+    {
+      "path": "verus-expert/references/examples/guide/interior_mutability.rs",
+      "sha256": "7033346a2ae1d1a9fc1ad4ce6e174e0cac7b0ce6fa8bc9c3e6dc4b64cc749353",
+      "bytes": 1730
+    },
+    {
+      "path": "verus-expert/references/examples/guide/invariants.rs",
+      "sha256": "df9be44ddcf4428aeb0d4b7cae693a0068cb63bd17e2716fb2aec297ec78f816",
+      "bytes": 5161
+    },
+    {
+      "path": "verus-expert/references/examples/guide/iterators.rs",
+      "sha256": "641f12ebb5e0334e681776e8f055c35a9e27322facdfe9859238ce19659b7edc",
+      "bytes": 11674
+    },
+    {
+      "path": "verus-expert/references/examples/guide/lib_examples.rs",
+      "sha256": "b394aca65d369c32db90b82a6e84a22edf5781e46270490cdeefabc0a5284ca5",
+      "bytes": 8137
+    },
+    {
+      "path": "verus-expert/references/examples/guide/logatom.rs",
+      "sha256": "8934c350a40a04ac897a651774e165d926111aee21be6fc81b174b358bdaba3c",
+      "bytes": 5477
+    },
+    {
+      "path": "verus-expert/references/examples/guide/modes.rs",
+      "sha256": "c4756279c7b5ad0fe439f94378811707a7f325e673c4ef99aadbb8278a077a70",
+      "bytes": 6261
+    },
+    {
+      "path": "verus-expert/references/examples/guide/nonlinear_bitvec.rs",
+      "sha256": "f940a8dc8e197d9004b9169d91b2274d4aa9ea4846032436e1f011b2594ef556",
+      "bytes": 1702
+    },
+    {
+      "path": "verus-expert/references/examples/guide/opaque.rs",
+      "sha256": "09c6ae820f0063bb6729ccee273d166115cf8673b5fd908ef2f7bbd43adb68b2",
+      "bytes": 538
+    },
+    {
+      "path": "verus-expert/references/examples/guide/overflow.rs",
+      "sha256": "8aceb7f3bca13b8daae009727f68aa6ad1856249ecf27526278ac40d8bf1288a",
+      "bytes": 936
+    },
+    {
+      "path": "verus-expert/references/examples/guide/pervasive_example.rs",
+      "sha256": "82f7ae85834a3f3c750babacd1649767618547917a5a2986e3072da7dbe9accd",
+      "bytes": 312
+    },
+    {
+      "path": "verus-expert/references/examples/guide/quants.rs",
+      "sha256": "1e90a392d9ea83530109c2d04abf13410b1c86e1a1f3f2cfd065f7dc9954f30d",
+      "bytes": 11441
+    },
+    {
+      "path": "verus-expert/references/examples/guide/recursion.rs",
+      "sha256": "471c18cfce13807635da8c8f178eeead57bc91441de85a3e2f9b24fe6b5cb76c",
+      "bytes": 10669
+    },
+    {
+      "path": "verus-expert/references/examples/guide/references.rs",
+      "sha256": "3d3dd845d6fda9be0d211c08cbb53d04ee59132c7ea6fd0ccbfa03e01a321797",
+      "bytes": 1774
+    },
+    {
+      "path": "verus-expert/references/examples/guide/requires_ensures.rs",
+      "sha256": "04768c360b1c75df0adf84d9a5021a5177b880b4961f284e493ddc2f2cffcd55",
+      "bytes": 439
+    },
+    {
+      "path": "verus-expert/references/examples/guide/requires_ensures_edit.rs",
+      "sha256": "6b6c52b0e70663ca0c9c3c1b098d61a5ac1ea978e19e7b74ae63e527c81b19cd",
+      "bytes": 1103
+    },
+    {
+      "path": "verus-expert/references/examples/guide/strings.rs",
+      "sha256": "2958746284ba5e66292cefa5ac2e77a159a6a75963540f8dd12740494d59974a",
+      "bytes": 1106
+    },
+    {
+      "path": "verus-expert/references/examples/guide/traits.rs",
+      "sha256": "3b6f739465dedf7b4725efd589c5ba53e84c4aacebea9a0de3ed63f67e680193",
+      "bytes": 4724
+    },
+    {
+      "path": "verus-expert/references/examples/helping.rs",
+      "sha256": "f2106cf7f65dbf8cba1d21c17e8fff6895bf7d109b8a6fbd0a1d1aa9ca91bf72",
+      "bytes": 13774
+    },
+    {
+      "path": "verus-expert/references/examples/imo_1988_6.rs",
+      "sha256": "de2e2d602491c4f00c031c559dd33ecd1c66ce383900a98707c7d7a4d63dd1a2",
+      "bytes": 3695
+    },
+    {
+      "path": "verus-expert/references/examples/impl_basic.rs",
+      "sha256": "aca032f389cf8454051425bcf1659aa896831425357b4765c4db086d46cce98a",
+      "bytes": 1434
+    },
+    {
+      "path": "verus-expert/references/examples/integer_ring/circular_by_d.rs",
+      "sha256": "0445a856fb2b91fa0f9b1ee104534a48c20ec3d4e8e54638f952cfc29deb1d4a",
+      "bytes": 3720
+    },
+    {
+      "path": "verus-expert/references/examples/integer_ring/integer_ring.rs",
+      "sha256": "eaf20d555bc00134783b16967e5abe15c97cb99f150090a7ff4ee77ceb3d837d",
+      "bytes": 6322
+    },
+    {
+      "path": "verus-expert/references/examples/integer_ring/integer_ring_bound_check.rs",
+      "sha256": "994acce892a2ea61e3154979f8a3edab9f788bbadb2269bfcd16f426e1e9bb61",
+      "bytes": 3850
+    },
+    {
+      "path": "verus-expert/references/examples/integers.rs",
+      "sha256": "91ff3167925896a9b26274e88e3ecfb9086b9a291507666db01f1b5559299c0f",
+      "bytes": 1431
+    },
+    {
+      "path": "verus-expert/references/examples/invariants.rs",
+      "sha256": "bf14447631feed2f0b863688ca527a57a32577120427c391921a18fc9541bbe0",
+      "bytes": 938
+    },
+    {
+      "path": "verus-expert/references/examples/iterators/from_iter.rs",
+      "sha256": "41758eee7c439b6f035e6e7014199b593db6ee56b3509799c1115cf2f30d085e",
+      "bytes": 4028
+    },
+    {
+      "path": "verus-expert/references/examples/iterators/map_and_filter.rs",
+      "sha256": "063ecb5c112441c926644cb5a89000f5e26f641175b5470e1d14286f2dbd1eec",
+      "bytes": 19588
+    },
+    {
+      "path": "verus-expert/references/examples/iterators/skip.rs",
+      "sha256": "3515583f6292cf4a40f10d3c0182d3197693da0f6a71147985c9b7f42e04590b",
+      "bytes": 3819
+    },
+    {
+      "path": "verus-expert/references/examples/iterators/slice_iter_mut.rs",
+      "sha256": "2d58b016bc94093b157b9d7e578500620899f16effd32f0e2c66654c2cb85d1f",
+      "bytes": 10116
+    },
+    {
+      "path": "verus-expert/references/examples/logatom_lib.rs",
+      "sha256": "1423ff86fa13ad38b81919f8f916258e22736a7f47bc450a22104a478cd06771",
+      "bytes": 14565
+    },
+    {
+      "path": "verus-expert/references/examples/mergesort.rs",
+      "sha256": "525b9353a79f31b84fa69cd0865ff51d6f0d38f8840cc43007ca637d74f9844b",
+      "bytes": 5306
+    },
+    {
+      "path": "verus-expert/references/examples/modules.rs",
+      "sha256": "4c66aa502fff671931e92d318aafcdc2c26b17c7fd4bf96ff3d66e680495f989",
+      "bytes": 523
+    },
+    {
+      "path": "verus-expert/references/examples/multiset.rs",
+      "sha256": "27ab02fbf3c9fc362b4f07134ad429cd2763f0f7750e2d0b9f7a47dfa68fceeb",
+      "bytes": 1818
+    },
+    {
+      "path": "verus-expert/references/examples/nevd_script.rs",
+      "sha256": "a172cfd90c227617e4a55c732f618e28352f9c2df78902a79c298a0a66b9379f",
+      "bytes": 4621
+    },
+    {
+      "path": "verus-expert/references/examples/overflow.rs",
+      "sha256": "6b34986513e2f7a5ffa6b63f9e94f35ea2e34bb1332ee338eb073ffd4d9ade03",
+      "bytes": 1866
+    },
+    {
+      "path": "verus-expert/references/examples/playground.rs",
+      "sha256": "8c87a08d342e5b5f661ce4ffb9e80d9684e1d5b56233df21a94db9dcde58cdf2",
+      "bytes": 829
+    },
+    {
+      "path": "verus-expert/references/examples/power_of_2.rs",
+      "sha256": "5d7ede0901bf72ad850515b7f0ef5cb24e88188b08147de091a90df00cb6132a",
+      "bytes": 6487
+    },
+    {
+      "path": "verus-expert/references/examples/prelude.rs",
+      "sha256": "2f24adb87ec3de43622143ba0c5382624d9ae66beda28661ac3675cf77931e79",
+      "bytes": 243
+    },
+    {
+      "path": "verus-expert/references/examples/proposal-rw2022.rs",
+      "sha256": "77ae0613bdcfdbe33a04750527cc31d115f5ee08a0df703096358f1fc0da3559",
+      "bytes": 1465
+    },
+    {
+      "path": "verus-expert/references/examples/quantifiers.rs",
+      "sha256": "d2ef17b465b0099ed14c1c54c34a0dbb8bdb9e8f4b260b703ae2ea15bbd35798",
+      "bytes": 2939
+    },
+    {
+      "path": "verus-expert/references/examples/recommends.rs",
+      "sha256": "4aaf8c923b6d8779e507a027e0b5c2f9c41b9348f47264382f0665bcadbc27e1",
+      "bytes": 1297
+    },
+    {
+      "path": "verus-expert/references/examples/recursion.rs",
+      "sha256": "bd7b0dfeaefe34fd1fb9d44bfa4b8ded852aa87c2ec307206d0af84e22b65b75",
+      "bytes": 2264
+    },
+    {
+      "path": "verus-expert/references/examples/recursive_types.rs",
+      "sha256": "ee5331fd5bcb5223d475e5f7873a2001b505ed15b28489a9e90f8a1132ef8cb3",
+      "bytes": 4777
+    },
+    {
+      "path": "verus-expert/references/examples/resource/agreement.rs",
+      "sha256": "f5f12369b732003adcf038f8f2cf8725b5c0c965b159781ea0ff20b49bfe71b0",
+      "bytes": 2674
+    },
+    {
+      "path": "verus-expert/references/examples/resource/count_to_two.rs",
+      "sha256": "299c44978ee24421c69bf4afc328aeaec84e0d022a9362c1a07405815c532dd7",
+      "bytes": 13263
+    },
+    {
+      "path": "verus-expert/references/examples/resource/log.rs",
+      "sha256": "78c9c50d1a8a0148152c5955fcc27c950af2c0cb09b288a335d051905a4b9c8b",
+      "bytes": 9729
+    },
+    {
+      "path": "verus-expert/references/examples/resource/monotonic_counter.rs",
+      "sha256": "6f2ad4bca43ed092d8393d3193a3b9b9c1c0e94940f01d350f60414c688c7d5a",
+      "bytes": 13905
+    },
+    {
+      "path": "verus-expert/references/examples/resource/oneshot.rs",
+      "sha256": "d69b1a27a36c816efb62d1a5c0229e887ed118b69e9f42cad9fd7c02ee2fb396",
+      "bytes": 16952
+    },
+    {
+      "path": "verus-expert/references/examples/rfmig_script.rs",
+      "sha256": "a5115eef49bebc801250f945b5de4c96634e023923802f6f629f0807afdd2bad",
+      "bytes": 5697
+    },
+    {
+      "path": "verus-expert/references/examples/rw2022_script.rs",
+      "sha256": "4b20ac959df39f60427fbd28c12cc8391961dc5444357a196b666dc6d932cf49",
+      "bytes": 4116
+    },
+    {
+      "path": "verus-expert/references/examples/rwlock_vstd.rs",
+      "sha256": "0ed613393cb45694282ccca53d883d43b9e44e213b4c79a8ee00cc892f773f73",
+      "bytes": 1746
+    },
+    {
+      "path": "verus-expert/references/examples/scache/rwlock.rs",
+      "sha256": "2ad120932db730795a0e289378d6a877ada4e510fce8ab7dc9a3aa410074556a",
+      "bytes": 49163
+    },
+    {
+      "path": "verus-expert/references/examples/set_from_vec.rs",
+      "sha256": "767f79f1829e8ccab4bf745edacf6c1b6b0406f05e7da3de617479298aa719eb",
+      "bytes": 1175
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/adder.rs",
+      "sha256": "9d231f708beced8f8d2260235f7f18f4eeec43b51f93beba13ffb57e66b6e921",
+      "bytes": 880
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/adder_generic.rs",
+      "sha256": "a47a9342c0ed2cca3c007e2d491e303dffb1a2be786f8367c5b4b8d74c97d5a3",
+      "bytes": 830
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/adder_with_max.rs",
+      "sha256": "106a82d98c11cc179522b2cccc4722a4e13c35844ae6d74233d2647742d8ecf1",
+      "bytes": 1579
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/arc.rs",
+      "sha256": "ac239642697e55d350aaef455c6627dc3f00d8e01d81bbbbff77c2b6aa915d0d",
+      "bytes": 9697
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/conditional.rs",
+      "sha256": "555f22821f45586fdadc57ef83abe723249a88911b33f88842ea6530df0edfa1",
+      "bytes": 2633
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/counting.rs",
+      "sha256": "5a224eb29f3cb623d88c47f474c9ad886af6a1a202bb519e22193ca8974bd523",
+      "bytes": 7211
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/disk_example.rs",
+      "sha256": "040f65541b84d4772d2efabe20e6e3cd4ca69ca19683b38fefb6e0f4ee023208",
+      "bytes": 9445
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/dist_rwlock.rs",
+      "sha256": "bbb8810a73aa1e0bdd7bcc992103a8c248bc5dd63ed88a3ddc774dd5e5aaa701",
+      "bytes": 14141
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/flat_combine.rs",
+      "sha256": "de815bcd7e490d7d92f0a700cdcecd4f9834e665a0406c53c74dcc464ee9aa15",
+      "bytes": 17359
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/interner.rs",
+      "sha256": "08d4ebf21f524258382280fa3d0a98e3124fe9583b2b63169d4e2b783c393539",
+      "bytes": 8768
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/leader_election_complete.rs",
+      "sha256": "bf2ad795674857f03347f1e059b59c40edb9d271f92a111dfd709f4997a2268a",
+      "bytes": 6638
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/maps.rs",
+      "sha256": "091ce6396628f2e559fbe5bd6aeb1d16c0c1f0e90ef1c8bfe8df041d67fcd5c6",
+      "bytes": 3478
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/petersons_algorithm.rs",
+      "sha256": "228053c0a61a41ad83d518e2a3581d16d19532689e78ceed67dae4558c062c42",
+      "bytes": 5056
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/reference-examples/strategy_option.rs",
+      "sha256": "25f24f3ff608ca1004240f3f0da52740b13a81f188cf9da905ae1434f8a775fe",
+      "bytes": 2166
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/refinement.rs",
+      "sha256": "fc8dd488f32be7625336de45727981388941ec48af182532a8028e5613475474",
+      "bytes": 2926
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/refinement_labels.rs",
+      "sha256": "71a6e3f539f4af95b544324d170a24deaf2fe186179a2aea2db48b0fd8a4da80",
+      "bytes": 3402
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/rwlock.rs",
+      "sha256": "271c3ef99f75be7f34a326d7560d5477fb614cdef529f68b97b4e8911ed5d5f9",
+      "bytes": 5447
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/top_sort_dfs.rs",
+      "sha256": "66a17a3c6358c6442351c26ee43a7ad38a31fe036ca0f3f6eaec34b9d8865b33",
+      "bytes": 19019
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/tutorial/counting_to_2.rs",
+      "sha256": "703165a9411aa03e1416ea06570e4e4c0430def25592dbe5a39c44c40f93a093",
+      "bytes": 5881
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/tutorial/counting_to_n.rs",
+      "sha256": "779d181a55f9098ac4a25904f048ae0927e0b4344691367c2c543c6e5412b5af",
+      "bytes": 6816
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/tutorial/counting_to_n_atomic.rs",
+      "sha256": "49c8601889d44e3b88882710b2946019eae053b482a19cb0f189adf322547055",
+      "bytes": 1733
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/tutorial/fifo.rs",
+      "sha256": "55587064a46f39eb3f288b0a1b382e0e5d891aca72f1507ebe2224fa816d2394",
+      "bytes": 26680
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/tutorial/pcell_example.rs",
+      "sha256": "8c3c803186a2056f8e2daf6aa7429b77310bf4ea42b47f5b402b23b414e9dcad",
+      "bytes": 1452
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/tutorial/rc.rs",
+      "sha256": "35ec22672f7f0028d551d6bdddbddf5f4cc630c4fd6afd380ebfd26a31dda9f6",
+      "bytes": 9489
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/tutorial/ref_cell.rs",
+      "sha256": "9d937bdc3df9d9be67a77c022244bdaee5b9daa44dc8afd95b9a40b7c0d86dbe",
+      "bytes": 12261
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/tutorial/unverified_counting_to_2.rs",
+      "sha256": "438ea8463b4dcc5a132d38f5143fea537d2b1361bcf70a5edb3698a61b5df42d",
+      "bytes": 1307
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/tutorial/unverified_counting_to_n",
+      "sha256": "92b34a7cfa19f5384c458a36c38f2a1165be8b24cb80b15510be4465e05366a8",
+      "bytes": 451288
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/tutorial/unverified_counting_to_n.rs",
+      "sha256": "afe922bf43d231969a7b64345fa7744692d41bc8572013645700d2227ecfc156",
+      "bytes": 1248
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/tutorial/unverified_fifo.rs",
+      "sha256": "6412adad8ba195c442ae3b239db5c0874bb870a202fa7f434915205924dc87d4",
+      "bytes": 4546
+    },
+    {
+      "path": "verus-expert/references/examples/state_machines/tutorial/unverified_rc.rs",
+      "sha256": "9f220888273cf72ebb2642433eb80c2a0b5256262c91d723c199c843f337cc6a",
+      "bytes": 2386
+    },
+    {
+      "path": "verus-expert/references/examples/statements.rs",
+      "sha256": "11835dd8dd5001669000d864b38c7411b7d7eadf21657514d2420f0f1bcede64",
+      "bytes": 976
+    },
+    {
+      "path": "verus-expert/references/examples/statics.rs",
+      "sha256": "e16de160cb4e833da5731021d141f1184e2acd5467bfad99c1b0df1d287825e9",
+      "bytes": 5452
+    },
+    {
+      "path": "verus-expert/references/examples/std_test/chars_iterator.rs",
+      "sha256": "688df1bf74645956b6ba2dd6af891c1e4e63e8a920cd416cb132c5a6f5dc34ab",
+      "bytes": 738
+    },
+    {
+      "path": "verus-expert/references/examples/std_test/num.rs",
+      "sha256": "8c0d18b02570db918881c83526d85f2393cc48625313914b25b23652e58fb2d2",
+      "bytes": 11116
+    },
+    {
+      "path": "verus-expert/references/examples/std_test/option_test.rs",
+      "sha256": "10955333cb75ad24c5acfcd01f2bdba9a0ce04b8b4adc8011243890cc8b25068",
+      "bytes": 1416
+    },
+    {
+      "path": "verus-expert/references/examples/std_test/rc_test.rs",
+      "sha256": "6a91d1713e9cc01081528244cddac24400549075cae18fef2a4335cc8ae9eb91",
+      "bytes": 1110
+    },
+    {
+      "path": "verus-expert/references/examples/std_test/result.rs",
+      "sha256": "2671596168b19fbae83990c77c3fb5bede2e3378a27005e3df2f32a8a6d2c3e3",
+      "bytes": 1861
+    },
+    {
+      "path": "verus-expert/references/examples/std_test/template.rs",
+      "sha256": "d0feaff0083e5d1b4f6a6de043a564340a5729f5d841a6a6e9bb44adf8ceb5f9",
+      "bytes": 161
+    },
+    {
+      "path": "verus-expert/references/examples/std_test/vec_test.rs",
+      "sha256": "6b8a8940f8beca1b58ee961367618e1f03afc5fa82202b2d16852dd6e5a732d8",
+      "bytes": 620
+    },
+    {
+      "path": "verus-expert/references/examples/std_test/vecdeque_test.rs",
+      "sha256": "6474e2a2bf753c13b4875c550dd3c0b0e25caf5e18b6c94908ca7403a1180eb5",
+      "bytes": 1573
+    },
+    {
+      "path": "verus-expert/references/examples/structural.rs",
+      "sha256": "acbf07afca1f9c3829da5bdc42eaa9daf17b08e896fa92fc241b7ab4db9594ed",
+      "bytes": 494
+    },
+    {
+      "path": "verus-expert/references/examples/summer_school/chapter-1-22.rs",
+      "sha256": "3bcdfee9d7bbbf95c54730b1c930ed58e78db7f4095d0cc9b7fc234d826511f5",
+      "bytes": 9878
+    },
+    {
+      "path": "verus-expert/references/examples/summer_school/chapter-2-1.rs",
+      "sha256": "44bde57ad0bf8ab1c6483d470ba377d20dc5c2189379a0bec6e2c48b0390006b",
+      "bytes": 1451
+    },
+    {
+      "path": "verus-expert/references/examples/summer_school/chapter-2-2.rs",
+      "sha256": "663c5fef3df2a5466ecdbaa235596f02a3c45a0ea1c02f97ec2a3c1034938d9d",
+      "bytes": 1084
+    },
+    {
+      "path": "verus-expert/references/examples/summer_school/chapter-2-3.rs",
+      "sha256": "75afbf5c5a654206e616aab86ca13cff5b64174664302864d3a5ad04524b253c",
+      "bytes": 3663
+    },
+    {
+      "path": "verus-expert/references/examples/summer_school/chapter-6-1.rs",
+      "sha256": "706b264a1a77deb4bbf23caf11324ca7a7ca7f9edaf1bd6c477dd662317a785e",
+      "bytes": 11107
+    },
+    {
+      "path": "verus-expert/references/examples/syntax.rs",
+      "sha256": "1cc6b3bf4f01a4dd384269e21025ef01abbaf9a99e434cc098d1950dcb609a78",
+      "bytes": 20507
+    },
+    {
+      "path": "verus-expert/references/examples/syntax_attr.rs",
+      "sha256": "fbaa9d2deaa3469c465dcb73eef6cfcfc7534204e92f41536b6a1f3e2cc417a0",
+      "bytes": 8377
+    },
+    {
+      "path": "verus-expert/references/examples/test.rs",
+      "sha256": "68c9b2ce34c399dd87fa30b399bd918c3a678ead11c3442e53c2dbcf93baa451",
+      "bytes": 221
+    },
+    {
+      "path": "verus-expert/references/examples/test_expand_errors.rs",
+      "sha256": "cf75fed371cd85a438510db0e3097ab21870edb2096e6be425eb4f0e29ec845c",
+      "bytes": 3923
+    },
+    {
+      "path": "verus-expert/references/examples/thread.rs",
+      "sha256": "85ae9810e6acf0d0844a42369987b3f555f36c14156496d2457cc8fe241013ad",
+      "bytes": 729
+    },
+    {
+      "path": "verus-expert/references/examples/trait_for_fn.rs",
+      "sha256": "eba09abf57d54d34739d3983a86879e891876992559ad3765eb59552d4535d45",
+      "bytes": 335
+    },
+    {
+      "path": "verus-expert/references/examples/traits.rs",
+      "sha256": "4f4705f7700e9e1a21e4000a52c9caab932d6bf7cdcab434c9841e03e66b393c",
+      "bytes": 1252
+    },
+    {
+      "path": "verus-expert/references/examples/trigger_loops.rs",
+      "sha256": "88976e69e72b8e5b608d08cdc7d1093509eb626f94b9561e7b1ade00fad0e69d",
+      "bytes": 2564
+    },
+    {
+      "path": "verus-expert/references/examples/vectors.rs",
+      "sha256": "46c184f968ee37c4b7a0c8e88eac253f5966760d356f9c3361027cf93c54b302",
+      "bytes": 4025
+    },
+    {
+      "path": "verus-expert/references/examples/verified_vec.rs",
+      "sha256": "1b0d9c000003f9c97499a91ec9097faf240de64dc4bbc405d961340f17e9e57c",
+      "bytes": 6203
+    },
+    {
+      "path": "verus-expert/references/official-guide/SUMMARY.md",
+      "sha256": "62bc6fd544fa4f585ea7cf7c8c964d284e895db3c53ea50d2116ef401f736104",
+      "bytes": 9611
+    },
+    {
+      "path": "verus-expert/references/official-guide/assert-mut-ref.md",
+      "sha256": "705bc2a9692d6348237e41384e4dfdd1ac97ba5dcd12a397171fc43096f9f3ac",
+      "bytes": 765
+    },
+    {
+      "path": "verus-expert/references/official-guide/assert_assume.md",
+      "sha256": "e525a8b273f55852b9bd21d9419058fb32d07f7115b044f1e790cd1fe4b40221",
+      "bytes": 13249
+    },
+    {
+      "path": "verus-expert/references/official-guide/assert_by.md",
+      "sha256": "69f7fa0d7a8b892202ed1cfe576afea4e0eedd18376033172de45b3ed5b74756",
+      "bytes": 2168
+    },
+    {
+      "path": "verus-expert/references/official-guide/assert_by_compute.md",
+      "sha256": "16d329fcdf060af14c4f2c93a1a0cfcb6052d5dcbde70307ba2384003db00f92",
+      "bytes": 6155
+    },
+    {
+      "path": "verus-expert/references/official-guide/binary_search.md",
+      "sha256": "5372ffa02f729621946eb4c7d5b656d9e6467139d33041b9ff5b83ce635f963d",
+      "bytes": 8478
+    },
+    {
+      "path": "verus-expert/references/official-guide/bitvec.md",
+      "sha256": "930ca9f96f40ade6b2c1e2479ba4439ccec8a14c6fbd77888195dbd090b5ffdb",
+      "bytes": 6813
+    },
+    {
+      "path": "verus-expert/references/official-guide/break.md",
+      "sha256": "5ba05ae39344456cf2b3306d1b1ee3c3e3af51ee1542b50d2f1faed5e7a65f71",
+      "bytes": 1339
+    },
+    {
+      "path": "verus-expert/references/official-guide/breaking_proofs_into_pieces.md",
+      "sha256": "4e260e48f40f46953448447290cf469c7782aa990b443d06bcb05bddeeea9183",
+      "bytes": 4250
+    },
+    {
+      "path": "verus-expert/references/official-guide/broadcast_proof.md",
+      "sha256": "9ea2220fde3dca938464b1fc0a67df9f9d6ee30f1d800379640dac557bb9653c",
+      "bytes": 3906
+    },
+    {
+      "path": "verus-expert/references/official-guide/calc.md",
+      "sha256": "fc4fd1b6d9c0c3d0f7218ab942dfbe8df72857265e7811cae1cdd6f4ef3e94bc",
+      "bytes": 3009
+    },
+    {
+      "path": "verus-expert/references/official-guide/call-from-unverified-code.md",
+      "sha256": "bebc5e21cd14cd4960f912fe88cc29377386d81fd0036f772b41cfda87fdbdc9",
+      "bytes": 2001
+    },
+    {
+      "path": "verus-expert/references/official-guide/calling-unverified-from-verified.md",
+      "sha256": "092a7fcf4731e87d1134f68e230667e34b626fc46575242b08100d17c49d0cc7",
+      "bytes": 4665
+    },
+    {
+      "path": "verus-expert/references/official-guide/calling-verified-from-unverified.md",
+      "sha256": "2e7663ac564e5a12d2cdfcffe25e1f560cb6fc0ccb08d8a36a7ccfe85fa6bb99",
+      "bytes": 2198
+    },
+    {
+      "path": "verus-expert/references/official-guide/cargo_verus.md",
+      "sha256": "6e3968faaa117a379c12c4952ff577977d7499fec39359fe51b0850143373a21",
+      "bytes": 7280
+    },
+    {
+      "path": "verus-expert/references/official-guide/checklist.md",
+      "sha256": "d2a24633f9281c1d79b42dbc2607001729b81f0a21bcf077327b1fc067dad79a",
+      "bytes": 1724
+    },
+    {
+      "path": "verus-expert/references/official-guide/complex_ownership.md",
+      "sha256": "afb5e2233a60de49be2408da09bccbd8888acee2042943e8e2e3a5d1a76b31ad",
+      "bytes": 404
+    },
+    {
+      "path": "verus-expert/references/official-guide/concurrency.md",
+      "sha256": "76b91ff40dd0893aa18919104cd24578fa92beb4dd30cdef85861843c5d78f14",
+      "bytes": 451
+    },
+    {
+      "path": "verus-expert/references/official-guide/const.md",
+      "sha256": "946a1c48d3fbb85b312ad8ca51c203049ed8ebb19eac70ec73fb0b335a6ea9d9",
+      "bytes": 3239
+    },
+    {
+      "path": "verus-expert/references/official-guide/container_bst.md",
+      "sha256": "ff6a336b55b98265bd6974bf5a434ec3e9f9447b752fd935b3bc1d17b6278d1c",
+      "bytes": 365
+    },
+    {
+      "path": "verus-expert/references/official-guide/container_bst_all_source.md",
+      "sha256": "7dee5fb2b484f406b7261d97d579ed061fb395ffec9f71481a2baddd849a4001",
+      "bytes": 580
+    },
+    {
+      "path": "verus-expert/references/official-guide/container_bst_clone.md",
+      "sha256": "d4516827a58b210db13d3a9ed0bd01fbffbe6c7db5df705cb335906ccc214bf1",
+      "bytes": 5194
+    },
+    {
+      "path": "verus-expert/references/official-guide/container_bst_first_draft.md",
+      "sha256": "7f269128295fe797c0c62d50893d06a533c0be1ef09b1560429b82aa77a4211b",
+      "bytes": 7112
+    },
+    {
+      "path": "verus-expert/references/official-guide/container_bst_generic.md",
+      "sha256": "ee789b426e18eac9c8128b7c308675fc65ffc716ec3fff0c971a82ab73a420b0",
+      "bytes": 3535
+    },
+    {
+      "path": "verus-expert/references/official-guide/container_bst_mut_refs.md",
+      "sha256": "23fb9dd36b899a1ef42586a2845a236c09a2d018809df1c2b75963597a2143a3",
+      "bytes": 4169
+    },
+    {
+      "path": "verus-expert/references/official-guide/container_bst_type_invariant.md",
+      "sha256": "556160600d0e2db7ae399d44531805ed65474c67b431d372cbbd769beb680877",
+      "bytes": 7554
+    },
+    {
+      "path": "verus-expert/references/official-guide/contributed.md",
+      "sha256": "9c787386365dc76767bf956f587e05590199658a0a682847150a18223c2d9e71",
+      "bytes": 233
+    },
+    {
+      "path": "verus-expert/references/official-guide/datatypes.md",
+      "sha256": "3a638443a085758f5858104efb290e2f37361ef81f289b98e51c18f74f83af19",
+      "bytes": 175
+    },
+    {
+      "path": "verus-expert/references/official-guide/datatypes_enum.md",
+      "sha256": "388836845ac9e525a28efe0bdc0eaf1d39cb78f969de773ff0115b18f3c1e361",
+      "bytes": 2086
+    },
+    {
+      "path": "verus-expert/references/official-guide/datatypes_struct.md",
+      "sha256": "954ce57a7b9d70f886a81bb183aa57d5a7c2feea56144c45bea7aae22ed06701",
+      "bytes": 317
+    },
+    {
+      "path": "verus-expert/references/official-guide/develop_proofs.md",
+      "sha256": "f1197e2c86e70e40a78bcd160bba7a5c238c7df5f901239f88d043ca0e2672b6",
+      "bytes": 140
+    },
+    {
+      "path": "verus-expert/references/official-guide/equality.md",
+      "sha256": "36e41c0f7fad5e5feb3a633de064b34fb1121b694f0b74d4fbd6c3d6b880543e",
+      "bytes": 1813
+    },
+    {
+      "path": "verus-expert/references/official-guide/erasure.md",
+      "sha256": "e09c47d3f12cac3c71e9f26ba0960e5350dd858ea50edddb5b2b710068d5bf39",
+      "bytes": 2755
+    },
+    {
+      "path": "verus-expert/references/official-guide/exec_attr.md",
+      "sha256": "95098d200443e4096fedff70bb6c9d13bdb6b5b275779dcecfd651d0d66d849c",
+      "bytes": 5419
+    },
+    {
+      "path": "verus-expert/references/official-guide/exec_closures.md",
+      "sha256": "f0d25351700ec628295d1bd53dbede174229798e90acfabccaddae633e7f0a9f",
+      "bytes": 2439
+    },
+    {
+      "path": "verus-expert/references/official-guide/exec_funs_as_values.md",
+      "sha256": "da215cd55f69ce0b8263b53bd022968b670479d80208fe39831d1b570493cdd5",
+      "bytes": 6337
+    },
+    {
+      "path": "verus-expert/references/official-guide/exec_lib.md",
+      "sha256": "57fb9654eeb84bf178303c34595ab02452ded157b063e432ff29a8e06adca3ac",
+      "bytes": 2394
+    },
+    {
+      "path": "verus-expert/references/official-guide/exec_spec.md",
+      "sha256": "9b04a84ecfb3b2f62acedf3cf4d0529be38af947206066da3de1c1048700aa44",
+      "bytes": 11747
+    },
+    {
+      "path": "verus-expert/references/official-guide/exec_termination.md",
+      "sha256": "dfda4d04c4491cf30f9966674c4094d3f4440924032e25a9770e3873accb86d6",
+      "bytes": 735
+    },
+    {
+      "path": "verus-expert/references/official-guide/exec_to_spec.md",
+      "sha256": "a0fd505cddd8951b68dd1efe1239ab9303688ab636dffc05af23450177997ed1",
+      "bytes": 2767
+    },
+    {
+      "path": "verus-expert/references/official-guide/exists.md",
+      "sha256": "4ab246330e5a088ee237c5cd506d661b861a74286a6381cf2bfc6096e69f69f3",
+      "bytes": 3125
+    },
+    {
+      "path": "verus-expert/references/official-guide/extensional_equality.md",
+      "sha256": "dc19abaa8f4734dfb7f0bfc38eda04d17cd257c36a25228d730b9e57d94f3631",
+      "bytes": 3211
+    },
+    {
+      "path": "verus-expert/references/official-guide/external_trait_specifications.md",
+      "sha256": "1b9545a7b7230db2f5ffb37f32d5966d82cee58578591cefc6d2bc512347b797",
+      "bytes": 5536
+    },
+    {
+      "path": "verus-expert/references/official-guide/features.md",
+      "sha256": "dda8a37dbb5fe4728f278be46108d8dd2f652a006edd1662aa5946327bc0e562",
+      "bytes": 10793
+    },
+    {
+      "path": "verus-expert/references/official-guide/for.md",
+      "sha256": "6f179e9ec6c8bf84c88bfa7a936446ffd2f38cf5e475b6bab8cde63d1bab373c",
+      "bytes": 628
+    },
+    {
+      "path": "verus-expert/references/official-guide/forall.md",
+      "sha256": "fc1063046c19d024d799e8439ee7dfb5b137f83d1bd12580d298d3f4aef89e55",
+      "bytes": 7769
+    },
+    {
+      "path": "verus-expert/references/official-guide/getting_started.md",
+      "sha256": "b6bb7fd322a9ea98ce7f3b71ab80daf8774408e5127a8df9fcc551fb4e70849a",
+      "bytes": 498
+    },
+    {
+      "path": "verus-expert/references/official-guide/getting_started_cmd_line.md",
+      "sha256": "69a19166e7b091a75eee6494c47128e4b17707f002d12aa24813350c42139e37",
+      "bytes": 2103
+    },
+    {
+      "path": "verus-expert/references/official-guide/getting_started_vscode.md",
+      "sha256": "3a6e32da3117ad028dd16eb087223bb3eb951f422f1d874a6c5bb78af2bcc74b",
+      "bytes": 2886
+    },
+    {
+      "path": "verus-expert/references/official-guide/ghost_vs_exec.md",
+      "sha256": "8f2915fa9074ef65c748c2fb91073451a7a2c45b8ca44dbf1ed590ff59d82f7a",
+      "bytes": 3720
+    },
+    {
+      "path": "verus-expert/references/official-guide/graphics/mut-ref-cons-example-1.png",
+      "sha256": "557e4ec574cadfddb724e5906d040668b2a161b321873661901e0dc840b067e7",
+      "bytes": 34158
+    },
+    {
+      "path": "verus-expert/references/official-guide/graphics/mut-ref-cons-example-2.png",
+      "sha256": "fa40adafa3c3236630a16744e573934c673877de35b889ae998f3691c689c185",
+      "bytes": 51070
+    },
+    {
+      "path": "verus-expert/references/official-guide/graphics/verus-analyzer-error-example.png",
+      "sha256": "707143152eedaf74d9e9b3aa165ea146b27a787b6f32121634c38760649e5303",
+      "bytes": 77750
+    },
+    {
+      "path": "verus-expert/references/official-guide/graphics/verus-rust.svg",
+      "sha256": "47dd41d9412aacbb935e6d1d501b23f0ad79cd800c0793fa07e7acb182cb3049",
+      "bytes": 17579
+    },
+    {
+      "path": "verus-expert/references/official-guide/graphics/verusdoc-example.png",
+      "sha256": "18c6856bfb6a29e404d2677ed77caa9ac05d60f30afe318f3103da40e8dafaae",
+      "bytes": 55727
+    },
+    {
+      "path": "verus-expert/references/official-guide/guarantees.md",
+      "sha256": "6b11af4ddfbc118726d4dbc094d47e8159a2409de6d3e18d3d9142dfe5f46686",
+      "bytes": 436
+    },
+    {
+      "path": "verus-expert/references/official-guide/higher-order-fns.md",
+      "sha256": "c5926d608f4f78ab8538433c8750951d2f3f7ce146df42087b48aae01a6c2a6a",
+      "bytes": 134
+    },
+    {
+      "path": "verus-expert/references/official-guide/ide_support.md",
+      "sha256": "60dcff75f464ef9acf27abde133e7296c73651a8659de887e2f4dba78808c3c1",
+      "bytes": 1607
+    },
+    {
+      "path": "verus-expert/references/official-guide/induction.md",
+      "sha256": "66d87cecdcdd0b2e067bacf89be600013c85dfa85261dc50799c1b9a9b8b8d06",
+      "bytes": 7308
+    },
+    {
+      "path": "verus-expert/references/official-guide/install-singular.md",
+      "sha256": "b6b8c78c4ad98f34fe0fd54bfe7cbbb49f30e4b2ac7a743a60394d34ce0631d7",
+      "bytes": 1627
+    },
+    {
+      "path": "verus-expert/references/official-guide/integers.md",
+      "sha256": "ae195995f10cb603c1aebbfe78a5dda7b8cb4000474a68647ff85eeb2c6dd978",
+      "bytes": 8484
+    },
+    {
+      "path": "verus-expert/references/official-guide/interacting-with-unverified-code.md",
+      "sha256": "64e945d80c6afdb04bcd8431c6c308f12d58ed5ba57cc5233e04a7dd91d57da8",
+      "bytes": 343
+    },
+    {
+      "path": "verus-expert/references/official-guide/interior_mutability.md",
+      "sha256": "6755327fcbb386756733b0ad65c02613666790979120e9a2c2cd59c159fe5241",
+      "bytes": 4762
+    },
+    {
+      "path": "verus-expert/references/official-guide/invariants.md",
+      "sha256": "ccbad52d3d55eed6e9ec75e0195f0d948f75177aed0fb9031b740878c35b6c02",
+      "bytes": 12199
+    },
+    {
+      "path": "verus-expert/references/official-guide/iterator-specs-finite.md",
+      "sha256": "f8ea37642c19fe55ecea2a6580f8eb405ae64e3855a4787e6ef5ec9d1e24e4ab",
+      "bytes": 5677
+    },
+    {
+      "path": "verus-expert/references/official-guide/iterator-specs-infinite.md",
+      "sha256": "1336bcd255bcb7a6f7f7e3116a23a02bd11673ed69c5a39dedd282bbc5f44774",
+      "bytes": 4966
+    },
+    {
+      "path": "verus-expert/references/official-guide/iterator-specs.md",
+      "sha256": "6f58381425de1cc84561d3fa3ed230d70981e488337a9fd2258fd2ffd7e279a8",
+      "bytes": 988
+    },
+    {
+      "path": "verus-expert/references/official-guide/iterators.md",
+      "sha256": "1d2d760200445910acafaefcec93ac297ed779c4b0f6cccbf906b41c33655583",
+      "bytes": 2396
+    },
+    {
+      "path": "verus-expert/references/official-guide/lex_mutual.md",
+      "sha256": "0976b06aee0654d909778683dae7132b3c0fe0c040eed32e16e4b4408627f534",
+      "bytes": 2042
+    },
+    {
+      "path": "verus-expert/references/official-guide/llmforverusproof.md",
+      "sha256": "bad87b8ee942cb48048a4ab2feeb06afb4006abc70871e51ca8ef15eeecfcf06",
+      "bytes": 13895
+    },
+    {
+      "path": "verus-expert/references/official-guide/llms.md",
+      "sha256": "6ab04323483222b61e2e19492158125f816a059da9064277084a0cc4c57d3331",
+      "bytes": 440
+    },
+    {
+      "path": "verus-expert/references/official-guide/logatom-call.md",
+      "sha256": "67561c618eae83d96540e76359ebcef521569b2eb09f7cbd12fd2fbbbaad4ba9",
+      "bytes": 5691
+    },
+    {
+      "path": "verus-expert/references/official-guide/logatom-open.md",
+      "sha256": "3ca4028c800adda8a048c91cb7561cbad951463b7b895c41d185969947f1836a",
+      "bytes": 4261
+    },
+    {
+      "path": "verus-expert/references/official-guide/logatom-spec.md",
+      "sha256": "3d48aa081d37d1c4b95eb3241acdbe359998546f797043fdc50e171918fcb2d1",
+      "bytes": 6129
+    },
+    {
+      "path": "verus-expert/references/official-guide/logatom.md",
+      "sha256": "531862d01896a60635b98612d20ddf798940215bd7b23447cd42d3d2be394155",
+      "bytes": 7557
+    },
+    {
+      "path": "verus-expert/references/official-guide/memory-safety.md",
+      "sha256": "4b07f627f3341b7f18b63cf1dc2304e129a886cce315dc417d3ba29d24d9d735",
+      "bytes": 4070
+    },
+    {
+      "path": "verus-expert/references/official-guide/modes.md",
+      "sha256": "2c3564761e982e8c84ab78cdd94e04b00a9c11e06e0538211f7f42172c853806",
+      "bytes": 1458
+    },
+    {
+      "path": "verus-expert/references/official-guide/multitriggers.md",
+      "sha256": "95a67ca6c28f309a53fe3038de94561ed03efbf4ec145baf88be45156defc4b0",
+      "bytes": 9212
+    },
+    {
+      "path": "verus-expert/references/official-guide/mutable-references.md",
+      "sha256": "60839e2cd968f7f0458c487501357fe6c600f4d6dee402b4b952289d6bcf83a8",
+      "bytes": 16519
+    },
+    {
+      "path": "verus-expert/references/official-guide/mutation-references-borrowing.md",
+      "sha256": "cfa69b60702303a81f993d0fa8494d6cc516ebd8bdaf01005dca1147d3a2387b",
+      "bytes": 2992
+    },
+    {
+      "path": "verus-expert/references/official-guide/nonlinear.md",
+      "sha256": "7f5b3bb74442f5f15fff0ca52bfc078e6db5e8f85e4aebcf35420ff23a409818",
+      "bytes": 14897
+    },
+    {
+      "path": "verus-expert/references/official-guide/opaque.md",
+      "sha256": "bcafde3fb3c0cc0fe6d4263b406fd92150cd497666b6f9096402514aa222c545",
+      "bytes": 1463
+    },
+    {
+      "path": "verus-expert/references/official-guide/operators.md",
+      "sha256": "e455bc8e366b62c4511c3f46fcb46d454b185f08ecc2aebbfb55c37a85b5a88d",
+      "bytes": 2210
+    },
+    {
+      "path": "verus-expert/references/official-guide/overflow.md",
+      "sha256": "0b760146defc5d227a9133ba1fe460e32bb274cd5ecb747780d37f7006004306",
+      "bytes": 2907
+    },
+    {
+      "path": "verus-expert/references/official-guide/overview.md",
+      "sha256": "2c4d638469633ba9092ac221630337bb334e675592db5d7e773526f6bbd29353",
+      "bytes": 5519
+    },
+    {
+      "path": "verus-expert/references/official-guide/performance.md",
+      "sha256": "fc8e77bce90e92c0a9f52b054aecb98fb8f5f869dbac16522a9b0c470d5a1bfa",
+      "bytes": 517
+    },
+    {
+      "path": "verus-expert/references/official-guide/pervasive.md",
+      "sha256": "63a8520ba5bb1657fd3b5d8549135990b25140e87df2438dfdd68c34493cc395",
+      "bytes": 2073
+    },
+    {
+      "path": "verus-expert/references/official-guide/pointers.md",
+      "sha256": "b4a33c42900d5905285bb7961c74bfa8134bc186a93f0eb907130d530b2fac93",
+      "bytes": 43
+    },
+    {
+      "path": "verus-expert/references/official-guide/prefix-and-or.md",
+      "sha256": "d8b0de4fac3ca17f55d59e122d33076befa9c3790e2a882f720c93995be32d44",
+      "bytes": 1201
+    },
+    {
+      "path": "verus-expert/references/official-guide/profiling.md",
+      "sha256": "06cc640cef64bc0cef8fdc2e0ae3fd7662a59f55d76d6bdb33d6c4dfb9719e19",
+      "bytes": 5341
+    },
+    {
+      "path": "verus-expert/references/official-guide/projects.md",
+      "sha256": "889ce7495919ddaa377ffe6dbdc41752ef30e54b6760234621d169cde80f42bf",
+      "bytes": 318
+    },
+    {
+      "path": "verus-expert/references/official-guide/proof_functions.md",
+      "sha256": "ea90cce1f264e32a65c648a64b260c1d157766b3f0f6240753a01532e0f13a31",
+      "bytes": 4491
+    },
+    {
+      "path": "verus-expert/references/official-guide/quantproofs.md",
+      "sha256": "e9664f32a41cab1d2eadb08d1b93491234764e5f871f368052b7f179260df3f3",
+      "bytes": 4198
+    },
+    {
+      "path": "verus-expert/references/official-guide/quants.md",
+      "sha256": "8d3c7b3922d8d8af563eb8e44bea12bf7ef7b271c7674f19cdfd208b68e93003",
+      "bytes": 1879
+    },
+    {
+      "path": "verus-expert/references/official-guide/recursion.md",
+      "sha256": "804e824ec7faf79d3d74bae2464dc3aef564c42b8c2deaffd2bd5d8ea156ccaa",
+      "bytes": 4903
+    },
+    {
+      "path": "verus-expert/references/official-guide/recursion_loops.md",
+      "sha256": "a3f526c7a8ba90e8dd8ffedfa9bf0927f5560a31cabde563ac0296f3061482e1",
+      "bytes": 573
+    },
+    {
+      "path": "verus-expert/references/official-guide/ref-extensional-equality.md",
+      "sha256": "0da72959e7841e357ed5f2556a442f56491b500492d21ca767a634c7d3443677",
+      "bytes": 912
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-as.md",
+      "sha256": "092fc49da2b1e5906f98a2e3beb30fd46b835a865d24453044947996166b1a06",
+      "bytes": 3117
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-assert-by-prover.md",
+      "sha256": "0a7021ebfd745af3bb98a420c0f99c516d81d67d645d0034974ce72c61dd5bb4",
+      "bytes": 2192
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-assert-by.md",
+      "sha256": "7c7e7707bbfdf4162cd2995cfa46225e17497d364bcfd99f1661efb93e571366",
+      "bytes": 542
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-assert-forall-by.md",
+      "sha256": "73c572f830d83640f820f0c9f745bffb1a503366bd1db14fee9c456ef9620f11",
+      "bytes": 1180
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-assert.md",
+      "sha256": "a309713b2feac1b351dc658e234551262b62fb1da523ad337a958151657cd29e",
+      "bytes": 212
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-assume-specification.md",
+      "sha256": "dc49d771a58cf9aa073e036c70d18e9b1f3cc66612b691d68173e004b9771244",
+      "bytes": 4026
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-assume.md",
+      "sha256": "e4e74760afc3ca079e893b650790acf9dd1d5799fb23fd9580a536cdeae02c02",
+      "bytes": 917
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-at-sign.md",
+      "sha256": "642bebcbacabf9719ad0cf632b91b8c2f6f7e9f08d33834ef96b1941c8dbe6f3",
+      "bytes": 732
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-attributes.md",
+      "sha256": "b7eec33b19e9bbe0fdd0a1882d836a22134085b3f00f020072c95f15806af571",
+      "bytes": 14381
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-chained-op.md",
+      "sha256": "c7484c4bc0c9add321496c61e25959e37954bb646f38f92c7e65ef01ad727304",
+      "bytes": 613
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-decreases-to.md",
+      "sha256": "f09926286eb411425675ecb2eb8e201c48854eb9583f59b0852fa805bdccc13f",
+      "bytes": 2905
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-decreases.md",
+      "sha256": "c47f63ff97c6665430e6efa82639cfd51eea97d43293edd4a8951bb8f9f4ef71",
+      "bytes": 4887
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-exec-signature.md",
+      "sha256": "2f9779e071846c52e77d4bc35993ed8686c2698123b553a812f4e8f2d8660416",
+      "bytes": 1552
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-flag-record.md",
+      "sha256": "7b0217a43775e7bc98abed2cd04f0eb1b39c1624bdd5fcff2db0e900a988eaf0",
+      "bytes": 719
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-global.md",
+      "sha256": "c93ae9a964041b3b868361490a7b4e79788e148b7953835482aab76a2f1f0d3c",
+      "bytes": 3065
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-has.md",
+      "sha256": "cc4c040f7c52550c08904efa71ab03028700b8eb177bb7504e6cd3bfefe10626",
+      "bytes": 1221
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-implication.md",
+      "sha256": "b5745a9364e48a880dc6ab687dca167d73901722e418d1d1fca9a7655b43867e",
+      "bytes": 978
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-is.md",
+      "sha256": "e7a33a7b4c8c47c9cfa95779ce3e3dd0a9e5d6cad315e85d057043ed6898f2f5",
+      "bytes": 585
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-matches.md",
+      "sha256": "871f9776f9484d7f6b37c764e058d637be9cfa21d522d18a98763e23896e8063",
+      "bytes": 761
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-opens-invariants.md",
+      "sha256": "93cb87c7246746872ffedfc1d17a10a3e1733a2a96ae7380d50c990abe1b1b6b",
+      "bytes": 926
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-pointers-cells.md",
+      "sha256": "0f93f2418b22abf802fc4b20276a71b7e14d8da891192adc6e4f6aca61e1e2a8",
+      "bytes": 485
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-proof-signature.md",
+      "sha256": "1a421c5293569aec580ff4b0c883fccc8b6e551586d1df16dbdd7201350da381",
+      "bytes": 2208
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-prover-mode-bit-vector.md",
+      "sha256": "03269c6f2302fef00a1390b759c64b012726ecd4bb7cc9777f52c9c9418721ed",
+      "bytes": 2342
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-prover-mode-compute.md",
+      "sha256": "c2e3362d9063e0febebce2be867fafd77381f9299df0af79ff020d3b5b37c4bc",
+      "bytes": 1793
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-prover-mode-integer-ring.md",
+      "sha256": "15d39b985deccad198e876d8fb218e6d065dd9b953c0a1b5b8dfa958e0015b4e",
+      "bytes": 1037
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-prover-mode-nonlinear.md",
+      "sha256": "7ab273fa19af6178c35abdc4142eb030310acf09cbf4da67dad4da5dc8ffa5d2",
+      "bytes": 1022
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-recommends.md",
+      "sha256": "88575151644ad28fbba6ebf726cfd7de47a45b36e7f6a68842d1c605f8c246c2",
+      "bytes": 96
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-returns.md",
+      "sha256": "802238ae2db8d0df13c66ee0ffa6ce4e3301a5ae617971c87ea2b0197c594a4e",
+      "bytes": 755
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-reveal-hide.md",
+      "sha256": "c8d109ad8ac8e5c7d17737c4bb70af535b3add9d31188883aa829e689106330a",
+      "bytes": 1373
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-reveal-strlit.md",
+      "sha256": "d9a3dc47379605a7efae8bb4f4028c3805350a3a4ae282a6694fde595acf28b5",
+      "bytes": 524
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-signature-fnonce.md",
+      "sha256": "2a697256cf0e251b8a76a298810751c51b9fe2387b68ade18b629294ed959145",
+      "bytes": 1703
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-signature-inheritance.md",
+      "sha256": "87650345f72d143a4b736265e000a6e996818c87ef9d954e0f1b4f4e7485070e",
+      "bytes": 1345
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-spec-index.md",
+      "sha256": "88a1596db3ab9da87f4bc5cb2da21bd9ddc44278987b66e2458af0c42411df0c",
+      "bytes": 1150
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-spec-signature.md",
+      "sha256": "9d418a0da037b02debbdc1116cb1adc04736f0d23aaa14c4c87f926a246ee296",
+      "bytes": 2280
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-specification-language.md",
+      "sha256": "d5b00da4b9b54b911c52cb4654e8683846ccd8ca3409bb3556fb0adb0b4f0488",
+      "bytes": 291
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-type-invariants.md",
+      "sha256": "8ee40406fdebf30142e1d92bbf37914ce5e2551738ed18fb3499a1483f80bbf1",
+      "bytes": 2970
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-types.md",
+      "sha256": "8c32c591e4669778b5d66ce4c32ac309c35f3a64255c70c9563585975f07fdff",
+      "bytes": 11278
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-unions.md",
+      "sha256": "4e1ad58dfd87ec7ba9e3e167bf50e8dd94ff4db62c49f489d15a26b39fe27bee",
+      "bytes": 1510
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-unwind-sig.md",
+      "sha256": "c7519a80a5ba4a9364aecce46d3355b8537683010a73a7a9a7d3dc607c9a72a0",
+      "bytes": 2190
+    },
+    {
+      "path": "verus-expert/references/official-guide/reference-var-modes.md",
+      "sha256": "10132b7285cd4cbc265b25c0e5ec7cddadf27a03a15e93da22be5b54f9e4a0e9",
+      "bytes": 6179
+    },
+    {
+      "path": "verus-expert/references/official-guide/requires_ensures.md",
+      "sha256": "c28c07fe6b0fd9511f7d344b7da1a3d920d3500722053efd61b4dcc724d4817e",
+      "bytes": 8212
+    },
+    {
+      "path": "verus-expert/references/official-guide/smt_failures.md",
+      "sha256": "705b6ddbd0b0a7518c3e38bbb4c4a8aa8c4ffb409a4d33767dfe5815e5186cb0",
+      "bytes": 3718
+    },
+    {
+      "path": "verus-expert/references/official-guide/smt_perf_overview.md",
+      "sha256": "e4a9d44fd59747a26513844f212a62202a34e2fb1cf4ddaa6399af33e5917a9d",
+      "bytes": 802
+    },
+    {
+      "path": "verus-expert/references/official-guide/spec-arithmetic.md",
+      "sha256": "81e005b4eadeb6d901c19c42c32babe6d805cd011bb7c0456319798b713b5e33",
+      "bytes": 4733
+    },
+    {
+      "path": "verus-expert/references/official-guide/spec-bit-ops.md",
+      "sha256": "a3e7c65332fd2c3bb9532541e473e39e84277cdac5476dc44037096bb5673876",
+      "bytes": 2088
+    },
+    {
+      "path": "verus-expert/references/official-guide/spec-choose.md",
+      "sha256": "e0cb73db99e5b7a0149d8b564a03692bcf654b166f8fa6f8293650fe58177493",
+      "bytes": 2082
+    },
+    {
+      "path": "verus-expert/references/official-guide/spec-equality.md",
+      "sha256": "63d3c79861b36d6d08a1dc1090d8d32d910b8c649cec109519f96f85dee2d83e",
+      "bytes": 972
+    },
+    {
+      "path": "verus-expert/references/official-guide/spec-expressions.md",
+      "sha256": "01972212b32bb64859730157c6adcc0f2d154449af228b4a655639a88a254fb4",
+      "bytes": 1199
+    },
+    {
+      "path": "verus-expert/references/official-guide/spec-operator-precedence.md",
+      "sha256": "84fb48cca8d13b968d3c8f74313bf2575a2bcf7de3ebbf15575c0ec7a160a20d",
+      "bytes": 4228
+    },
+    {
+      "path": "verus-expert/references/official-guide/spec-quantifiers.md",
+      "sha256": "9d27ab91149d24d6ab4a33722a5bac1935c8c4ef1fc5f5798c335908869fc2a8",
+      "bytes": 2474
+    },
+    {
+      "path": "verus-expert/references/official-guide/spec-rust-subset.md",
+      "sha256": "00ca1067bb9e20787de5078a46959dfb41f02596ec32577b3e0edda207ae066c",
+      "bytes": 2750
+    },
+    {
+      "path": "verus-expert/references/official-guide/spec_closures.md",
+      "sha256": "3fe0cd6817d9c96c18010b69b8977c7964a86efe46b8d8b52d9a180735cae9f0",
+      "bytes": 1365
+    },
+    {
+      "path": "verus-expert/references/official-guide/spec_functions.md",
+      "sha256": "6eb26eafdb34c5e4943f973554a9276e45d85faa841577514d646a73d4a7682c",
+      "bytes": 3219
+    },
+    {
+      "path": "verus-expert/references/official-guide/spec_lib.md",
+      "sha256": "2035f7ced6ff3d945b342d126bf3eb8e5eaad9b44c3879b61c4140bb81701cdd",
+      "bytes": 10807
+    },
+    {
+      "path": "verus-expert/references/official-guide/spec_vs_proof.md",
+      "sha256": "41e90e52af6c60ba807da4f5627c1f0add21ac97820fcc01cbac6f7a2b87f497",
+      "bytes": 5346
+    },
+    {
+      "path": "verus-expert/references/official-guide/specs.md",
+      "sha256": "1e6ea78f1064aad8770ed449fd88df62e6277474ba6e41943c590393a1c04e12",
+      "bytes": 587
+    },
+    {
+      "path": "verus-expert/references/official-guide/static.md",
+      "sha256": "7e9171b41d1fe359188e9bbb8fbd98da9671f6ca145208816ad5363104de35db",
+      "bytes": 875
+    },
+    {
+      "path": "verus-expert/references/official-guide/strings.md",
+      "sha256": "3431639c8985b59d21f4f15eb249e44256f6d8d7b5b04b35db7980490d848add",
+      "bytes": 1690
+    },
+    {
+      "path": "verus-expert/references/official-guide/syntax.md",
+      "sha256": "c9e27536825d20f6e728e546962a6d1959ba50660c2be9575ae000c2792f0c87",
+      "bytes": 132
+    },
+    {
+      "path": "verus-expert/references/official-guide/tcb.md",
+      "sha256": "03c5be9b92429a54bb1499737a762581e41c41843ab3c63c85377491ed0b7bbf",
+      "bytes": 1932
+    },
+    {
+      "path": "verus-expert/references/official-guide/traits.md",
+      "sha256": "4e519169f6432f2287a0c7d4ab43eb45935a4fc504522f73ddcb83b845cac5df",
+      "bytes": 6771
+    },
+    {
+      "path": "verus-expert/references/official-guide/triangle.md",
+      "sha256": "a3f45b72b476a084c4d2f244c64be8ca013dc885614ec2601b58196e7a2ec830",
+      "bytes": 2365
+    },
+    {
+      "path": "verus-expert/references/official-guide/trigger-annotations.md",
+      "sha256": "b20989087c3ac8f6cd79adb0c90d77685d0b06c4d031d8a2b4aa991c0fbbcdeb",
+      "bytes": 5011
+    },
+    {
+      "path": "verus-expert/references/official-guide/verus_macro_intro.md",
+      "sha256": "9fdef721e2d221119d38ae6a1ddb33006db38991c7b2c0deda98334d48918c24",
+      "bytes": 1774
+    },
+    {
+      "path": "verus-expert/references/official-guide/verusdoc.md",
+      "sha256": "7741e8f33cdf844dce807d8b7a36fd6f253718673b6fa73106d6b260421aad8c",
+      "bytes": 1941
+    },
+    {
+      "path": "verus-expert/references/official-guide/vstd.md",
+      "sha256": "326d4ec281456e708a7249094885e70e8632690549f79a09db4f566653613ad6",
+      "bytes": 467
+    },
+    {
+      "path": "verus-expert/references/official-guide/while.md",
+      "sha256": "16763b619ec5aca5b020363ac565dbd676eeb322f5740b523d11b9f4afbc6a9e",
+      "bytes": 3530
+    },
+    {
+      "path": "verus-expert/references/papers/README.md",
+      "sha256": "6c27693e710782b72bdb80eca95fdfd1fb958c55882d1e2b8a36d3a550a3b152",
+      "bytes": 1131
+    },
+    {
+      "path": "verus-expert/references/papers/autoverus-2409.13082.txt",
+      "sha256": "ba0525c914bada49c2d7f1bbee9dc7adb30bc57f13e94a2e0c0866cb295bd54c",
+      "bytes": 130694
+    },
+    {
+      "path": "verus-expert/references/papers/exverus-2603.25810.txt",
+      "sha256": "0636822f6c77d9bd9734d6d767f6c1d499ead9f40533d5036187d63606135d50",
+      "bytes": 170473
+    },
+    {
+      "path": "verus-expert/references/papers/kverus-2605.03822.txt",
+      "sha256": "286e2ecd8827fc86532ad5ebd5d953837735b78fc3789f4176ed785f12c1199e",
+      "bytes": 111692
+    },
+    {
+      "path": "verus-expert/references/papers/safe-2410.15756.txt",
+      "sha256": "9b6be9773407f61646dd8e27b3f9f921874f99a567ba85c096fa3e99033598f6",
+      "bytes": 113830
+    },
+    {
+      "path": "verus-expert/references/papers/veristruct-2510.25015.txt",
+      "sha256": "28b5a28c98c63dafae14c75f885645c5c3c6c43a1cee49c6335350e4b1246d8f",
+      "bytes": 63350
+    },
+    {
+      "path": "verus-expert/references/papers/verus-specgym-2605.26457.txt",
+      "sha256": "2a38424cbb36241f60d56089f6e5cd5e7d6fbf989e285a5eb4a7a1048189d7dd",
+      "bytes": 215440
+    },
+    {
+      "path": "verus-expert/references/papers/verusage-2512.18436.txt",
+      "sha256": "5883a2b3ac361eacb4c790d286e48e6a3b0b80b9d907fd62e7e519d44f9dbbd7",
+      "bytes": 110207
+    },
+    {
+      "path": "verus-expert/references/project-docs/BUILD.md",
+      "sha256": "eeba790f207620d89a94c9c19a6ceb7b4679a00edcaf14c2c6b4704b4a9ab395",
+      "bytes": 5307
+    },
+    {
+      "path": "verus-expert/references/project-docs/CARGO-VERUS.md",
+      "sha256": "12277f726fab81ec5dfbff56a74d8a4bbab520e645537a1abcc66e07255e5618",
+      "bytes": 11391
+    },
+    {
+      "path": "verus-expert/references/project-docs/INSTALL.md",
+      "sha256": "adb0d8f199687d12fc93e14a2ef31b4020fa7a25f913df05db2a8b45c1715a8d",
+      "bytes": 3759
+    },
+    {
+      "path": "verus-expert/references/project-docs/README.md",
+      "sha256": "faa585b7f3463e7a837fbd3364ea3e751b207fa141268d60fa011515d20a99ba",
+      "bytes": 5826
+    },
+    {
+      "path": "verus-expert/references/project-docs/migration-iterators.md",
+      "sha256": "430b3e547504df3c836b9d42797ce2bc698ce6ae83a118111e1a2813af1b8866",
+      "bytes": 5573
+    },
+    {
+      "path": "verus-expert/references/project-docs/migration-mut-ref.md",
+      "sha256": "1aa5ee08249a2755e31d9eb00a24fc46048642d79676cdc6a20407b09cc1cbc0",
+      "bytes": 8880
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/.gitignore",
+      "sha256": "f990a03911c5637a05c27e6d17a5f4d0cf794cb3edc15981904f92956346c7e0",
+      "bytes": 7
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/Makefile",
+      "sha256": "1c0b59f2cfe2d4dc51cabd7a402da70318981298c957015fe6ea32aafd6a4eab",
+      "bytes": 73
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_config.yml",
+      "sha256": "af88465c6cf07e1e0a64c69ac6a27abe6297042fcc28e9f17bea5ce82dfe6fcd",
+      "bytes": 281
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_layouts/default.html",
+      "sha256": "434a35c0259dd510f4f9d03ffd5d946966983498060fbe39d5926152d07da6de",
+      "bytes": 478
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/algoveri.md",
+      "sha256": "aa4cc2ee46cc6fb1204aac5840263a9c9cecec9103731c27d2fefec575482594",
+      "bytes": 362
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/alpha-verus.md",
+      "sha256": "20eb5b2c84e0da45b2992ab2b437e4d7661142db1dbaee0d5239091ebc9520b7",
+      "bytes": 408
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/anvil.md",
+      "sha256": "12fe476c9cacc206bda559026bf17371e7b9e1ebe3813ea320b4eaf1135d8ed1",
+      "bytes": 527
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/atmosphere-kisv.md",
+      "sha256": "cd6b24d7694a9880cf276565accb1f2944a3736c12b86a05a7155834835e8d6a",
+      "bytes": 376
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/atmosphere-sosp.md",
+      "sha256": "4e2f533dc50224b2efba806154b64db760eca54dc4a4d815cda0afb5c8aaa1fa",
+      "bytes": 377
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/auto-verus.md",
+      "sha256": "76053f9dc0fb19dbd2ab81eb5ae1bb65ea9f0d85c3a34fd75a91f3846a1c4e05",
+      "bytes": 546
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/beyond-isolation.md",
+      "sha256": "ba2bb8565a960166c9fe4ed8f96926e4ea34d059448ac58e265b99bb5f83b138",
+      "bytes": 371
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/cazamariposas.md",
+      "sha256": "e8dcfff66b3defa65d24383a2b6b8748fd3556263f7401a329671cf265bb55e1",
+      "bytes": 398
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/cca-specs.md",
+      "sha256": "08ff0c3c843ca9c2d11b3a6ef085e1708a6cdb868c8a8ead9505cdf492399050",
+      "bytes": 367
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/corten-mm.md",
+      "sha256": "2ada54701a2361b48293270b9f13728b2d643300fd7a85f468c32d38e305736e",
+      "bytes": 575
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/expert-proof-writing.md",
+      "sha256": "f6510c15f3ed9fbbd85732d0605764410c88e99393ff8a26612c404b821480af",
+      "bytes": 285
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/exverus.md",
+      "sha256": "49a1791df9dc161c2b456e7e9a9a084ab39a22725577e3ddee4c6fb34b0e2eb8",
+      "bytes": 371
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/ghost-linear.md",
+      "sha256": "351b05e271573aad6016a4cc5c66059df106285191558568066a917465b2a640",
+      "bytes": 513
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/graphs.md",
+      "sha256": "80e6ce4c557653778fb6ba8336f2b574162f880521c6be34737da813d10dcbe3",
+      "bytes": 381
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/hance-thesis.md",
+      "sha256": "4f7cfffb88e6203110e186fb68959a94a5135f439ae488d4daea1aaff9a711a1",
+      "bytes": 346
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/hekate-math.md",
+      "sha256": "a8e6d322e4106de6c02acffec9bf7f124c010f379392ac79003fcdddd2482055",
+      "bytes": 489
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/ironfleet-kv.md",
+      "sha256": "119545feab116d6ca74777ef03be98828424f2104c7055cfe4ee8f2c47f3f876",
+      "bytes": 339
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/kverus.md",
+      "sha256": "9d8f755bd583b854ba034215344ac0a2c9b04f468de2829d4a957d461d547dc1",
+      "bytes": 265
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/leaf.md",
+      "sha256": "4206619dfe7a772645b060416d0b0ea3580fbb247ac28e25be3631ba4519c25e",
+      "bytes": 441
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/llm-mainstream.md",
+      "sha256": "0125240ccaded700b5c5425e53a2b18e5adbac5c83463618f68c1c129e547f5a",
+      "bytes": 280
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/mimalloc.md",
+      "sha256": "51ce5afbcdefbcc143ca1c99e492b4c780db0df3512d5538dd1eee2d663ed7bc",
+      "bytes": 219
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/nr.md",
+      "sha256": "cd5617c3c4ec673275e3f2e719704ebc00f613ec45c9ca605c710a20cb5d2471",
+      "bytes": 234
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/owlc.md",
+      "sha256": "628c490b37b300e0a8bd7f1f5380271778039c122d45b7e100141bf35d83146e",
+      "bytes": 389
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/persistent-storage.md",
+      "sha256": "820e99925fc7444234566528f87c36e7ffaa33208bcdddf758c5c1879521ec2a",
+      "bytes": 329
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/power.md",
+      "sha256": "b682a79fd16386dc1c6f3d6215a80b811d904c835a0da3753a1da6e1539ed71f",
+      "bytes": 518
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/practical-foundation.md",
+      "sha256": "676b969d135897f9171180ffee76c6ba66510ea75e0daa511b6d908a6f3061ce",
+      "bytes": 599
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/proof-plumber.md",
+      "sha256": "5dd5b3df428c26a654731328e749174591502f2e050dfae5491032b746470f77",
+      "bytes": 443
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/psv.md",
+      "sha256": "844d22b669e53f00c927a6124faff32c2565603f0675010f39de874a5f3768de",
+      "bytes": 428
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/rag-verus.md",
+      "sha256": "ea6fcfe6c3ad4bc5790bac8d5cefe48f6caa5337ab27f25fcb1615cc3f81a1d3",
+      "bytes": 265
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/rlsf-verified.md",
+      "sha256": "fa432928e21f6c07d1b7e073db6c6b8eae267a70fc53dc86fdedfac7d2cb788a",
+      "bytes": 276
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/rong-thesis.md",
+      "sha256": "65125bde27dadf4859d1bde95cb14359a3a86b586458bcea796a13c325827a0e",
+      "bytes": 273
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/safe-array.md",
+      "sha256": "1b6542a526e391663530732211a499dcf50f4f5f1e922f9685b8ce76f10e45d5",
+      "bytes": 339
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/safe-verus.md",
+      "sha256": "f773885c630518ed983cadd18c23166b062291f43426c294db1b6f09503a34a4",
+      "bytes": 425
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/tla.md",
+      "sha256": "c5597f82f013e6206d1d1e262cf0f3cd245a5b72fb09dc807aecdd21891eeeb6",
+      "bytes": 259
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/tunable-automation.md",
+      "sha256": "9b10b283dde4593395556914dceed225573cece1fa24fef51d48cd14ce1bb380",
+      "bytes": 367
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/verdict.md",
+      "sha256": "c9a09cd9ca3d34c21effeef2327099f35a7b4a7ff6e204046074b5b24279ad1d",
+      "bytes": 441
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/vericoding.md",
+      "sha256": "90aa2d7fb40731d0d2bd0a3bb3295188fd4abf97486173e59ef1762646612636",
+      "bytes": 457
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/vericontest.md",
+      "sha256": "d6f858017946609512b8f3854e10ac997bc4532a40e4502027864b4dddc56ee2",
+      "bytes": 352
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/verified-ostd.md",
+      "sha256": "25938c17768ba895e958c3cd257d65317d879513b68f3e303fa8fa2b083d8c3f",
+      "bytes": 275
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/verified-pagetable.md",
+      "sha256": "0ee51ac1101e490397a8124da85f10618eb9f70ab33eaab24d59c2fa22a5fb4f",
+      "bytes": 387
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/verismo.md",
+      "sha256": "142afcc48ba11a435cb711ac294355e447238056e5c0edc1cdaeb0d95993f3d1",
+      "bytes": 426
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/veristruct.md",
+      "sha256": "4742564a79c9aac1e32febe5cd96f916d58d3f748561a5e79c50e0edbd9140a2",
+      "bytes": 310
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/verus-belt.md",
+      "sha256": "f454adb5b87245ca076bbbd9555ecab816efc3620fe69982775e8b9a4dd40a32",
+      "bytes": 527
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/verusage.md",
+      "sha256": "a200c26bc3b0bee7fe38033b2486904b2aa02f2a629f698100f635f67ac32de5",
+      "bytes": 398
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/verusyn.md",
+      "sha256": "4a29fab0364dbb3d0b0ae3bcef8f42378b20a4d6f912c70636f74172723f1b6e",
+      "bytes": 310
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/_projects/vest.md",
+      "sha256": "2ebedf583417fcb77176e6b107bf105cf8a696226aeb634ac3c7b5ae95392394",
+      "bytes": 405
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/award.jpg",
+      "sha256": "d128dbfa8d259fa40d42e4ab9ea59ea72aad5699b90882fbf93c432e0084b093",
+      "bytes": 19246
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/css/base.css",
+      "sha256": "517f7840131346acb2c163f5f750f6f6c894c22c292aae731f3547855a0f8896",
+      "bytes": 806
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/css/index.css",
+      "sha256": "af5b8ea0aab8e042a10832be48c87e4a01d4ff3cd5e12327d3dd3d23b3237fe6",
+      "bytes": 2019
+    },
+    {
+      "path": "verus-expert/references/publications-and-projects/index.md",
+      "sha256": "b372ed1155b2bf39edc6b1e0f6b7e6da9276b875eb84758c9b50bcdf40a9f68d",
+      "bytes": 2652
+    },
+    {
+      "path": "verus-expert/references/state-machines/SUMMARY.md",
+      "sha256": "a2a7a66f66789050726c164675ed58d94ef184480cded330330eb6e122bd4daf",
+      "bytes": 2662
+    },
+    {
+      "path": "verus-expert/references/state-machines/birds-eye.md",
+      "sha256": "1a33bf513fbb8cdde5c852682162b3d39b08444a4bcb9bcad6f24985b6c57135",
+      "bytes": 2184
+    },
+    {
+      "path": "verus-expert/references/state-machines/components.md",
+      "sha256": "fd87475bce3753747eab811451f563a240b3f56c2cf2c50c9a2ad35e159f0f17",
+      "bytes": 4083
+    },
+    {
+      "path": "verus-expert/references/state-machines/examples/counting-to-2.md",
+      "sha256": "8d56fdc57397228fb04b1e91df3621b104aa0f5035f8ea702074fa637c123dc5",
+      "bytes": 15529
+    },
+    {
+      "path": "verus-expert/references/state-machines/examples/counting-to-n-again.md",
+      "sha256": "23a054098ec4d4868437ae469d1d8e3c064edd09ff54e125e634e7f8a6af91fb",
+      "bytes": 31
+    },
+    {
+      "path": "verus-expert/references/state-machines/examples/counting-to-n.md",
+      "sha256": "4073a332e835b9b57f3ccf7dc91bacfc9138426485e6b88fca6ed29ce62508e1",
+      "bytes": 13756
+    },
+    {
+      "path": "verus-expert/references/state-machines/examples/hash-table.md",
+      "sha256": "28c496cfc1767210d31730db9039b0830e60ad981474238945cc202b36c39bb5",
+      "bytes": 20
+    },
+    {
+      "path": "verus-expert/references/state-machines/examples/producer-consumer-queue.md",
+      "sha256": "0081b59b1ab49bc4a6bfa9780995f939623b913f9123a40b966fae416b7c7bd7",
+      "bytes": 19275
+    },
+    {
+      "path": "verus-expert/references/state-machines/examples/rc-exercises.md",
+      "sha256": "9f02e1da08b78fa1c27b8479a0ee19d422c62bd4a399c60194acc0b2f12bcafd",
+      "bytes": 1700
+    },
+    {
+      "path": "verus-expert/references/state-machines/examples/rc.md",
+      "sha256": "2ecd5f6229d8eb44bb378ccf63871a43dfdc0a21b1557206a10bb936abffe080",
+      "bytes": 3297
+    },
+    {
+      "path": "verus-expert/references/state-machines/examples/refcount.md",
+      "sha256": "52543c1da1587fb33b0f902766c6f8f01d717343dff9e113fd7dcab16196aa4f",
+      "bytes": 34
+    },
+    {
+      "path": "verus-expert/references/state-machines/examples/rust-counting-to-2.md",
+      "sha256": "4186ca95e0ed9414d157135bb86035c1e9b1277e2b6f4458f70329a4833f3b06",
+      "bytes": 154
+    },
+    {
+      "path": "verus-expert/references/state-machines/examples/rust-counting-to-n.md",
+      "sha256": "c45ca0d9f0a8ac7dfec6ab0a18a0b9a12fc2eded5c2d8c43d836494f9be9c3d1",
+      "bytes": 156
+    },
+    {
+      "path": "verus-expert/references/state-machines/examples/rust-producer-consumer-queue.md",
+      "sha256": "92f8479924bb7b8f674279e8d1a4349ccaa4dae59dbfe73fddb23fb33556c87f",
+      "bytes": 170
+    },
+    {
+      "path": "verus-expert/references/state-machines/examples/rust-rc.md",
+      "sha256": "e100bae4208cd0870fda46ed39ab9fda7a4833ac9d91ba3c757c26d68b0574b5",
+      "bytes": 161
+    },
+    {
+      "path": "verus-expert/references/state-machines/examples/rwlock.md",
+      "sha256": "8d8020ce52ad96b167bc0476260a18960cd7dcc5e0d184b80082078575363f26",
+      "bytes": 28
+    },
+    {
+      "path": "verus-expert/references/state-machines/examples/src-counting-to-2.md",
+      "sha256": "a28056dd8a9d6089e3ddbeb713371596bdc77a8791b7e42ceb04d9c042ee417f",
+      "bytes": 136
+    },
+    {
+      "path": "verus-expert/references/state-machines/examples/src-counting-to-n.md",
+      "sha256": "d8009cbe811570ebfab911150bfe9d06c659f4b500ba7e0facca10434ef2e6a6",
+      "bytes": 138
+    },
+    {
+      "path": "verus-expert/references/state-machines/examples/src-producer-consumer-queue.md",
+      "sha256": "6502e233f0d990bf383a99ba345b4eec6dee388ce937b775be7e7d5c2a92d98a",
+      "bytes": 151
+    },
+    {
+      "path": "verus-expert/references/state-machines/examples/src-rc.md",
+      "sha256": "7e55bc3e277ae8a2186442779169d3dd75c42ca3998de50ec185254a76f7758f",
+      "bytes": 143
+    },
+    {
+      "path": "verus-expert/references/state-machines/graphics/counting-to-n-diagram.png",
+      "sha256": "d59e2ca5ab7a67aec535b52fa9869f4b621a1de818f91dcb61961aa14451f2b7",
+      "bytes": 300736
+    },
+    {
+      "path": "verus-expert/references/state-machines/graphics/fifo-head-tail.png",
+      "sha256": "78a789aa9572eb298d2abf23a9514430bcc6b8170b9ccdfe3b281351ca73fb22",
+      "bytes": 493003
+    },
+    {
+      "path": "verus-expert/references/state-machines/graphics/fifo-protocol-perspective.png",
+      "sha256": "e7fc4ff47dffda05f268f7399aa8a76ba1b851b0055656486211635f6a91e475",
+      "bytes": 529299
+    },
+    {
+      "path": "verus-expert/references/state-machines/graphics/rc-ghost-diagram-ghost-only.png",
+      "sha256": "c7baf1b0cb3cf02ca0be9b59997e3a3009712b63973ce163878017f78951c852",
+      "bytes": 502939
+    },
+    {
+      "path": "verus-expert/references/state-machines/graphics/rc-ghost-diagram.png",
+      "sha256": "d6c3d400ad4b56c0182f69954c8cade088b6faa5f3bb6bc5305ff0ff9df5602e",
+      "bytes": 1032437
+    },
+    {
+      "path": "verus-expert/references/state-machines/graphics/strategy-reference-examples.png",
+      "sha256": "190010c6c830f01c9a01da6a5077a7921622f4ca4de6a35ffd6886fbe5233148",
+      "bytes": 90768
+    },
+    {
+      "path": "verus-expert/references/state-machines/high-level-idea.md",
+      "sha256": "dd3974be42fb33ea5e8c5211d958a2ff1c1db3a2748299b638bf05a2a8a1e85c",
+      "bytes": 1054
+    },
+    {
+      "path": "verus-expert/references/state-machines/intro.md",
+      "sha256": "1151d9631577840b042e30a7d487462ddbdb2263ba30445c102505c8b49e324d",
+      "bytes": 2242
+    },
+    {
+      "path": "verus-expert/references/state-machines/invariants.md",
+      "sha256": "116fc1f6b1127b1f33d190e29d405041b2b857c7843310227c6dec75205cc750",
+      "bytes": 3878
+    },
+    {
+      "path": "verus-expert/references/state-machines/macro-generated-reference.md",
+      "sha256": "0793320c1b7040903ecbe15d99c8529a422339f6707b0380b80e507595a8b448",
+      "bytes": 23
+    },
+    {
+      "path": "verus-expert/references/state-machines/macro-high-level-reference.md",
+      "sha256": "22001249574cec0cedcad2bed97edfd11052f2ccb919d595854d9c7174a022d8",
+      "bytes": 36
+    },
+    {
+      "path": "verus-expert/references/state-machines/monoid-formalism.md",
+      "sha256": "7a6710c42cd8b42bbdadff40b980e9fd7deaa517653663c2d720a77a9d9efdf4",
+      "bytes": 2392
+    },
+    {
+      "path": "verus-expert/references/state-machines/operations.md",
+      "sha256": "d2fa6bc907e705a244b254e5febb5ec32aac1cea31fb16184ce25cb493a3c56d",
+      "bytes": 13
+    },
+    {
+      "path": "verus-expert/references/state-machines/properties.md",
+      "sha256": "3ad546dd59764b4b6043c5e89a9225ebd93f70a987e3ac129227b22a5f261037",
+      "bytes": 3001
+    },
+    {
+      "path": "verus-expert/references/state-machines/refinements-reference.md",
+      "sha256": "a1a4fc598fdd7b83c1c0a0c53921aa53cefe2f578a8744ab89771ed1ef700b11",
+      "bytes": 28
+    },
+    {
+      "path": "verus-expert/references/state-machines/state-machine-reference.md",
+      "sha256": "b51b1330ec059d2d7185fad3b3667f985f200bd414e75f9f7d89b4a850e39e59",
+      "bytes": 23
+    },
+    {
+      "path": "verus-expert/references/state-machines/strategy-bool.md",
+      "sha256": "c4c2aa7dc2d91314fcea8144c5fd0b36ea14690455bbec00aee71a84e2e3b3d7",
+      "bytes": 5908
+    },
+    {
+      "path": "verus-expert/references/state-machines/strategy-constant.md",
+      "sha256": "b36c58f8090265e8f212923d1dd9bcc73f38c6e711455590a36c7b4a28061031",
+      "bytes": 1396
+    },
+    {
+      "path": "verus-expert/references/state-machines/strategy-count.md",
+      "sha256": "ef25bcaa5b093dbd557b2a357f1c8626a7248cfa1d8a21b8f740d58014991543",
+      "bytes": 3695
+    },
+    {
+      "path": "verus-expert/references/state-machines/strategy-map.md",
+      "sha256": "58615a0a8b33a81c08a7dea799041c8de681b1582a4de0539a11662f3135f1da",
+      "bytes": 9164
+    },
+    {
+      "path": "verus-expert/references/state-machines/strategy-multiset.md",
+      "sha256": "abbcdd81715e1865c8693f2417ce166c96b48baef78e931a303dcf16f7655f69",
+      "bytes": 8058
+    },
+    {
+      "path": "verus-expert/references/state-machines/strategy-not-tokenized.md",
+      "sha256": "0443a6ab532a1afad934449ba91a0b246cd9a09173da0ae53cbd1f3588b8fe75",
+      "bytes": 1256
+    },
+    {
+      "path": "verus-expert/references/state-machines/strategy-option.md",
+      "sha256": "5195169495bc698ec2aca28292c5a65c271d9ad1fcbddaa14951f046b59003d2",
+      "bytes": 7299
+    },
+    {
+      "path": "verus-expert/references/state-machines/strategy-persistent-bool.md",
+      "sha256": "0b9ccbb4937cdfbe4cc5fa10b5f2e42caaea3299c2a5f3c369aafe15becfc546",
+      "bytes": 4940
+    },
+    {
+      "path": "verus-expert/references/state-machines/strategy-persistent-map.md",
+      "sha256": "6c168aa9f2cd7c72c2dfac8139e59ea0ced245043c28fa0cb7d9420b28400ad8",
+      "bytes": 7233
+    },
+    {
+      "path": "verus-expert/references/state-machines/strategy-persistent-option.md",
+      "sha256": "99445bf218f686cd315921101d4f837275475f73e745e42fe287359037a3c85f",
+      "bytes": 6086
+    },
+    {
+      "path": "verus-expert/references/state-machines/strategy-reference.md",
+      "sha256": "52faade6be7ac9f6c69a9d6698a9b6c6ab8c9ef6edfb23c87be2684b9df3091e",
+      "bytes": 27389
+    },
+    {
+      "path": "verus-expert/references/state-machines/strategy-set.md",
+      "sha256": "9df17f7a3642ff209681c610b15581b75905399fae854a571471f1b13b1ad883",
+      "bytes": 8031
+    },
+    {
+      "path": "verus-expert/references/state-machines/strategy-storage-map.md",
+      "sha256": "196f56a6bd8127267446ece4923335f51187b566320d43f850424001dc242874",
+      "bytes": 9686
+    },
+    {
+      "path": "verus-expert/references/state-machines/strategy-storage-option.md",
+      "sha256": "4464377131886773fd45a5a1f01c4856e8f7cf64d3e372c74ce30bfdc2357ced",
+      "bytes": 8007
+    },
+    {
+      "path": "verus-expert/references/state-machines/strategy-variable.md",
+      "sha256": "a8fa7d5d2471877ea000610f320435f5f3d43fd6ebd13635640513f2254b3403",
+      "bytes": 2092
+    },
+    {
+      "path": "verus-expert/references/state-machines/token-exchanges-as-transitions.md",
+      "sha256": "36aaed67c8f8f95177e4d903114c436aa341b3077bf0edaacfe0d6ba0718d5ee",
+      "bytes": 784
+    },
+    {
+      "path": "verus-expert/references/state-machines/tokenization-reference.md",
+      "sha256": "d5ef7003b8b03e47e6b2fef8bbbd7417a49bc3860104df428b8ed1280fd3d956",
+      "bytes": 15
+    },
+    {
+      "path": "verus-expert/references/state-machines/tokenized-overview.md",
+      "sha256": "443ca95b2549700e4d6429cccb50a468e4f959a96ec97cc38b4767685942e82d",
+      "bytes": 18
+    },
+    {
+      "path": "verus-expert/references/state-machines/tokenized.md",
+      "sha256": "dbd407e65fb18e8d82ecbf4d8fa92a944df9cc398d6d41a39b121383ac1f910f",
+      "bytes": 27
+    },
+    {
+      "path": "verus-expert/references/state-machines/transition-language.md",
+      "sha256": "946eb37b963e1e1fb272707643c061e1aa1f6ead738ca7a11cc7d9b33c8c9ba9",
+      "bytes": 6368
+    },
+    {
+      "path": "verus-expert/references/state-machines/tutorial-again.md",
+      "sha256": "b466acf8e99807065ae9d6d8e50a958bf1e1e404974a4e467a946c8e8c3c5ac6",
+      "bytes": 15
+    },
+    {
+      "path": "verus-expert/references/state-machines/tutorial-by-example.md",
+      "sha256": "2d2e50ec8d137880dbc2484622bcdb6340dbd388f4c58e6051ce2b41ee0f008c",
+      "bytes": 204
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/Cargo.toml",
+      "sha256": "aa9833bc07f69346bcd0c1045f6ba441277d3ce4f3981f9392bb9432ef5d230c",
+      "bytes": 688
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/adts.rs",
+      "sha256": "1b6f6d1343d08ca280c6fa9f598a5f9f23b168d250107354bbe00300c3d51f1c",
+      "bytes": 53706
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/adts_generics.rs",
+      "sha256": "eecdfc001c6bda6284ff744d1d708d738a129acb2123e1555c682c05fe0b181e",
+      "bytes": 5299
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/adts_opaque.rs",
+      "sha256": "3fd7c40c0d638156689c7544a2fdbc84f3a5623bbe802c4a873c8657a9623718",
+      "bytes": 4664
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/arrays.rs",
+      "sha256": "cc3175cd2d6d0349c6939619d9cac431ec7580073ae92b8ad1ab044e38aa0b3f",
+      "bytes": 15554
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/assert_bitvector_by.rs",
+      "sha256": "e9e8089203a5ae3707ada1857bde11fa2a087581c2aeaabdedafbeda1d007882",
+      "bytes": 2296
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/assert_by_compute.rs",
+      "sha256": "fe8ae397484d8ce705e39946e1702f2f4654c4e345edc12e1ab5ec238cebfa6f",
+      "bytes": 46574
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/assert_forall_by.rs",
+      "sha256": "90e3c0af34b09f5aa9733ac5cf4d7139e2e3442091b2ba5a5c919bfb3d6c0866",
+      "bytes": 7581
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/assoc_type_impls.rs",
+      "sha256": "27be25001bd7c3ec6e44d4519a05cc7d8c940cdc10e785e739c5be9a6795e783",
+      "bytes": 25230
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/async_functions.rs",
+      "sha256": "768d08ed2c7dd1ba6feca43712d70813afd07011adc6279a58e5f8966084c72f",
+      "bytes": 6608
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/atomic_lib.rs",
+      "sha256": "90f36676bc7fc851be7f4e42f43dd4abe5ef9047cb00028b444c9c737cb27c03",
+      "bytes": 34210
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/atomics.rs",
+      "sha256": "b13d698ebd752e2093f43f624d61adcf0d6893cbe1d79539f76e9e2f2f4d34ad",
+      "bytes": 12206
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/basic.rs",
+      "sha256": "87e685886302465ee5ee39865c9c2ee7fd8edb875dcd8811830991b8e06ad608",
+      "bytes": 23228
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/bitvector.rs",
+      "sha256": "ea0ed3b8fa47902ac3ad29c5fe41c62b704a34a4d6dab2f5a9baa8a6e7715ad3",
+      "bytes": 66056
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/boundary_suggestions.rs",
+      "sha256": "32c4ea25cc9e88686617072ae37bb106a63d6c10e221151f452c018cfe8e0ac2",
+      "bytes": 14667
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/broadcast_forall.rs",
+      "sha256": "f506c0f87efd7eb8c39fe3855c18c849f58d13674f882779657a9a7986f3b949",
+      "bytes": 19043
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/btree.rs",
+      "sha256": "c34bf8ed9de6d2e6f1712246c7a5b7b6f829552e8484222abe34f637db1898f4",
+      "bytes": 27707
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/byte_char.rs",
+      "sha256": "4d12328998ba3bd595f67b39bbe3157b1d3fd4771d49af88dab74d0f80e68e5c",
+      "bytes": 2936
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/byte_string.rs",
+      "sha256": "e9f198889eca7448af0992ce0d7a44a55bafe72c4faf6876b7abd1d341516064",
+      "bytes": 7233
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/calc.rs",
+      "sha256": "bb2ab12a1cdd7d309a48ef639aad99d3675a36faf4043de13fea9223fdb66ae3",
+      "bytes": 3235
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/.gitignore",
+      "sha256": "3e503ffd2d2f0c135bc5d8c97cba5aff82676478d90cb002333ed9583b92c5a0",
+      "bytes": 11
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/unverified/consume_basic_verified_lib/Cargo.toml",
+      "sha256": "ecbf29ccf4d51fb9f58849fd1de9a67bb5e77c4c4675668a247a8a93cea03f77",
+      "bytes": 194
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/unverified/consume_basic_verified_lib/src/main.rs",
+      "sha256": "f455a31860d7c05a0b41cd709364c7b2a238712472da06695ea29591beb3ed86",
+      "bytes": 163
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/unverified/consume_machines/Cargo.toml",
+      "sha256": "1fe830c12ed7cc3247518ac1ad2149f5edc352242c36b4e4fa89546ea407d2d2",
+      "bytes": 208
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/unverified/consume_machines/src/lib.rs",
+      "sha256": "7914b05b00010c6b5d9df83261390394ca75d7f96129f2742a2335a4b742e122",
+      "bytes": 110
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/unverified/consume_vstd/Cargo.toml",
+      "sha256": "3cfb6d17ac608549e4340fb18e41cb8f88807fd4d593ff4e57d2d27eb741ccbf",
+      "bytes": 186
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/unverified/consume_vstd/src/lib.rs",
+      "sha256": "cdbe07d6892be9cc77e57c15739372cde75066879d21b0fe87711b3278495f51",
+      "bytes": 85
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/unverified/spec_use/Cargo.toml",
+      "sha256": "3f24f45f1ecf7031c146699e6d988c35b5f1a9bb01632b7e98815aad599fb76b",
+      "bytes": 177
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/unverified/spec_use/src/lib.rs",
+      "sha256": "5359d8d2554522a647c579cc27017a0b5e8bf04316df13f44dc185092abd5ad7",
+      "bytes": 132
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/unverified/structural/Cargo.toml",
+      "sha256": "a32966d6a6ba4a2b04abafffe472e19f1ff9f6a670e52c0394af80e0a25b61be",
+      "bytes": 160
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/unverified/structural/src/main.rs",
+      "sha256": "acef719adfd5e3c936a886189dd0afda3930eda2336171605787c09bdb079d1e",
+      "bytes": 161
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/basic_verified_lib/Cargo.toml",
+      "sha256": "c9badcf324368ea57b457581e251cd0d10f2eb4d9a958855a5ec85cc0b31a8b3",
+      "bytes": 208
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/basic_verified_lib/src/lib.rs",
+      "sha256": "5d878d3ba436973359d2f15a9e3c42758947671c04ad86fce125def11b96161a",
+      "bytes": 571
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/basic_verified_lib_consumer_verified/Cargo.toml",
+      "sha256": "6ca1c7ce66bcf5b219d2d1481d492a2cb24ad61ae966599cef85ac880b65cd76",
+      "bytes": 282
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/basic_verified_lib_consumer_verified/src/main.rs",
+      "sha256": "8a26eb82cdcded95a7dc210f51b6cf7ca733a64fab55c72119b1b31f0e0efb46",
+      "bytes": 132
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/big_rlimit/Cargo.toml",
+      "sha256": "5a18eece71dfd26a96ba8ef816d846290b407ccff8e5706b16ddec2722e041da",
+      "bytes": 226
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/big_rlimit/src/lib.rs",
+      "sha256": "39af93766104322e8f85bc3193ac9e59666ac35f8015cafb476a429c30322a9f",
+      "bytes": 733
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/lib_with_bin/Cargo.toml",
+      "sha256": "05a0a435f0bee3208d142136cb3e347e308f3081557a621b268d6d54ac8ea720",
+      "bytes": 202
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/lib_with_bin/src/lib.rs",
+      "sha256": "973cb2aaa6061077256a41dde2dcd35df4c28538e90c681de6cb4b7546ab8d23",
+      "bytes": 132
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/lib_with_bin/src/main.rs",
+      "sha256": "413dd58cc2b523807e599ebfc940ed401750199bdce93860dd05c46d84f2daf8",
+      "bytes": 138
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/spec_def/Cargo.toml",
+      "sha256": "1b90489916079cad0ba6aa84892a9d6c8d50d148b8167c4fe45245050bf104c0",
+      "bytes": 198
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/spec_def/src/lib.rs",
+      "sha256": "20f74a4843802ded862b259381f7b9dce3e29fee8db026550f45e90e815a20df",
+      "bytes": 429
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/spec_def2/Cargo.toml",
+      "sha256": "6da86dea8f219fa210ceccb0dde6a77aaa32f4e01c5a4212ffdbb4f2ec764cda",
+      "bytes": 198
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/spec_def2/src/lib.rs",
+      "sha256": "23860751b38e72762495ac471a96ff9768ac719a991c327978ecc940849b8ddc",
+      "bytes": 232
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/spec_use/Cargo.toml",
+      "sha256": "0cfd08c49acc35f93d8d599c5584566be07acd011c155069af124d91986677ed",
+      "bytes": 361
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/spec_use/src/lib.rs",
+      "sha256": "15e948959365892899ef029ce9305a152b4701127b168228599430dee5eb9f9d",
+      "bytes": 675
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/state_machine_macro_usage/Cargo.toml",
+      "sha256": "a0f4a46f3b3483987051be2740595e36ea3aa32fe9142755784358cdbbe5a0a8",
+      "bytes": 297
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/state_machine_macro_usage/src/lib.rs",
+      "sha256": "d2d639f1203b76807f2305d08a1ea1005980b80687f12731398341dca4fd61b7",
+      "bytes": 7458
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/transitive1/Cargo.toml",
+      "sha256": "34e10a4992e34f845bcc0b07656b0d634d382a3cfd3cf83bc5203be8986c7340",
+      "bytes": 201
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/transitive1/src/lib.rs",
+      "sha256": "3d3ba6fb62da55f1ff6ffd976969e68e238d76479ad245af148b3ab19a0a41a1",
+      "bytes": 123
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/transitive2/Cargo.toml",
+      "sha256": "37c4c2783cd9def38052e1c53fd2f27276f692b2becf759a45ac3f34197b177f",
+      "bytes": 243
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/transitive2/src/lib.rs",
+      "sha256": "4524bc2a2a2c5a91ea66f198562e24f6466e8bf13fc463aeedd485eb59c15db3",
+      "bytes": 148
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/transitive3/Cargo.toml",
+      "sha256": "ffe69cbb9c9e91f3826724f92df5f3e48c23bcbd9a7d444de88362aa88d40605",
+      "bytes": 243
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/transitive3/src/lib.rs",
+      "sha256": "5d69cae33aad3021ed93d24da56b7c7658817e8aadeea92336520528f35c3616",
+      "bytes": 143
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/vstd_macro_usage/Cargo.toml",
+      "sha256": "1adee8fb293c4d4f1ae1a7e3169c481c2648c5b50d14d86e3973993b05a9d1f9",
+      "bytes": 207
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo-tests/verified/vstd_macro_usage/src/lib.rs",
+      "sha256": "c2adeadfacc57021e499535cfd96405ce9273506581ce67157859e4949c82eb7",
+      "bytes": 808
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cargo.rs",
+      "sha256": "744fca66c0c3c0f755ce376ea6bebe717a7a37421bdb44ba56bf0306ef7e22e4",
+      "bytes": 5934
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cell_lib.rs",
+      "sha256": "fcdc735e670d5633e4f66c47bb3fbaddb0d757e99b2d8154d361c74f5462c25d",
+      "bytes": 14446
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/char.rs",
+      "sha256": "a6c26da467f3bd6bb66a049e5403afd3129d8b5be0275e6107ff7a97845032de",
+      "bytes": 1983
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/choose.rs",
+      "sha256": "babbea09e84b1f8eb92a4bf01b7a61eaf853216eecf41654d843ba6abd2644f9",
+      "bytes": 6971
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/closures.rs",
+      "sha256": "f233b86df0cab9b826d81b5f2db63c471d7bd86a26cc0a4e08b23e4faf00ba6d",
+      "bytes": 7331
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/common/mod.rs",
+      "sha256": "23567140c8f261c39c72540ee3849243d5cb2758bdcb8d459c0861736810a388",
+      "bytes": 37524
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/compile.rs",
+      "sha256": "3e02901758f0122dd83d2144696274d9b3dc94f32de171d5eb7a3f86459afed9",
+      "bytes": 1380
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/consts.rs",
+      "sha256": "36212b990a05b6f7e0601f648cc0b3d349b8da3c6a9a232c2b5fea9f805e50c3",
+      "bytes": 17508
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/contrib.rs",
+      "sha256": "c34cc7970c1648ed997b4d954e9302e603490f413a4e71421391ca293086878e",
+      "bytes": 2094
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/control_flow.rs",
+      "sha256": "dcd66945f757456dffdeda4559261995ded6a97b939f4fe28cd532b6b8dce57c",
+      "bytes": 29700
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/core_special_setup.rs",
+      "sha256": "357819624ea1c3d982939cf0b75e9708c8d7e6ab3cff7df8afac3a5dc63187be",
+      "bytes": 3114
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/cow.rs",
+      "sha256": "64b4f3253d700f97c0c9211ad1876c9ed3f2cc40d1077a4f2d9facddbc6d1b23",
+      "bytes": 1101
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/dafny_axioms.rs",
+      "sha256": "a53faec122b883d4f24888eb5323437974c95894450271560daeac0646e7fa09",
+      "bytes": 1781
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/default_trait.rs",
+      "sha256": "d7bce629d8fbe691f086dc21e6d6ae1c2acbc99f48f1caf1af792877e88b40ee",
+      "bytes": 6259
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/eq_cmp.rs",
+      "sha256": "a7618fb8722ac22b8491e7f17ff9d192300d1899644e3be0c3e1dd708294d8af",
+      "bytes": 4732
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/erase.rs",
+      "sha256": "feef16689cb84f9744c360705699483cc63f010e77b1331d2560c66165f17c15",
+      "bytes": 3234
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/examples.rs",
+      "sha256": "c7c4e056f46189c4c77b7d7ef14ed66003bae7fa8d3f341ca94c2d3918a3a608",
+      "bytes": 6012
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/exec_closures.rs",
+      "sha256": "d6525dd412f14a6292c9d8b78100bf8fa10bbb5756a9e7e50a9da48719ff1cdf",
+      "bytes": 57797
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/exec_spec_unverified.rs",
+      "sha256": "9270bf08cef89447247c511bceed1ef5e7ab2fdea0195b714168e86993adb3b5",
+      "bytes": 10148
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/exec_spec_verified.rs",
+      "sha256": "a3ed78c4d457c7e379b7b52d441fb3af28df0ace81dad46e4d538358b7bfd199",
+      "bytes": 59505
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/exec_termination.rs",
+      "sha256": "cedb0c6fe43e128f30c6b2a1cd214be0ce926457fabf34889d4df9514a8376e7",
+      "bytes": 11101
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/expand_errors.rs",
+      "sha256": "d06a478756c02f2e6e0cac712d9ee5d3250aea562f7a706493ed20ac25e9700a",
+      "bytes": 13306
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/expr_stmts.rs",
+      "sha256": "100d1b608525f5e9092cdd333b54558f2df3cb4632836cb55cee919f8e61dae8",
+      "bytes": 1910
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/ext_equal.rs",
+      "sha256": "2d43b215688a9af2a0955886ff710d7887c0c2363ea85eaca33a3ec736fab7f7",
+      "bytes": 18675
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/extern_functions.rs",
+      "sha256": "e2d501ba1ec886d3049f4b13ffed35fa00ad4f329f428d1d568e9c432ffde085",
+      "bytes": 715
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/external_fn_specification.rs",
+      "sha256": "759d28f6066b3b636ba269057ef02f71331d7c816f00cee3a602c84caf6c56fe",
+      "bytes": 43245
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/external_traits.rs",
+      "sha256": "cb25875b1c003779e8cf4471c6d1001ba41334760f0794afd5402caaab124428",
+      "bytes": 28768
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/external_type_specification.rs",
+      "sha256": "0f348746f7a474955193fac7026d5f4d2c0b366c0499e021a6f29386ad33288f",
+      "bytes": 15018
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/float.rs",
+      "sha256": "7a0afc203fe6e1c11b144c0faa0702c7f1459551f794e1e9108e2113282b598c",
+      "bytes": 26487
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/fndef_types.rs",
+      "sha256": "f4cceaad23680d404fc647e41ee264ef39d32286dab16e046fc685948739da1d",
+      "bytes": 57295
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/functions.rs",
+      "sha256": "cad6bc9c0dab98cdb6359d8a8673cdc2bea670609022294c81b73a4a3bdced30",
+      "bytes": 3092
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/generics.rs",
+      "sha256": "1c2cd9401ac62ee18523fff6b488fa725f1888c126574f00c0e041ac4aed6d58",
+      "bytes": 6450
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/harness.rs",
+      "sha256": "10d1d23cec86fb03af18f9836ce1bab393de9c038862b6dda91397301895f0d9",
+      "bytes": 4546
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/hash.rs",
+      "sha256": "cb251b70cdd02300f92c2619650647aacd1414a85dd48d6c4c2a7dd55b059209",
+      "bytes": 28715
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/impl.rs",
+      "sha256": "5cda6803eacda4cc9f6dc7ff09f8c6b7eb65104fc6508a6a33ac6720c593bc01",
+      "bytes": 8248
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/index.rs",
+      "sha256": "dffcac9210a8cae8bf2ecfc673e96198a0a3687542af7f180aecec4e89870f6d",
+      "bytes": 1710
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/inline.rs",
+      "sha256": "6e71c37809aa7f673839cee7ccf96826cf613ebf2f9234c934e59a976f810e75",
+      "bytes": 5813
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/integer_ring.rs",
+      "sha256": "e7218914168330c80ab53734165a490d578315177198c3c7b2262ef29b024828",
+      "bytes": 11995
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/integers.rs",
+      "sha256": "c6e9afb39a8c67e3d41ee7093f418289d01f2d419f303149687a6552874e8d5a",
+      "bytes": 26545
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/iterators.rs",
+      "sha256": "b8f0b42c2abd5403c7cac1808ee2b13b0b23db7f00cf5103788875f5a2deb5fe",
+      "bytes": 34199
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/layout.rs",
+      "sha256": "9537b534d84c3aa82e11b6616928d41d4296217a9a43fb3d99fe69be86815f83",
+      "bytes": 18039
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/let_else.rs",
+      "sha256": "f0ad4c497ea957fef9a8d234b12bf4d68e4c08c594b0b6148a50d718e9bd0809",
+      "bytes": 4277
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/lifetime.rs",
+      "sha256": "ffefae2af692078561fac5fdfbc497c8744775f65ba692ad2810cff533deb443",
+      "bytes": 55131
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/literals.rs",
+      "sha256": "e22b516e7a4ecfbeb76171c40a39e03d6ca098fda63bab21f3d6965f112fac59",
+      "bytes": 1459
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/logatom.rs",
+      "sha256": "f1a8b17c10954d378a5034128bb375b205e56f1fe805646132f6c74dfdc9c278",
+      "bytes": 24778
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/loop_isolation_boundary.rs",
+      "sha256": "61c061bf74fc6bdc74dfac740131648676332b3a0178945feb1b2fdc21397635",
+      "bytes": 4696
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/loops.rs",
+      "sha256": "c34d1d3bd1c1f1278efec51d65522f0f7d756ab2e986a312908df090e17ed631",
+      "bytes": 55572
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/loops_havoc.rs",
+      "sha256": "b331d454d9dc6572e633363e22858b4f3da6927350bcfea1b1fca0b8df37ba73",
+      "bytes": 17137
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/loops_no_spinoff.rs",
+      "sha256": "9d34f7ed94e809329bb2f61b7b7efd2ef195c4651dadab384d046047d2e7a79f",
+      "bytes": 40042
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/maps.rs",
+      "sha256": "2358eeb0068721d8a4a726d85480d06e081d426b0cd54d4f5877096b931294ab",
+      "bytes": 6772
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/marker_traits.rs",
+      "sha256": "2f19b8ceb4994c6feb7415f9983e247c0ce335152ac602cc37028e410b58aa75",
+      "bytes": 14448
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/match.rs",
+      "sha256": "d138d62b429b68b8f1700c046b6f5995ca2946745973487c4fd018a8c299f517",
+      "bytes": 43353
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/modes.rs",
+      "sha256": "02f1611459a8c4bf9960550f5c3bdfa438b1445394f7ff2c957a9a198f6a80c4",
+      "bytes": 54457
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/modules.rs",
+      "sha256": "fdc08f5dae6628441932d5d477a858e8a132da77b8b14a2e031a607b9100ca27",
+      "bytes": 10351
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/multiset.rs",
+      "sha256": "7ea7c4878b33a99985a7dfcf5d44625e6851e6aae8f9c9a692976231e286ff60",
+      "bytes": 3647
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/mut_refs.rs",
+      "sha256": "3824bf90dcb9fff3cf6d9dd68709906225d1f1046095f295355c0ab4983c26e1",
+      "bytes": 147448
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/mut_refs_closures.rs",
+      "sha256": "a0d9caaed7f3f774aaa29596fb03f1d0687c8168f26ca79c2a0b53cd086312d4",
+      "bytes": 23263
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/mut_refs_libs.rs",
+      "sha256": "1657666e0339549792740a25456fa17d259f5e363dfce7c99be002041aa1c9e0",
+      "bytes": 12511
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/mut_refs_loops.rs",
+      "sha256": "b4953126235ab4623297ab6250df8f8ae0f52f2fb056b5e9ef2baa9177fb6877",
+      "bytes": 55550
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/mut_refs_modes.rs",
+      "sha256": "d7c6b6105e1979a5950f561a1530936553180bc7ba82bb03e8e09caf1a072258",
+      "bytes": 57681
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/mut_refs_old.rs",
+      "sha256": "7ab0f2ba949d0435dfbbd2669734bd261fc4dd3e492523d32d5b6f6fd9a7fad2",
+      "bytes": 16696
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/mut_refs_patterns.rs",
+      "sha256": "4ca7d8e06a0a8a3e37dc84f9048f1a980a950e27e33f7a9170ae4795739a2462",
+      "bytes": 120959
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/mut_refs_slices_arrays.rs",
+      "sha256": "cd57a56704fdc625a40132b44e94d142a5297caf2eb58cbe5c2dc63c954013f0",
+      "bytes": 57932
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/mut_refs_temporaries.rs",
+      "sha256": "a936d787aba9653733ee57fb54d7a88003acb13965a807786986686cbf916ed8",
+      "bytes": 96592
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/mut_refs_time_travel.rs",
+      "sha256": "1624aaf68c68466f7663f07f445ce2f7ee022de022aacc1e79249a41b2cd45f3",
+      "bytes": 51830
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/mut_refs_unions.rs",
+      "sha256": "763bf6afb63f57fd11d4d4e117cee61bb75549f77e10b5460ccc4cf5c295f0ee",
+      "bytes": 29479
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/mutable_params.rs",
+      "sha256": "b7c9cb42c3b09763f0aef091b955cd49542689dda63c04489daf0b1c47582dbb",
+      "bytes": 25073
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/nested_items.rs",
+      "sha256": "ddd3439798671e6c20c454f26ba994c7ee9383cc03e47e6eed71baf0e37699af",
+      "bytes": 5624
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/never_type.rs",
+      "sha256": "43e42f51b0160e162f6698c4b2232893bacb83d7e88b118e897e12b1637ea621",
+      "bytes": 2721
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/no_cheating.rs",
+      "sha256": "8bb2bf6fb28a0a0442f22b00b28aa49b73187759847266879f19c72e88a60077",
+      "bytes": 3027
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/nonlinear.rs",
+      "sha256": "a1c7b5db4c7649dbcbe475a4ccd9a83e522c15d7e687954788f43cd1f60b3a78",
+      "bytes": 8184
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/opaque_reveal.rs",
+      "sha256": "6c886bb9de5e35ec0c2b17556589332f702cb3a91060c3bf3dc9e97e7c04e632",
+      "bytes": 12681
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/opaque_types.rs",
+      "sha256": "88859ec0f80526bf9aedff36fbf236b4bb8d2325db794eea13118284ca08883b",
+      "bytes": 17637
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/open_invariant.rs",
+      "sha256": "97767678fbc9559010ca218c25770115fc7818ae1ae75038a1d681b884e50e79",
+      "bytes": 30531
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/operators.rs",
+      "sha256": "67241e2ccac5d92b029c64b2ea7512f55c069cf76d3b56a2acd9775eb077ceab",
+      "bytes": 20534
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/option.rs",
+      "sha256": "f7c0d3c54258026067648dcf3e2eb7fb2eacd716fb94c3cb345ef43a1ab29c28",
+      "bytes": 5434
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/output_json.rs",
+      "sha256": "fe27d5181e64642909cf690e1af24c36389084d16befc113348eccb803aae888",
+      "bytes": 10166
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/overflow.rs",
+      "sha256": "206d4903f21a33c51e06c0639642058c21e40433ab4808a7d8a8d9e072c8cab8",
+      "bytes": 8756
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/partial_eq.rs",
+      "sha256": "de31726de4c96852a106d576cf7848884412317255c5210a9aa25486c2dc8331",
+      "bytes": 757
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/pattern_arrays.rs",
+      "sha256": "5dc13e1bbfca86c3b228664ddf9bd35abe34410b162e6a5077c9d78214e87c6c",
+      "bytes": 15746
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/pattern_slices.rs",
+      "sha256": "d769d5aaf3210a3f80616f41a785f30a7ed715af81ed93bfe94bd63a16b061d4",
+      "bytes": 22101
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/proof_closures.rs",
+      "sha256": "bfd9be6601608971597d3f4bcc8dc1788ae527bf40e729ef4f1c216d8afa3bc2",
+      "bytes": 53723
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/proof_in_spec.rs",
+      "sha256": "ae3885a02e70c4b738f3e1551560c4e6519bc94b3b23bc47ead2278b1ea88f7c",
+      "bytes": 11867
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/proph.rs",
+      "sha256": "faaa62df9a9ea6f1f084c72f6406c6fe260db927f785286008d7e193df7afd17",
+      "bytes": 1564
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/prophecy.rs",
+      "sha256": "90efb91a9b783bf7c63295ab1850b7fba86ac981e1f33a1538c041cd0e66244f",
+      "bytes": 25919
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/quantifiers.rs",
+      "sha256": "991f73b49c14e58ccbedd0e7a5b976c5c24f9aa61153bee68a0ac7e62a4ccc59",
+      "bytes": 9457
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/raw_ptrs.rs",
+      "sha256": "3ca326b2ce88b7c521d53489b34b672c6b755aba12f2b7043ba57bc25acc603a",
+      "bytes": 13075
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/real.rs",
+      "sha256": "a5af99ea290055672eb599402dee7b8acdab129235d3f2eedb44d808016d4e5d",
+      "bytes": 2354
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/recommends.rs",
+      "sha256": "7644cdfe562a74fdbdb8d39062e0703d6641e4755aceb38fd1f1651af6eee92e",
+      "bytes": 3522
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/recursion.rs",
+      "sha256": "f3258eda85551c1a7e368d7eec5760f60a6770ecac6171e92d0de5320bc8dc09",
+      "bytes": 63507
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/recursive_types.rs",
+      "sha256": "0b6beaee2f5511396513c252880b4467c5c1aede358cc4b197841cf8ee77d26b",
+      "bytes": 11553
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/refs.rs",
+      "sha256": "3dc874e200789162afffd79acaf16b766ef4ea3a76a261a3e8052a16995986e5",
+      "bytes": 16202
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/regression.rs",
+      "sha256": "4151e50f8f333e5f817b3ebf1bedd5832e8a02df7146dcd400a4af07bc3ab34d",
+      "bytes": 40184
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/results.rs",
+      "sha256": "cbb71049567d1bdcdd603f6f1e9d14de36a38d73853d412b9255d3440dcde9ef",
+      "bytes": 2947
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/return.rs",
+      "sha256": "c1c7ede8b10bd6645bead8eda05c9949cb77d3606d81c28d879e1c36f30d571c",
+      "bytes": 4777
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/returns_postcondition.rs",
+      "sha256": "7ae31ad6b46f948cdeb74eda02b2484026c2e86692be56a3872ecf91eb5ee4b2",
+      "bytes": 12181
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/safe_api.rs",
+      "sha256": "22dbcc8dfe81b825f56f2219315b61e1612a3d6c79b41d859ce457cd766039a9",
+      "bytes": 13449
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/scope.rs",
+      "sha256": "acea32d2bfc3942f22e040ec72edded67affef1c414119c7d002fee9db9b4e71",
+      "bytes": 3626
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/seqs.rs",
+      "sha256": "f03d00a2f68012ac3bbc15dd2c3ac080b2ce540450195c57fd80c38a50a5a287",
+      "bytes": 6784
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/sets.rs",
+      "sha256": "82e76ace644cda2ece451da92132824d3385355a192c668f924d2d09e38146b0",
+      "bytes": 5597
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/shadowed_names.rs",
+      "sha256": "f03a7f0f8fb0e4ddaff0d614b2a9de817b3008d8d28b43a9048234bcd73c54e4",
+      "bytes": 1441
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/shr_ref_struct_wrap.rs",
+      "sha256": "db21e0bbeb137370be2055ee8747af9cf906f8ba021f3c4f10d3e6a8bfbc0831",
+      "bytes": 10677
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/size_of.rs",
+      "sha256": "099cff362f7854670164819e25cd5d88af838184a7166cda1be7177b9f10b67d",
+      "bytes": 6541
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/slices.rs",
+      "sha256": "b678e32b53030122fa6c250568a4af9efa79638ab9a5a8c9c10f086eaa1fdcf5",
+      "bytes": 38390
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/spec_derive.rs",
+      "sha256": "320c068ccc358f506abb80119986310a9a1248b2fbaa6d9e06d4735698840d30",
+      "bytes": 17290
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/state_machines.rs",
+      "sha256": "d5868b423ae31b7741089e347b11174aa271701da11c7cb176552dadc08c9651",
+      "bytes": 295226
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/std.rs",
+      "sha256": "85108729340c73390898c4cb247352106f6c52c070cd68f2acef62ccaae786bf",
+      "bytes": 77938
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/strings.rs",
+      "sha256": "0676dcab18c897b7ef295eaa87d56b5e9d4c59eeeee761b8b12359b48d3e7194",
+      "bytes": 38502
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/struct_with_invariants.rs",
+      "sha256": "1c7203abb35833a93d5d68af24aae6af2b1023c7c5bdab91306c666c03fdf151",
+      "bytes": 2599
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/structural.rs",
+      "sha256": "1c53b3940cbdb99589e7812a00f20ebcca52f1acc3975dda776c1be918e0e06a",
+      "bytes": 5481
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/summer_school.rs",
+      "sha256": "c7894b5d8b7d9d65576e1a2190d159589bc47d60553166e140c526ad7da6f353",
+      "bytes": 32887
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/syntax_attr.rs",
+      "sha256": "a4e192c97bc0072cc93892c05e0ca3d533248378d839a80b94d3b84e32ea7c55",
+      "bytes": 45839
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/traits.rs",
+      "sha256": "a9fa38139962a8ceac7cb993118e3462ac6e93d063fe9fb03e577794251b2175",
+      "bytes": 130168
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/traits_dyn.rs",
+      "sha256": "576d0f8740575a0c4800c80216ae3acc9fa6a179807f1ace638768e0473fb983",
+      "bytes": 20201
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/traits_extend_ensures.rs",
+      "sha256": "3d03912ba13f02b0b9983b66d65f6e6949263aef59c9f6cd79c2ffc03918c4a3",
+      "bytes": 31085
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/traits_modules.rs",
+      "sha256": "af9a2eb2123a5c50227c670b1f3c872cb790a1b5dd6bfb4c2a91364ce434daee",
+      "bytes": 27766
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/traits_modules_pub_crate.rs",
+      "sha256": "3db982033f2acb9ee7548a837b404e70d58dd772570bb2c3c991487b9aad6747",
+      "bytes": 28373
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/triggers.rs",
+      "sha256": "845d6f7f1a0b84cdf6c94b5719529af071717fe0c386a5e94482e6decc9d870b",
+      "bytes": 20681
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/ui.rs",
+      "sha256": "26384015f1487d275d036c052de04eb6324a3c47ac020755a53eccdb6aea16bc",
+      "bytes": 714
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/unions.rs",
+      "sha256": "69d282430ea06ac34ee35a19f33def09b606f8ce77b181b06d75e65e916aeca7",
+      "bytes": 10065
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/unsafe.rs",
+      "sha256": "495de88deb1834ea8aa5faaf87aabf5c78eec3aecfd074cc425e1d28bcb1cef0",
+      "bytes": 532
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/unwind.rs",
+      "sha256": "8a92241fd1e8d7a408c0ebd748e8e39ecbb994ce7b051a960b93edbf4de79a09",
+      "bytes": 18094
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/user_defined_type_invariants.rs",
+      "sha256": "5a464d3455629e479be4ce41e1b1a71143957b5356e4d9e65250e033fe9707e5",
+      "bytes": 72590
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/utf8.rs",
+      "sha256": "535e592787c4089b24b7ae5ac9e4db22c8e17e18751c5a16522893db5e33f765",
+      "bytes": 706
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/vec.rs",
+      "sha256": "7b62da3342bcfb1128c42cfb60ef42a49d2f4fb72644d35be4d4a329b6dae00c",
+      "bytes": 1779
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/verifier_assume_allow.rs",
+      "sha256": "51ef769a3ff8a94d1e2dbe3f51d678d32353ab135b08f1934e722f0d150deed7",
+      "bytes": 2069
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/when_used_as_spec.rs",
+      "sha256": "6f3de2ea7c385f8bbe0c0575732ab5904a50e8588cd282372423b1f1c07d7c91",
+      "bytes": 7420
+    },
+    {
+      "path": "verus-expert/references/verifier-tests/tests/z3_restart.rs",
+      "sha256": "52e9e7c525875ce7e49422f401cf5b96f9305df1c3e8a71b42826dbe199cce84",
+      "bytes": 5590
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/AI_POLICY.md",
+      "sha256": "9982d5097c733497d1850c7cd5722513b671979a26804ddb95467afd76e2dbf1",
+      "bytes": 2428
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/CHANGELOG.md",
+      "sha256": "4af03d44114a2c5090af817d35b65cddf3f98baf6525d37786a79ecbb1ccffb7",
+      "bytes": 1731
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/README.md",
+      "sha256": "7880797cdd64c4ae85ab33402c16c535542d3872c2f78874c3c50262f6441c68",
+      "bytes": 13966
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/README.md",
+      "sha256": "8d58fd4f9d57304d4986197fac1bba6b953dc80dfe53c0b63b2af9bb9cc91969",
+      "bytes": 1186
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/SUMMARY.md",
+      "sha256": "d209f4b837babc8a6fcfa12ec5a376c0ac5d460c176a7fd63369ea4a64f9d5c5",
+      "bytes": 907
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/assists.md",
+      "sha256": "9eedb2b93a36af09e21cab229dd5b468cb322df12b616779a490f6df5149cc95",
+      "bytes": 291
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/configuration.md",
+      "sha256": "db1bdfe0e5c4c9207a9e8cc4dc8db52ed5a5d9217730429aa568a97c973f1f56",
+      "bytes": 2275
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/configuration_generated.md",
+      "sha256": "991269c309974db3971cf55ad2488307cdb1c5e390b540314dd260c8c10e47c1",
+      "bytes": 49235
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/contributing/README.md",
+      "sha256": "72a5bcc6a414f1b3114443f675a0ba3a3cd7a0ed6bc7d33bddcb300d4cfeb1a2",
+      "bytes": 16267
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/contributing/architecture.md",
+      "sha256": "b1c9414afe5a51f6b86f38a7c0ed4ddd8f7369ed7e7119e3efd19bd44f02bc7a",
+      "bytes": 28013
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/contributing/debugging.md",
+      "sha256": "b093d936dabb10664164a7bc3cc87c328283e4ed2e227df4f3fb6c58f626acde",
+      "bytes": 3695
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/contributing/guide.md",
+      "sha256": "5d85fc48ab473943ab472b5040cd0ad6a3b68ed310e24a1fb06505ba1de5a36d",
+      "bytes": 33223
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/contributing/lsp-extensions.md",
+      "sha256": "47768677f54a570981dcc88df5c183e11d887cab21a631d4b1476645298b37a5",
+      "bytes": 31668
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/contributing/setup.md",
+      "sha256": "e094d9068ec624f56fb0beae3470dcbe88cb0b2bf547be8926d4d0fb9dca903c",
+      "bytes": 3018
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/contributing/style.md",
+      "sha256": "953f0937b9188bd64bfcb3a471041476d14824a7652be6d2ee3a16de858d5ead",
+      "bytes": 31461
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/contributing/syntax.md",
+      "sha256": "21fc11c5177d378429a85220597739885260ab82830bcf90a72d3827d2bcc74d",
+      "bytes": 21102
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/contributing/testing.md",
+      "sha256": "1e2421b61c7bc5e567fdce122712196dcbdbff3c5dbdac0c9b48362ad856c3ab",
+      "bytes": 7421
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/diagnostics.md",
+      "sha256": "1b09415ce8ab5cfcf034376ad6af71fe0340750ce900cfa186d64ecdae054c18",
+      "bytes": 610
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/editor_features.md",
+      "sha256": "7942b5ee50156ab4538ec3e2ea5612cb150242f6b9c4d8b628b04487bd49578e",
+      "bytes": 5337
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/faq.md",
+      "sha256": "093e6cb54edd2e1b2a4f936b6ee532f8f3e9925d239a15c0fcc96633dd79c3cf",
+      "bytes": 922
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/features.md",
+      "sha256": "75ea329c2c093e5f64cb11e8fb8416128fd36ec84783dda307fd202f01cc80ef",
+      "bytes": 50
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/installation.md",
+      "sha256": "82ba85973bb8d5505423434a5f3a418e290602e7890b228ed1ac44be823bf182",
+      "bytes": 1559
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/non_cargo_based_projects.md",
+      "sha256": "6e03c891dab7091a929d6c7fd0f9c451a58cc3cc5e4fb398bbe4d49223ee18fd",
+      "bytes": 13678
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/other_editors.md",
+      "sha256": "ea39f65e197f9b870412ffa27dfa41dfd76aad7036c96bc5b7688c3f39b10b17",
+      "bytes": 13743
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/privacy.md",
+      "sha256": "695cede81f5dca198ac15467097d10d9f14434a649d57a5cf426aa48603a30ac",
+      "bytes": 590
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/rust_analyzer_binary.md",
+      "sha256": "276d75f5d94d7fb9bc0ded5c59eefb6f0adc2909888a3ff046904d51b9e67512",
+      "bytes": 2646
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/security.md",
+      "sha256": "9ad0588fdf52bc3861ba71f17ad5dee55a187d68656038a37e464906c6b810f4",
+      "bytes": 675
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/troubleshooting.md",
+      "sha256": "b927de8482cea7260cc5d4aa2d812248a89a971f0c557363e0e0b23730df5299",
+      "bytes": 2355
+    },
+    {
+      "path": "verus-expert/references/verus-analyzer/book/vs_code.md",
+      "sha256": "3d29ea187451b3011715758aff0963b994bdd908697a770e59e9b5bd413e2bb8",
+      "bytes": 4593
+    },
+    {
+      "path": "verus-expert/references/vstd/Cargo.toml",
+      "sha256": "a1bdeab50195c1fcd588479b63f5d67cfe983c8e9d4031ed237f3b92c88cc428",
+      "bytes": 1404
+    },
+    {
+      "path": "verus-expert/references/vstd/SOURCES.md",
+      "sha256": "79271874869de907fc6c39556c72983b9a3733f28f4cf566de1884b4d06d1ad8",
+      "bytes": 613
+    },
+    {
+      "path": "verus-expert/references/vstd/arithmetic/README.md",
+      "sha256": "57ff079bf5c4524f55f7c3be236022d9d1eaed5e83a7930698c71b2535e670c3",
+      "bytes": 2971
+    },
+    {
+      "path": "verus-expert/references/vstd/arithmetic/div_mod.rs",
+      "sha256": "8f061edfcf84e8f6aa6cf4a3184f00add6fce4939d5477524f0bde9a9cf39f4b",
+      "bytes": 51086
+    },
+    {
+      "path": "verus-expert/references/vstd/arithmetic/internals/div_internals.rs",
+      "sha256": "7a6cef28c9c5d52a38a728dce93369ee9265ca62cef5976f57dd90e925de5faa",
+      "bytes": 13624
+    },
+    {
+      "path": "verus-expert/references/vstd/arithmetic/internals/div_internals_nonlinear.rs",
+      "sha256": "d68b881398bcfe1f7dcf6f64f5f895fa05544c3c55f4288d04eac7f42bbf231e",
+      "bytes": 1484
+    },
+    {
+      "path": "verus-expert/references/vstd/arithmetic/internals/general_internals.rs",
+      "sha256": "fbef157aa9356ebdf670ce8513f1f560ff27c36991152397b635af53b1ae3235",
+      "bytes": 4395
+    },
+    {
+      "path": "verus-expert/references/vstd/arithmetic/internals/mod.rs",
+      "sha256": "0a988aa6450fb912f1183597113538256148a6a5943dcd06016779ead76a447a",
+      "bytes": 196
+    },
+    {
+      "path": "verus-expert/references/vstd/arithmetic/internals/mod_internals.rs",
+      "sha256": "dd5faedeeb854746c23c1b7a3b4bf390e4bf8ff99f8539754e5e6cd640b8a653",
+      "bytes": 18613
+    },
+    {
+      "path": "verus-expert/references/vstd/arithmetic/internals/mod_internals_nonlinear.rs",
+      "sha256": "f366530711447b2764e380d1abd41b09562c06232734addb5500b5d648c0ac23",
+      "bytes": 2404
+    },
+    {
+      "path": "verus-expert/references/vstd/arithmetic/internals/mul_internals.rs",
+      "sha256": "8254b1015ae2e22ac120a2c6325ae6686abf74608877dcad701bb36ab6f1e81b",
+      "bytes": 8762
+    },
+    {
+      "path": "verus-expert/references/vstd/arithmetic/internals/mul_internals_nonlinear.rs",
+      "sha256": "632414b72ca319f3e8a1d72ca2adde0e7f67ba60b62d544129a657079edee5df",
+      "bytes": 2735
+    },
+    {
+      "path": "verus-expert/references/vstd/arithmetic/logarithm.rs",
+      "sha256": "b27f12aba5351402ae458793912887a966a882eb6943439ce1dd57d20646fdc4",
+      "bytes": 4927
+    },
+    {
+      "path": "verus-expert/references/vstd/arithmetic/mod.rs",
+      "sha256": "8cec9de0c148c857271d779c1b2ba08130ac2feb58da37615b675940fd87b652",
+      "bytes": 145
+    },
+    {
+      "path": "verus-expert/references/vstd/arithmetic/mul.rs",
+      "sha256": "5e70abd01449b207f358ec69e6f83760ccfc2fa32aa08d32ca168db53ec5ca04",
+      "bytes": 15541
+    },
+    {
+      "path": "verus-expert/references/vstd/arithmetic/overflow.rs",
+      "sha256": "f5316a606c7bc5e756b7883cc0833066a0b39288e597b25d787c5725b202efeb",
+      "bytes": 12403
+    },
+    {
+      "path": "verus-expert/references/vstd/arithmetic/power.rs",
+      "sha256": "cd00b1318597a0d60685f714ac4eb0c24ce9cf7bcf65520fb756de6a2dc259f7",
+      "bytes": 17392
+    },
+    {
+      "path": "verus-expert/references/vstd/arithmetic/power2.rs",
+      "sha256": "5cd80489ce538a59a9bb2d7ea8fd493450576d65eabef0255e99d3d5fef91fbd",
+      "bytes": 9689
+    },
+    {
+      "path": "verus-expert/references/vstd/array.rs",
+      "sha256": "ba06ea37aa4821aad258a295c0a524635f8eecb7326d5fefa579c542c9f308fb",
+      "bytes": 6382
+    },
+    {
+      "path": "verus-expert/references/vstd/atomic.rs",
+      "sha256": "218c3aea79efd986faa9984458cbdd45a699c788d8cab462b09b5accd3eba7ea",
+      "bytes": 43661
+    },
+    {
+      "path": "verus-expert/references/vstd/atomic_ghost.rs",
+      "sha256": "11175cf002e2705e54b527f107f3e993db129d248502d9bc3dce3ee562212c89",
+      "bytes": 26069
+    },
+    {
+      "path": "verus-expert/references/vstd/bits.rs",
+      "sha256": "26e3203a9ff20ca4f4862c2fecd1a914963c60c0981a637f15f38e5b2e920a48",
+      "bytes": 18868
+    },
+    {
+      "path": "verus-expert/references/vstd/build.rs",
+      "sha256": "53eb67141dc3c91ae5a0581b639806503171bb98dea0ed3d061c91220e23fe26",
+      "bytes": 452
+    },
+    {
+      "path": "verus-expert/references/vstd/bytes.rs",
+      "sha256": "711466f88625992b024d8b1fdffa0017cb2ae8f305219eac0255cb6bef3b46ba",
+      "bytes": 15946
+    },
+    {
+      "path": "verus-expert/references/vstd/calc_macro.rs",
+      "sha256": "0beb176215c6129a2d3c6629baa6c4b0b8dbecef418df04dc16eff405601567d",
+      "bytes": 1787
+    },
+    {
+      "path": "verus-expert/references/vstd/cell/invcell.rs",
+      "sha256": "b59259e33c1360cc7967b4e79a78e8fac512fbaf2fe4b1130bf3cb66e422a7a5",
+      "bytes": 4385
+    },
+    {
+      "path": "verus-expert/references/vstd/cell/pcell.rs",
+      "sha256": "b77c52c4d840d4227417bdca6d2776eeeee6168d2bc058b425af55d5f9caee37",
+      "bytes": 8180
+    },
+    {
+      "path": "verus-expert/references/vstd/cell/pcell_maybe_uninit.rs",
+      "sha256": "a35d61d4b4e250ddf0fa3090f82bef247908067c132f17ddecf11db9ee60c857",
+      "bytes": 6958
+    },
+    {
+      "path": "verus-expert/references/vstd/cell.rs",
+      "sha256": "a66412faf7fa4f88cad6c1401088ed26a71b12ae420d5f83972ee05216885365",
+      "bytes": 12590
+    },
+    {
+      "path": "verus-expert/references/vstd/compute.rs",
+      "sha256": "5cdb743098e9e2034204a272be50a48f3e7667863d3587ad313f4911134eeba9",
+      "bytes": 1105
+    },
+    {
+      "path": "verus-expert/references/vstd/contrib/exec_spec/map.rs",
+      "sha256": "b12ae5576ccdbcf6f97a299a63d965e1e028340ee0034ac20e152de38bb0dc9c",
+      "bytes": 7341
+    },
+    {
+      "path": "verus-expert/references/vstd/contrib/exec_spec/mod.rs",
+      "sha256": "96d67064199d668ec411532647b3652c209f3b9b6735fb4e2184e7ffd7c8a9b3",
+      "bytes": 5701
+    },
+    {
+      "path": "verus-expert/references/vstd/contrib/exec_spec/multiset.rs",
+      "sha256": "8d8fa7268f6615a7781b86eb3c234edde833ffa03b122844f45745d7cf4dfc9d",
+      "bytes": 6998
+    },
+    {
+      "path": "verus-expert/references/vstd/contrib/exec_spec/option.rs",
+      "sha256": "b859523db06ca9bd861072258b5aa6a156707178bfc2a9517e68e5e634eeaa24",
+      "bytes": 1804
+    },
+    {
+      "path": "verus-expert/references/vstd/contrib/exec_spec/seq.rs",
+      "sha256": "6c137440bb90f8b0fb2c180fdd43a7b08cdbe4aa471ec5f3d8a1a28e1b6f6fab",
+      "bytes": 14566
+    },
+    {
+      "path": "verus-expert/references/vstd/contrib/exec_spec/set.rs",
+      "sha256": "3af391319c9042215c8fb80c2d2770c6a553202cf60c7b7f80792902b9fe7d99",
+      "bytes": 6850
+    },
+    {
+      "path": "verus-expert/references/vstd/contrib/exec_spec/string.rs",
+      "sha256": "73ed25479a1912213aba458be36f7e736cf3a360fb32eaa79972f09707f9afda",
+      "bytes": 1792
+    },
+    {
+      "path": "verus-expert/references/vstd/contrib/mod.rs",
+      "sha256": "3043136aee01b45957be10a1dbe225ed9bf84a3fcf85e2da76bfa8ecb4f5bb5c",
+      "bytes": 179
+    },
+    {
+      "path": "verus-expert/references/vstd/endian.rs",
+      "sha256": "bfde9dd11c6f595887eeddbd3a973bf50c34a789d0b875e1efce3f7a5c5675f1",
+      "bytes": 45012
+    },
+    {
+      "path": "verus-expert/references/vstd/float.rs",
+      "sha256": "56418018135b89fb9c3a35ce3f6e79fa5bf03405317da7c52fdc92446fc77b27",
+      "bytes": 3682
+    },
+    {
+      "path": "verus-expert/references/vstd/function.rs",
+      "sha256": "75ad06cedfb71e5df112fb73b6be86e131261adc30a94e354a7738a15b811dba",
+      "bytes": 4718
+    },
+    {
+      "path": "verus-expert/references/vstd/future.rs",
+      "sha256": "84fcf98b7734345e4b7c3ea928ed36325736a0431a6a4f39c73a37936bbe61c7",
+      "bytes": 974
+    },
+    {
+      "path": "verus-expert/references/vstd/hash_map.rs",
+      "sha256": "b9da0c0d5147af9b634a62d14c2dd57365dd9590a47375e95fa5daf737ca58c0",
+      "bytes": 12840
+    },
+    {
+      "path": "verus-expert/references/vstd/hash_set.rs",
+      "sha256": "5251b8c54d0efe1cd2968b9f6ed450e1e2d99d28fa72eda25e75282620b25ae4",
+      "bytes": 11821
+    },
+    {
+      "path": "verus-expert/references/vstd/imap.rs",
+      "sha256": "965511752af813a98733fd94d56a134f401b9ab494edea2bbc02443038680c52",
+      "bytes": 17589
+    },
+    {
+      "path": "verus-expert/references/vstd/imap_lib.rs",
+      "sha256": "291cb1812fe6da440cd5fdf22d0d6a97f85566b6f54e695c2615d4f95a8292c3",
+      "bytes": 29497
+    },
+    {
+      "path": "verus-expert/references/vstd/invariant.rs",
+      "sha256": "c2287017433f259de1e870833d330d7a31f6ed73c3f321e72aa9c14b70f6d501",
+      "bytes": 27547
+    },
+    {
+      "path": "verus-expert/references/vstd/iset.rs",
+      "sha256": "33c1c604c5e3c2757d42b3d0c2c472633a4b9ab3f831cb8447be64fa0643c031",
+      "bytes": 34731
+    },
+    {
+      "path": "verus-expert/references/vstd/iset_lib.rs",
+      "sha256": "9fabb0806314471b81b5715326870ae15c6e5025e90aefa48fb8078a03f3774a",
+      "bytes": 58093
+    },
+    {
+      "path": "verus-expert/references/vstd/laws_cmp.rs",
+      "sha256": "ee7c52937fe8fec6e3514bcbc31cb89f7bfcab7bf37bb31ee7eefc4101953401",
+      "bytes": 8836
+    },
+    {
+      "path": "verus-expert/references/vstd/laws_eq.rs",
+      "sha256": "b54377eec67ad8bad6e656c1cfcda22bb1bcb9910202148d92dbaa3a3ee98d26",
+      "bytes": 11842
+    },
+    {
+      "path": "verus-expert/references/vstd/layout.rs",
+      "sha256": "5f4e11bc6b6342d81696fc13e73117e7b0e3fef79a1e6d44a037955553a1e273",
+      "bytes": 15816
+    },
+    {
+      "path": "verus-expert/references/vstd/logatom.rs",
+      "sha256": "3732bdee07e7bdddd1a87f1620538928153941bddfdb350bc4a9cec227dda465",
+      "bytes": 3306
+    },
+    {
+      "path": "verus-expert/references/vstd/map.rs",
+      "sha256": "7c90832b68a9f53eb2a8dc3cc1da57d43bc611712cc76817ae1a39d777d88a8a",
+      "bytes": 18298
+    },
+    {
+      "path": "verus-expert/references/vstd/map_lib.rs",
+      "sha256": "9629524dfdfad48c591ad05531e00a367948001dd4ebd090fde3a78f3a554efa",
+      "bytes": 29851
+    },
+    {
+      "path": "verus-expert/references/vstd/math.rs",
+      "sha256": "e07ae80f73eb45c8409787d3201da313b2916fe44fd22077d82cb5875ec739f8",
+      "bytes": 1871
+    },
+    {
+      "path": "verus-expert/references/vstd/modes.rs",
+      "sha256": "e09a3b4bd2542f033625013c37137ea5eb12e3a0efe0b45e2f0e53362e3ed4a0",
+      "bytes": 868
+    },
+    {
+      "path": "verus-expert/references/vstd/multiset.rs",
+      "sha256": "b9b1980bdee771d013a4bd30e7dc042a8582023eccbfc0bf228d77028cca3737",
+      "bytes": 27241
+    },
+    {
+      "path": "verus-expert/references/vstd/multiset_lib.rs",
+      "sha256": "a63d0b08eb59926abd4d2451825de7480d63ffa4008595843bbaa022c327c0f5",
+      "bytes": 2215
+    },
+    {
+      "path": "verus-expert/references/vstd/mut_ref.rs",
+      "sha256": "9ad87cacf9c62277f3dad59624eebb27f3c6a3a917206eb05c91e51d9286eba7",
+      "bytes": 1377
+    },
+    {
+      "path": "verus-expert/references/vstd/pervasive.rs",
+      "sha256": "707e286e57963ef5b773dc40998ad6f87744bee6eeb0900786db28b6c8c27fc8",
+      "bytes": 16614
+    },
+    {
+      "path": "verus-expert/references/vstd/predicate.rs",
+      "sha256": "6757ab240707de4e9c601d54fdbb2e1e0427905dbb4dd0a5730ecee9ecea6199",
+      "bytes": 291
+    },
+    {
+      "path": "verus-expert/references/vstd/prelude.rs",
+      "sha256": "8bc94ce677ec98bd29b466502d28b3955c9ac129955a9220dec9ba5ff8f551c0",
+      "bytes": 3245
+    },
+    {
+      "path": "verus-expert/references/vstd/proph.rs",
+      "sha256": "f050a43bafbdbeb8ab5a786756fa9753d49dedafc551e83d0eaed2c4e7bd4fcd",
+      "bytes": 11644
+    },
+    {
+      "path": "verus-expert/references/vstd/raw_ptr.rs",
+      "sha256": "0d789a7980929100a59438cea1a4c9bab93cb159475be0986baf9f3256d424e8",
+      "bytes": 37198
+    },
+    {
+      "path": "verus-expert/references/vstd/relations.rs",
+      "sha256": "d58416bad0663dfa3e3fa4c573faa030562dcaa1569b6372f0bd37d3edd661d2",
+      "bytes": 3316
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/algebra.rs",
+      "sha256": "2e07c399b0fcb4c790c40efa3bf092e9769f70314cc7eba387333db5a7e8f97c",
+      "bytes": 12830
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/combinators/agree.rs",
+      "sha256": "325d7aaa38f09b9ac1dec401394a82c8d4770cc39a3deadaab4f6d29be885bfe",
+      "bytes": 1387
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/combinators/auth.rs",
+      "sha256": "383d6ef9bf9a8048bc90177a0bd32a948767d1cf3bcee79055e93ee1b4a863a2",
+      "bytes": 2604
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/combinators/exclusive.rs",
+      "sha256": "75c5a441565392779f431b6655b663900ab4c0007f14c02c73ebf9a2c3e1d2a3",
+      "bytes": 600
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/combinators/frac.rs",
+      "sha256": "a9d6ed42bd170a7987e9c4289f8465bbcdb3aff01d65f6f678e6f49e445e83e3",
+      "bytes": 10568
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/combinators/mod.rs",
+      "sha256": "93433a7b07f99c8b17c5a6a4e3a3b128cf029c26913a4f1e029de39adb0ec4fe",
+      "bytes": 108
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/combinators/option.rs",
+      "sha256": "13589e60b1f91899eab4efb5788e5f1bb273d3dfe39c12041e3719cecc0e697c",
+      "bytes": 3079
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/combinators/product.rs",
+      "sha256": "b72f37c41918a3c06f140f4454a410c131db5d453139aaf754afe5f322b36e5d",
+      "bytes": 1418
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/combinators/sum.rs",
+      "sha256": "23748a4fe4c7a2f72dbb8698105c22eac07f141e5c0b8f7c2554945e0a507fa9",
+      "bytes": 1672
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/impls/frac_opt.rs",
+      "sha256": "f57388afc56619521654f870cf860359f4dddbff97005616f8e11182068b4009",
+      "bytes": 12966
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/impls/ghost_var.rs",
+      "sha256": "ee919ca013c427a7d71c7e311fa25da690137d8977453854b5d7eb01a17f2efa",
+      "bytes": 3606
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/impls/imap.rs",
+      "sha256": "b21375df725bb771d46718beb839a1e5b48832f9e03de611d20a150b9175476a",
+      "bytes": 59908
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/impls/iset.rs",
+      "sha256": "5a1dba4c4ed3b010e3cae9f04e71ddbcea5f1cc99e53936d7d38e2ca8084054e",
+      "bytes": 31127
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/impls/map.rs",
+      "sha256": "9c6ee0e5bfb6624a9e5a98f47ebf7b90a71c41b03c4f569311fc2604e77618e8",
+      "bytes": 59480
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/impls/mod.rs",
+      "sha256": "3145bbbdfcbe2f760c0e6a719d3f45c074fe64df6361ed94fa18a27a0dab9859",
+      "bytes": 104
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/impls/seq.rs",
+      "sha256": "d0409847ad64b378c4e52b1f7e8d0d40a27dcd78eba218a0238359fba75d96a8",
+      "bytes": 13538
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/impls/set.rs",
+      "sha256": "12790dbd77b26bef9f7477868ed52af9e47bec5dbd6241d2018ad5946cde3da3",
+      "bytes": 30792
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/lib.rs",
+      "sha256": "64d763948877ef1808c961a558c18b31ff73a1eeb1fb56da8ee96a23d76f73ee",
+      "bytes": 19058
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/mod.rs",
+      "sha256": "b01248633eca91747849fd0d83bedec011d1771f6199d6fa98a87c3611d5b514",
+      "bytes": 577
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/pcm.rs",
+      "sha256": "88b22c5b7f656adbdbff6a075fb1bc5280cf8ff417d3a5134f2da0d9fb6b3619",
+      "bytes": 13414
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/relations.rs",
+      "sha256": "4c77ef64df7f789131a43b86c14e2f53304cc8a3358351a7c93d65c8a62bcf2a",
+      "bytes": 3603
+    },
+    {
+      "path": "verus-expert/references/vstd/resource/storage_protocol.rs",
+      "sha256": "0d8486deb1748f5cbfe5908026245c1b6a48e52fa4326d4632e31df683303d60",
+      "bytes": 15226
+    },
+    {
+      "path": "verus-expert/references/vstd/rwlock.rs",
+      "sha256": "f007da2d7b1959fa82db87c60b04885356becf3f418583c30bc60275cdef3598",
+      "bytes": 23027
+    },
+    {
+      "path": "verus-expert/references/vstd/seq.rs",
+      "sha256": "20133e7623a3a68f0431c51ce3ccc17614a4668694c126b42306cda33516146c",
+      "bytes": 59246
+    },
+    {
+      "path": "verus-expert/references/vstd/seq_lib.rs",
+      "sha256": "44156fe1191362e83719ace48686f67f14d83008b806ad8118680c0c12cb5291",
+      "bytes": 142568
+    },
+    {
+      "path": "verus-expert/references/vstd/set.rs",
+      "sha256": "dc12382eb7ebb7d2d0387fbf7149ae8418d40b696b1043b33de41734fe3a75dc",
+      "bytes": 20299
+    },
+    {
+      "path": "verus-expert/references/vstd/set_lib.rs",
+      "sha256": "f7344268af23753da510aca46f2e1bc50a43cba9166a02f2b1e248185b7e1adb",
+      "bytes": 55155
+    },
+    {
+      "path": "verus-expert/references/vstd/shared.rs",
+      "sha256": "30c0dfadd83cafaf020f3f4738b69697bc08b19c9eaf77d9c5fbcae597727f81",
+      "bytes": 1644
+    },
+    {
+      "path": "verus-expert/references/vstd/simple_pptr.rs",
+      "sha256": "731dc3b725e48379e64d72368c89a017838b8be5a2d0e5b74a185c49fac4e8f0",
+      "bytes": 21002
+    },
+    {
+      "path": "verus-expert/references/vstd/slice.rs",
+      "sha256": "be205926d5f2331f07e16c7e52941692dd6600a95a088ada31ffb5196200571e",
+      "bytes": 7156
+    },
+    {
+      "path": "verus-expert/references/vstd/state_machine_internal.rs",
+      "sha256": "c5a8cb753b275073872266323494a7e450d586debc21a2bb14eb5c492330fe2c",
+      "bytes": 14405
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/alloc.rs",
+      "sha256": "7245ad0dc739412eaa5a9199838c7b10d7eda7840caaee0091058bd3811d5cfb",
+      "bytes": 1272
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/array.rs",
+      "sha256": "3bd099b9ba219dd87349e4984f7f1fe00a121c67649994f1b47728282dc08ed9",
+      "bytes": 3587
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/atomic.rs",
+      "sha256": "146999c62edcd4c9fa032445492408605fe57b6f6dfd2279434e7c44b046d2b5",
+      "bytes": 4168
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/bits.rs",
+      "sha256": "4bf86e02b483635134634c0300a4fc0624019eaffd687a974f8cb2227c4cb0d9",
+      "bytes": 26717
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/borrow.rs",
+      "sha256": "29cadd1756b59a64c7d74f8b3679e6ab8e03e676b16d5f15e379d2a40c6f1965",
+      "bytes": 2692
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/btree.rs",
+      "sha256": "d2e72ee02841150fd6d766d41dd7f85fd6b8e4fd4256fcacb0c64098523d3c24",
+      "bytes": 49717
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/char.rs",
+      "sha256": "e9d71dcc9e6156e751691e5ae6d8a03b0ed2c140ef0e56e607ea2736338e7b90",
+      "bytes": 1137
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/clone.rs",
+      "sha256": "310fe8bfbfff6f93ae3cc198244fc0a877939ee3f7af65c4cc435540db1619aa",
+      "bytes": 1620
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/cmp.rs",
+      "sha256": "3c444bf96f3d3367f2daf9a0c03cee1fcf0c53ff21994efd0f2162f4bf4bfcc2",
+      "bytes": 16871
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/control_flow.rs",
+      "sha256": "e547c837c61c4f0f3a9a9b95e836988bfbb791cb34dac5fcf2b47ab00db61548",
+      "bytes": 1935
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/convert.rs",
+      "sha256": "66eca229d3679e2365af9095c9a171dc3764ec10bf3631fa473a9e98ab50d0f2",
+      "bytes": 5617
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/core.rs",
+      "sha256": "3c1757506b9660b591b8320bce152d8981d7171f70891f94f940991d7dd73dbf",
+      "bytes": 5874
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/default.rs",
+      "sha256": "d8a2e250d5419ea9743a05c9530840882f009dcff04513c1df5cb0e66e55cc4b",
+      "bytes": 2313
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/fmt.rs",
+      "sha256": "739a918fc1823ac94de35e766c93b9c79516039537734964658f4410ab901d8e",
+      "bytes": 9991
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/hash.rs",
+      "sha256": "61754d0740450e9c5ed2aaaac8f8be647eaf0dbe0cdb33d6bfe95cbf37a37677",
+      "bytes": 52211
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/iter.rs",
+      "sha256": "b5ba3ec520ad821a7ceae8350fe68c7cae5b07f08719b4543816958c2cea4dbb",
+      "bytes": 45252
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/manually_drop.rs",
+      "sha256": "29b5365193dd284b4454c4bf382880191b685d18f43cc7b85ffad2b62a679afd",
+      "bytes": 1533
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/maybe_uninit.rs",
+      "sha256": "f69eb45b2b267a8067604816f9dc8a201a4f5ae0bd25ec5fb389e08ff863ed89",
+      "bytes": 2168
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/mod.rs",
+      "sha256": "30875a2b2c36d23999316f838191f2aaf090e2c4282fc5c847564f5cecc029f0",
+      "bytes": 819
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/nonzero.rs",
+      "sha256": "6ff51b8065465e2171930b3621cb30d04e9d1c3ebd76fbf035d68e1ea5aea086",
+      "bytes": 4762
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/num.rs",
+      "sha256": "8df9090bdb557ddc817c0774abca34a49fe13be6bacb1547b6b781f70fee2711",
+      "bytes": 19136
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/ops.rs",
+      "sha256": "5be3d4f42e768b1fe4de9ccd674a86dd4e7fbbb1150d8521e6e04fefdf9a51aa",
+      "bytes": 24344
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/option.rs",
+      "sha256": "d5c9275fa3cb63aeeeb0a84d5257c539cd8df6bcb53e39089783aea802283b33",
+      "bytes": 11568
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/range.rs",
+      "sha256": "aeba38dad5b8c9389363d0e891f78d4c66572eb7db367532f676ed2365f3568f",
+      "bytes": 20944
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/result.rs",
+      "sha256": "c0d32562ba5b25d9d7a1d5425e9b0ef848c1ab800e1ebba47737d89868b456ff",
+      "bytes": 7411
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/slice.rs",
+      "sha256": "5e3ef5bf8428c7f61c47a55fa7487980f721b630fe67f9606fb7378c35e7b993",
+      "bytes": 25111
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/smart_ptrs.rs",
+      "sha256": "d0a510399b7334ec6f62aa5a007fb91dd2c43f5c38b6b0f9a713f39f2c3fa547",
+      "bytes": 1708
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/vec.rs",
+      "sha256": "1dffc92436ab57ea7c770174e131d375215e10e8e1a7d9a0dcd90b1d8831ea20",
+      "bytes": 15855
+    },
+    {
+      "path": "verus-expert/references/vstd/std_specs/vecdeque.rs",
+      "sha256": "2bf2a2e14672cbe4967f113acfdb56157809f9114ca5ae3d083dd0007c2e74af",
+      "bytes": 9104
+    },
+    {
+      "path": "verus-expert/references/vstd/string.rs",
+      "sha256": "75f6213f5f8e087406272ea203b18a82ac3cd36030c78f20eef9dc7d2f3e5583",
+      "bytes": 29527
+    },
+    {
+      "path": "verus-expert/references/vstd/thread.rs",
+      "sha256": "7735376abf8a7c09cb3f8adc7be6763519d2bceed3bafd84df1de1c205bd30f5",
+      "bytes": 7930
+    },
+    {
+      "path": "verus-expert/references/vstd/tokens.rs",
+      "sha256": "d978eebbeb5b25f2192036982525051343d1daae69717149800148ce9c44c1c0",
+      "bytes": 31136
+    },
+    {
+      "path": "verus-expert/references/vstd/utf8.rs",
+      "sha256": "7434e805f883e140ec94b395a96730243ba05c9f0dfa0f349462355c5875bed1",
+      "bytes": 43786
+    },
+    {
+      "path": "verus-expert/references/vstd/view.rs",
+      "sha256": "0abe21aec1b3a9285958646ea8b820731efa597acc6076b924514fc4ac4ae8c3",
+      "bytes": 9256
+    },
+    {
+      "path": "verus-expert/references/vstd/vstd.rs",
+      "sha256": "01ed79494cefad5a9892493f8932d45c26c23b563ef09560c8cb274e1cc3c602",
+      "bytes": 5040
+    },
+    {
+      "path": "verus-expert/references/vstd/wrapping.rs",
+      "sha256": "f1118a2702b2b5b1dcbd182fcde7695b94176c72f5ed79aacd981082f1774556",
+      "bytes": 4222
+    },
+    {
+      "path": "verus-expert/scripts/update.sh",
+      "sha256": "3a50439cbf124818528cc8ac75326ead8062634e8140b2e830fbe6767ec01f23",
+      "bytes": 4196
+    }
+  ]
+}

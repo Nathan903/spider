@@ -1,0 +1,15 @@
+--- a/components/spider-storage/verus/task_state_machine.rs
++++ b/components/spider-storage/verus/task_state_machine.rs
+@@ -541,12 +541,6 @@
+         if !self.instance_pool.remove(instance_id) {
+             return Err(TaskError::InvalidTaskInstanceId);
+         }
+-        if self.state.is_terminal() {
+-            return Err(TaskError::TaskAlreadyTerminated);
+-        }
+-        if self.state != TaskState::Running {
+-            return Err(TaskError::TaskNotRunning);
+-        }
+         proof {
+             // The task is `Running`, so it admitted no success yet.
+             assert(self.state != TaskState::Succeeded);

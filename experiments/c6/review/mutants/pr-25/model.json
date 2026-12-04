@@ -1,0 +1,43 @@
+{
+  "pr": 25,
+  "command": "verus components/spider-storage/proofs/c6_task_control_block.rs --out-dir {T}",
+  "baseline": "9 verified, 0 errors",
+  "mutants": {
+    "M1": {
+      "result": "caught",
+      "verus": "8 verified, 1 errors",
+      "changed": "components/spider-storage/proofs/c6_task_control_block.rs:step (Succeed arm), is_accepted (Succeed arm)",
+      "note": "A live instance now always moves the task to Succeeded and increments successful_reports; lemma_step_preserves_c6 fails on c6_safety."
+    },
+    "M2": {
+      "result": "caught",
+      "verus": "7 verified, 2 errors",
+      "changed": "components/spider-storage/proofs/c6_task_control_block.rs:is_accepted (Register arm, the guard step evaluates)",
+      "note": "Registration is accepted for Ready, Running or any terminal state, so a terminal task becomes Running; lemma_step_preserves_c6 and lemma_terminal_rejects_registration fail."
+    },
+    "M3": {
+      "result": "caught",
+      "verus": "8 verified, 1 errors",
+      "changed": "components/spider-storage/proofs/c6_task_control_block.rs:step (Succeed arm), is_accepted (Succeed arm)",
+      "note": "Succeed(false) now reaches the state checks, decrementing only when the instance is live, so a Running task succeeds for an unknown instance; lemma_unknown_reports_are_rejected fails, including its step clause."
+    },
+    "M4": {
+      "result": "caught",
+      "verus": "8 verified, 1 errors",
+      "changed": "components/spider-storage/proofs/c6_task_control_block.rs:step (Cancel arm), is_accepted (Cancel arm)",
+      "note": "Cancel now sets Cancelled unconditionally; lemma_step_preserves_c6 fails on c6_safety."
+    },
+    "M5": {
+      "result": "not caught",
+      "verus": "9 verified, 0 errors",
+      "changed": "components/spider-storage/proofs/c6_task_control_block.rs:is_accepted (Register arm, the guard step evaluates)",
+      "note": "Registration now admits Pending and moves it to Running with one live instance, which c6_safety allows, and no lemma relates step to an allowed-edge predicate, so verification passes."
+    },
+    "M6": {
+      "result": "caught",
+      "verus": "8 verified, 1 errors",
+      "changed": "components/spider-storage/proofs/c6_task_control_block.rs:step (RemoveFromPool arm)",
+      "note": "Dropped the Running condition, so removing the last live instance moves any task to Ready; lemma_step_preserves_c6 fails on c6_safety."
+    }
+  }
+}

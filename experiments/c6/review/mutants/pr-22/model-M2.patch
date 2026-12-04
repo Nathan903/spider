@@ -1,0 +1,13 @@
+--- a/verus_c6/c6_task_state_machine.rs
++++ b/verus_c6/c6_task_state_machine.rs
+@@ -287,9 +287,7 @@
+         // `ensure_registrable` (task.rs:1005-1016), checks in order: terminal, Ready or
+         // Running, instance limit; then `add_task_instance` (task.rs:1020-1023).
+         TaskOp::RegisterInstance(id) => {
+-            if is_terminal(s.state) {
+-                Step { state: s, error: Some(StepError::TaskAlreadyTerminated) }
+-            } else if !(is_ready(s.state) || is_running(s.state)) {
++            if !(is_ready(s.state) || is_running(s.state)) && !is_terminal(s.state) {
+                 // Only `Pending` is left here (task.rs:1009-1011).
+                 Step { state: s, error: Some(StepError::TaskNotReady) }
+             } else if s.pool.len() >= s.instance_limit {

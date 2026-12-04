@@ -1,0 +1,3 @@
+$ cd /tmp/mm-25 && verus components/spider-storage/proofs/c6_task_control_block.rs --out-dir /tmp/mm25M5-y01o27k5
+verification results:: 9 verified, 0 errors
+exit status: 0

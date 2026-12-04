@@ -1,0 +1,11 @@
+--- a/components/spider-storage/verus/task_control_block_c6.rs
++++ b/components/spider-storage/verus/task_control_block_c6.rs
+@@ -540,7 +540,7 @@
+                 ==> final(self).state is Ready,
+     {
+         let existed = self.instance_pool.remove(instance_id);
+-        if existed && self.state == TaskState::Running && self.instance_pool.is_empty() {
++        if existed && self.instance_pool.is_empty() {
+             self.state = TaskState::Ready;
+         }
+         existed

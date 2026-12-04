@@ -1,0 +1,43 @@
+{
+  "pr": 23,
+  "command": "verus verification/c6_task_state_machine.rs --out-dir {T}",
+  "baseline": "15 verified, 0 errors",
+  "mutants": {
+    "M1": {
+      "result": "caught",
+      "verus": "14 verified, 1 errors",
+      "changed": "verification/c6_task_state_machine.rs:TaskControlBlockModel::succeed_task_instance",
+      "note": "Removed the terminal and Running checks from the exec body, which then fails its own ensures (edge_or_same and the TaskAlreadyTerminated clause)."
+    },
+    "M2": {
+      "result": "caught",
+      "verus": "14 verified, 1 errors",
+      "changed": "verification/c6_task_state_machine.rs:TaskControlBlockModel::ensure_registrable",
+      "note": "Replaced the terminal check plus Ready/Running check with the production M2 condition, so ensure_registrable returns Ok for a terminal task and fails its own ensures."
+    },
+    "M3": {
+      "result": "caught",
+      "verus": "14 verified, 1 errors",
+      "changed": "verification/c6_task_state_machine.rs:TaskControlBlockModel::succeed_task_instance",
+      "note": "The pool removal result is ignored, so an unknown instance reaches the state checks and the method fails its InvalidTaskInstanceId ensures."
+    },
+    "M4": {
+      "result": "caught",
+      "verus": "14 verified, 1 errors",
+      "changed": "verification/c6_task_state_machine.rs:TaskControlBlockModel::cancel_non_terminal",
+      "note": "Cancel now sets Cancelled unconditionally and fails the method's edge_or_same and terminal-finality ensures."
+    },
+    "M5": {
+      "result": "caught",
+      "verus": "14 verified, 1 errors",
+      "changed": "verification/c6_task_state_machine.rs:TaskControlBlockModel::ensure_registrable",
+      "note": "The not-ready check also accepts Pending, so ensure_registrable returns Ok for Pending and fails its Ok ensures (Ready or Running)."
+    },
+    "M6": {
+      "result": "caught",
+      "verus": "14 verified, 1 errors",
+      "changed": "verification/c6_task_state_machine.rs:TaskControlBlockModel::force_remove_task_instance",
+      "note": "Dropped the Running condition, so the method can move a terminal task to Ready and fails its edge_or_same and Ready-only-from-Running ensures."
+    }
+  }
+}

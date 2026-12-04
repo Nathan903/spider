@@ -1,0 +1,35 @@
+$ verus verification/task_state_c6/src/lib.rs --out-dir /tmp/mm-21/out-M1-4Om7
+(cwd: copy of pr-21 at /tmp/mm-21/mut/M1, model mutant M1 applied; see model-M1.patch)
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/task_state_c6/src/lib.rs:745:9
+    |
+745 | /         fn succeed_task_instance(
+746 | |             &mut self,
+747 | |             instance_id: u64,
+748 | |         ) -> (result: Result<(), TaskStateMachineError>)
+    | |_______________________________________________________^
+
+error: postcondition not satisfied
+   --> verification/task_state_c6/src/lib.rs:753:17
+    |
+753 |                 c6_step(old(self).state, final(self).state),
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+789 |             Ok(())
+    |             ------ at the end of the function body
+
+error: precondition not satisfied
+   --> verification/task_state_c6/src/lib.rs:788:13
+    |
+522 |                 c6_step(old(self).history@.last(), old(self).state),
+    |                 --------------------------------------------------- failed precondition
+...
+788 |             self.record_step();
+    |             ^^^^^^^^^^^^^^^^^^
+
+verification results:: 30 verified, 1 errors
+error: aborting due to 2 previous errors
+
+
+exit status: 1

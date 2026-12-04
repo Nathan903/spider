@@ -1,0 +1,24 @@
+$ cd /tmp/mm-17 && verus components/spider-storage/verus/c6_task_state_machine.rs --out-dir /tmp/tmp.I1sNrx0l2r
+error: postcondition not satisfied
+   --> components/spider-storage/verus/c6_task_state_machine.rs:577:9
+    |
+577 |         c6_step(view, view.apply(op)),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+580 |     broadcast use lemma_empty_remove;
+    |     --------------------------------- at the end of the function body
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/c6_task_state_machine.rs:917:13
+    |
+917 |               c6_step(old(self)@, final(self)@),
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+918 | /     {
+919 | |         self.state = TaskState::Cancelled;
+920 | |     }
+    | |_____- at the end of the function body
+
+verification results:: 58 verified, 2 errors
+error: aborting due to 2 previous errors
+
+exit status: 1

@@ -1,0 +1,4 @@
+$ verus proofs/c6.rs --rlimit 30 --out-dir /tmp/pmout-b1v3p9e7
+(cwd: copy of pr-30, mutant M6 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 10 verified, 0 errors

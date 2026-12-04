@@ -1,0 +1,11 @@
+--- a/verus_c6/c6_task_state_machine.rs
++++ b/verus_c6/c6_task_state_machine.rs
+@@ -392,7 +392,7 @@
+         // removed instance was the last live one of a `Running` task.
+         TaskOp::InstanceRemovedByPool(id) => {
+             let pool1 = s.pool.remove(id);
+-            if s.pool.contains(id) && is_running(s.state) && pool1.is_empty() {
++            if s.pool.contains(id) && pool1.is_empty() {
+                 Step {
+                     state: rebuild(s, TState::Ready, pool1, s.retry_left, s.unfinished_parents),
+                     error: None,

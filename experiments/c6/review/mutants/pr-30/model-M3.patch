@@ -1,0 +1,11 @@
+--- a/proofs/c6.rs
++++ b/proofs/c6.rs
+@@ -109,8 +109,6 @@
+ pub open spec fn succeed(m: Model, id: int, outputs_match: bool) -> (Model, bool) {
+     if !outputs_match {
+         (m, false)
+-    } else if !m.live_instances.contains(id) {
+-        (m, false)
+     } else {
+         let without_id = Model { live_instances: m.live_instances.remove(id), ..m };
+         if terminal(m.state) {

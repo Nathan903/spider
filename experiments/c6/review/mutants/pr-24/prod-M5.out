@@ -1,0 +1,4 @@
+$ verus verification/c6.rs --out-dir /tmp/pmout-am9ej618
+(cwd: copy of pr-24, mutant M5 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 12 verified, 0 errors

@@ -1,0 +1,27 @@
+--- a/verification/c6_task_state_machine.rs
++++ b/verification/c6_task_state_machine.rs
+@@ -180,9 +180,7 @@
+ pub open spec fn step_base(pre: BaseModel, op: TaskOp) -> (BaseModel, StepOutcome) {
+     match op {
+         TaskOp::Register(instance_id) => {
+-            if state_is_terminal(pre.state) {
+-                (pre, StepOutcome::Stale(StaleStateError::TaskAlreadyTerminated(pre.state)))
+-            } else if state_is_pending(pre.state) {
++            if state_is_pending(pre.state) {
+                 (pre, StepOutcome::Internal(InternalError::TaskNotReady))
+             } else if pre.pool.len() >= pre.max_instances {
+                 (pre, StepOutcome::Stale(StaleStateError::TaskInstanceLimitExceeded))
+@@ -671,12 +669,7 @@
+             !state_is_terminal(self.state) && state_is_ready_or_running(self.state)
+                 && !pool_is_full(&self.instance_pool) ==> result == Result::<(), CacheError>::Ok(()),
+     {
+-        if self.state.is_terminal() {
+-            return Result::Err(CacheError::StaleState(StaleStateError::TaskAlreadyTerminated(
+-                self.state,
+-            )));
+-        }
+-        if !matches!(self.state, TaskState::Ready | TaskState::Running) {
++        if !matches!(self.state, TaskState::Ready | TaskState::Running) && !self.state.is_terminal() {
+             return Result::Err(CacheError::Internal(InternalError::TaskNotReady));
+         }
+         if self.instance_pool.is_full() {

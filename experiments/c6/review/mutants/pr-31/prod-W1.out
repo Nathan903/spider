@@ -1,0 +1,4 @@
+$ python3 proofs/c6/verify.py
+(cwd: copy of pr-31, mutant W1 applied to components/spider-storage/src/cache/task.rs)
+
+C6 source correspondence check failed: unverified task.rs source changed; review correspondence and update SOURCE_REMAINDER_SHA256 to ee8873ad523d80e47820fff58174a2d534dc71265e11c4d89205f56191d3df6d

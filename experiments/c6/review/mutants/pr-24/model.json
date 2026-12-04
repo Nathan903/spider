@@ -1,0 +1,43 @@
+{
+  "pr": 24,
+  "command": "verus verification/c6.rs --out-dir {T}",
+  "baseline": "12 verified, 0 errors",
+  "mutants": {
+    "M1": {
+      "result": "caught",
+      "verus": "10 verified, 2 errors",
+      "changed": "verification/c6.rs:apply (Succeed arm), success_allowed",
+      "note": "A known instance now always moves the task to Succeeded and increments the success count; step_preserves_c6 (c6_invariant and implemented_edge) and succeeded_task_rejects_straggler fail, and the apply-driven clauses fail independently of the success_allowed edit."
+    },
+    "M2": {
+      "result": "caught",
+      "verus": "9 verified, 3 errors",
+      "changed": "verification/c6.rs:registration_allowed",
+      "note": "The registration guard that apply evaluates now also admits terminal states (it is the model of ensure_registrable, not an edge predicate); step_preserves_c6, succeeded_task_rejects_straggler and terminal_task_rejects_registration fail."
+    },
+    "M3": {
+      "result": "caught",
+      "verus": "11 verified, 1 errors",
+      "changed": "verification/c6.rs:apply (Succeed arm), success_allowed",
+      "note": "Removed the pool-membership check, so an unknown instance succeeds a Running task; unknown_instance_report_is_rejected fails, including its apply-driven state clause."
+    },
+    "M4": {
+      "result": "caught",
+      "verus": "11 verified, 1 errors",
+      "changed": "verification/c6.rs:apply (Cancel arm)",
+      "note": "Cancel now sets Cancelled unconditionally; step_preserves_c6 fails."
+    },
+    "M5": {
+      "result": "caught",
+      "verus": "11 verified, 1 errors",
+      "changed": "verification/c6.rs:registration_allowed",
+      "note": "The registration guard now also admits Pending, so Register moves Pending to Running; step_preserves_c6 fails on implemented_edge."
+    },
+    "M6": {
+      "result": "caught",
+      "verus": "11 verified, 1 errors",
+      "changed": "verification/c6.rs:apply (RemoveInstance arm)",
+      "note": "Dropped the Running condition, so emptying the pool moves any task to Ready; step_preserves_c6 fails."
+    }
+  }
+}

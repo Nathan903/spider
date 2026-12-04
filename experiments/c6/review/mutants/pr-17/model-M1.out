@@ -1,0 +1,62 @@
+$ cd /tmp/mm-17 && verus components/spider-storage/verus/c6_task_state_machine.rs --out-dir /tmp/tmp.vqHaA2ns1d
+error: postcondition not satisfied
+   --> components/spider-storage/verus/c6_task_state_machine.rs:581:9
+    |
+581 |         c6_step(view, view.apply(op)),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+584 |     broadcast use lemma_empty_remove;
+    |     --------------------------------- at the end of the function body
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> components/spider-storage/verus/c6_task_state_machine.rs:601:1
+    |
+601 | pub proof fn lemma_one_success(view: TaskView, op: Op)
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/c6_task_state_machine.rs:603:9
+    |
+601 | pub proof fn lemma_one_success(view: TaskView, op: Op)
+    | ------------------------------------------------------ at the end of the function body
+602 |     ensures
+603 |         view.accepts_success(op) ==> view.state is Running && view.apply(op).state is Succeeded,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/c6_task_state_machine.rs:607:9
+    |
+601 | pub proof fn lemma_one_success(view: TaskView, op: Op)
+    | ------------------------------------------------------ at the end of the function body
+...
+607 |         view.state is Succeeded ==> !view.accepts_success(op),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> components/spider-storage/verus/c6_task_state_machine.rs:819:5
+    |
+819 |     fn succeed_task_instance(&mut self, instance_id: TaskInstanceId) -> (r: Result<(), CacheError>)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/c6_task_state_machine.rs:823:13
+    |
+823 |             r == old(self)@.report_check(instance_id),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+835 |         Ok(())
+    |         ------ at the end of the function body
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/c6_task_state_machine.rs:826:13
+    |
+826 |             c6_step(old(self)@, final(self)@),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+835 |         Ok(())
+    |         ------ at the end of the function body
+
+verification results:: 57 verified, 3 errors
+error: aborting due to 5 previous errors
+
+exit status: 1

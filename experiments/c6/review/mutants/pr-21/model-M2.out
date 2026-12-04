@@ -1,0 +1,35 @@
+$ verus verification/task_state_c6/src/lib.rs --out-dir /tmp/mm-21/out-M2-3Bcc
+(cwd: copy of pr-21 at /tmp/mm-21/mut/M2, model mutant M2 applied; see model-M2.patch)
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/task_state_c6/src/lib.rs:558:9
+    |
+558 |         fn ensure_registrable(&self) -> (result: Result<(), TaskStateMachineError>)
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> verification/task_state_c6/src/lib.rs:561:17
+    |
+561 | /                 result matches Ok(_) <==> (!st_is_terminal(self.state) && (self.state
+562 | |                     == TaskState::Ready || self.state == TaskState::Running) && self.live@.len()
+563 | |                     < self.max_instances),
+    | |_________________________________________^ failed this postcondition
+...
+578 |               Ok(())
+    |               ------ at the end of the function body
+
+error: postcondition not satisfied
+   --> verification/task_state_c6/src/lib.rs:564:17
+    |
+564 | /                 st_is_terminal(self.state) ==> result
+565 | |                     == Err::<(), TaskStateMachineError>(TaskStateMachineError::AlreadyTerminal),
+    | |_______________________________________________________________________________________________^ failed this postcondition
+...
+576 |                   return Err(TaskStateMachineError::InstanceLimitExceeded);
+    |                   -------------------------------------------------------- at this exit
+
+verification results:: 30 verified, 1 errors
+error: aborting due to 2 previous errors
+
+
+exit status: 1

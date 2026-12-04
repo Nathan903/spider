@@ -1,0 +1,20 @@
+--- a/components/spider-storage/verus/c6_task_state_machine.rs
++++ b/components/spider-storage/verus/c6_task_state_machine.rs
+@@ -474,7 +474,7 @@
+     pub open spec fn force_remove(self, instance_id: TaskInstanceId) -> TaskView {
+         let live = self.live.remove(instance_id);
+         TaskView {
+-            state: if self.live.contains(instance_id) && self.state is Running && live.is_empty() {
++            state: if self.live.contains(instance_id) && live.is_empty() {
+                 TaskState::Ready
+             } else {
+                 self.state
+@@ -905,7 +905,7 @@
+             broadcast use lemma_empty_remove;
+         }
+         let existed = self.instance_pool.remove(instance_id);
+-        if existed && self.state == TaskState::Running && self.instance_pool.is_empty() {
++        if existed && self.instance_pool.is_empty() {
+             self.state = TaskState::Ready;
+         }
+         existed

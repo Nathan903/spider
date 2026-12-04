@@ -1,0 +1,20 @@
+--- a/verification/c6_task_state_machine.rs
++++ b/verification/c6_task_state_machine.rs
+@@ -182,8 +182,6 @@
+         TaskOp::Register(instance_id) => {
+             if state_is_terminal(pre.state) {
+                 (pre, StepOutcome::Stale(StaleStateError::TaskAlreadyTerminated(pre.state)))
+-            } else if state_is_pending(pre.state) {
+-                (pre, StepOutcome::Internal(InternalError::TaskNotReady))
+             } else if pre.pool.len() >= pre.max_instances {
+                 (pre, StepOutcome::Stale(StaleStateError::TaskInstanceLimitExceeded))
+             } else {
+@@ -676,7 +674,7 @@
+                 self.state,
+             )));
+         }
+-        if !matches!(self.state, TaskState::Ready | TaskState::Running) {
++        if !matches!(self.state, TaskState::Pending | TaskState::Ready | TaskState::Running) {
+             return Result::Err(CacheError::Internal(InternalError::TaskNotReady));
+         }
+         if self.instance_pool.is_full() {

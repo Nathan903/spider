@@ -1,0 +1,30 @@
+--- a/components/spider-storage/proofs/c6_task_control_block.rs
++++ b/components/spider-storage/proofs/c6_task_control_block.rs
+@@ -71,7 +71,7 @@
+         Operation::RemoveFromPool(instance_is_live) => {
+             instance_is_live && model.live_instances > 0
+         }
+-        Operation::Cancel => !is_terminal(model.state),
++        Operation::Cancel => true,
+     }
+ }
+ 
+@@ -167,14 +167,10 @@
+             }
+         }
+         Operation::Cancel => {
+-            if is_terminal(model.state) {
+-                model
+-            } else {
+-                TaskModel {
+-                    state: TaskState::Cancelled,
+-                    live_instances: model.live_instances,
+-                    successful_reports: model.successful_reports,
+-                }
++            TaskModel {
++                state: TaskState::Cancelled,
++                live_instances: model.live_instances,
++                successful_reports: model.successful_reports,
+             }
+         }
+     }

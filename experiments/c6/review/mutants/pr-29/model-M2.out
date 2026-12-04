@@ -1,0 +1,29 @@
+$ cd /tmp/mm-29 && verus --crate-type=lib components/spider-storage/verus/task_state_machine.rs --out-dir /tmp/tmp.oQ8bG4xwyi
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> components/spider-storage/verus/task_state_machine.rs:411:5
+    |
+411 |     fn ensure_registrable(&self) -> (result: Result<(), TaskError>)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/task_state_machine.rs:413:13
+    |
+413 |             result.is_ok() ==> !self.state.is_terminal_spec(),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+429 |         Ok(())
+    |         ------ at the end of the function body
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/task_state_machine.rs:415:13
+    |
+415 |             result.is_ok() ==> (self.state == TaskState::Ready || self.state == TaskState::Running),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+429 |         Ok(())
+    |         ------ at the end of the function body
+
+verification results:: 20 verified, 1 errors
+error: aborting due to 2 previous errors
+
+exit=1

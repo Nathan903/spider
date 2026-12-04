@@ -1,0 +1,13 @@
+--- a/verification/verus/c6_task_state_machine.rs
++++ b/verification/verus/c6_task_state_machine.rs
+@@ -323,9 +323,7 @@
+             terminal(old(self).state) ==> final(self).state == old(self).state,
+             !terminal(old(self).state) ==> final(self).state is Cancelled,
+     {
+-        if !self.state.is_terminal() {
+-            self.state = TaskState::Cancelled;
+-        }
++        self.state = TaskState::Cancelled;
+     }
+ }
+ 

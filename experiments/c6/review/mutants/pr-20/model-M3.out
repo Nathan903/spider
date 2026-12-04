@@ -1,0 +1,63 @@
+$ verus verification/c6_task_state_machine.rs --out-dir /tmp/mm-20/out-M3-pUJ9
+(cwd: copy of pr-20 at /tmp/mm-20/mut/M3, model mutant M3 applied; see model-M3.patch)
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+    --> verification/c6_task_state_machine.rs:1092:1
+     |
+1092 | pub proof fn lemma_unknown_instance_rejected(pre: TaskModel, instance_id: u64)
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+    --> verification/c6_task_state_machine.rs:1109:9
+     |
+1092 | pub proof fn lemma_unknown_instance_rejected(pre: TaskModel, instance_id: u64)
+     | ------------------------------------------------------------------------------ at the end of the function body
+...
+1109 |         step(pre, TaskOp::Succeed(instance_id)).0 == pre,
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+    --> verification/c6_task_state_machine.rs:1100:9
+     |
+1092 |   pub proof fn lemma_unknown_instance_rejected(pre: TaskModel, instance_id: u64)
+     |   ------------------------------------------------------------------------------ at the end of the function body
+...
+1100 | /         matches!(
+1101 | |             step(pre, TaskOp::Succeed(instance_id)).1,
+1102 | |             StepOutcome::Stale(StaleStateError::InvalidTaskInstanceId),
+1103 | |         ),
+     | |_________^ failed this postcondition
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+    --> verification/c6_task_state_machine.rs:1116:1
+     |
+1116 | pub proof fn lemma_duplicate_report_rejected(pre: TaskModel, instance_id: u64)
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+    --> verification/c6_task_state_machine.rs:1121:9
+     |
+1116 |   pub proof fn lemma_duplicate_report_rejected(pre: TaskModel, instance_id: u64)
+     |   ------------------------------------------------------------------------------ at the end of the function body
+...
+1121 | /         step(step(pre, TaskOp::Succeed(instance_id)).0, TaskOp::Succeed(instance_id)).0
+1122 | |             == step(pre, TaskOp::Succeed(instance_id)).0,
+     | |________________________________________________________^ failed this postcondition
+
+error: postcondition not satisfied
+    --> verification/c6_task_state_machine.rs:1123:9
+     |
+1116 |   pub proof fn lemma_duplicate_report_rejected(pre: TaskModel, instance_id: u64)
+     |   ------------------------------------------------------------------------------ at the end of the function body
+...
+1123 | /         matches!(
+1124 | |             step(step(pre, TaskOp::Succeed(instance_id)).0, TaskOp::Succeed(instance_id)).1,
+1125 | |             StepOutcome::Stale(StaleStateError::InvalidTaskInstanceId),
+1126 | |         ),
+     | |_________^ failed this postcondition
+
+verification results:: 36 verified, 2 errors
+error: aborting due to 4 previous errors
+
+
+exit status: 1

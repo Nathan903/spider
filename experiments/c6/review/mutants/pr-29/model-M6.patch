@@ -1,0 +1,11 @@
+--- a/components/spider-storage/verus/task_state_machine.rs
++++ b/components/spider-storage/verus/task_state_machine.rs
+@@ -660,7 +660,7 @@
+             final(self).invariant(),
+     {
+         let existed = self.instance_pool.remove(instance_id);
+-        if existed && self.state == TaskState::Running && self.instance_pool.is_empty() {
++        if existed && self.instance_pool.is_empty() {
+             self.state = TaskState::Ready;
+         }
+         existed

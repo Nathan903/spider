@@ -1,0 +1,13 @@
+--- a/verification/c6_task_state_machine.rs
++++ b/verification/c6_task_state_machine.rs
+@@ -325,9 +325,7 @@
+                 &&& final(self).state == TaskState::Succeeded
+             },
+     {
+-        if !self.instance_pool.remove(&instance_id) {
+-            return Err(TaskError::InvalidTaskInstanceId);
+-        }
++        self.instance_pool.remove(&instance_id);
+         if self.state.is_terminal_exec() {
+             return Err(TaskError::TaskAlreadyTerminated);
+         }

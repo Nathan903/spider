@@ -1,0 +1,13 @@
+--- a/components/spider-storage/verus/task_state_machine.rs
++++ b/components/spider-storage/verus/task_state_machine.rs
+@@ -538,9 +538,7 @@
+             final(self).success_count@ <= 1,
+             final(self).invariant(),
+     {
+-        if !self.instance_pool.remove(instance_id) {
+-            return Err(TaskError::InvalidTaskInstanceId);
+-        }
++        self.instance_pool.remove(instance_id);
+         if self.state.is_terminal() {
+             return Err(TaskError::TaskAlreadyTerminated);
+         }

@@ -1,0 +1,4 @@
+$ verus components/spider-storage/proofs/c6_task_control_block.rs --out-dir /tmp/pmout-ccn6hhgm
+(cwd: copy of pr-25, mutant baseline applied to None)
+
+verification results:: 9 verified, 0 errors

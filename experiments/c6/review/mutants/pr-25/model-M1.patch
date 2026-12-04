@@ -1,0 +1,37 @@
+--- a/components/spider-storage/proofs/c6_task_control_block.rs
++++ b/components/spider-storage/proofs/c6_task_control_block.rs
+@@ -65,7 +65,10 @@
+             !is_terminal(model.state)
+                 && (model.state == TaskState::Ready || model.state == TaskState::Running)
+         }
+-        Operation::Succeed(instance_is_live) | Operation::Fail(instance_is_live, _) => {
++        Operation::Succeed(instance_is_live) => {
++            instance_is_live && model.live_instances > 0
++        }
++        Operation::Fail(instance_is_live, _) => {
+             instance_is_live && model.live_instances > 0 && model.state == TaskState::Running
+         }
+         Operation::RemoveFromPool(instance_is_live) => {
+@@ -105,18 +108,10 @@
+                 model
+             } else {
+                 let remaining_instances = (model.live_instances - 1) as nat;
+-                if model.state != TaskState::Running {
+-                    TaskModel {
+-                        state: model.state,
+-                        live_instances: remaining_instances,
+-                        successful_reports: model.successful_reports,
+-                    }
+-                } else {
+-                    TaskModel {
+-                        state: TaskState::Succeeded,
+-                        live_instances: remaining_instances,
+-                        successful_reports: model.successful_reports + 1,
+-                    }
++                TaskModel {
++                    state: TaskState::Succeeded,
++                    live_instances: remaining_instances,
++                    successful_reports: model.successful_reports + 1,
+                 }
+             }
+         }

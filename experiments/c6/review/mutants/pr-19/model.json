@@ -1,0 +1,43 @@
+{
+  "pr": 19,
+  "command": "cd verus/c6 && cargo-verus build",
+  "baseline": "41 verified, 0 errors",
+  "mutants": {
+    "M1": {
+      "result": "caught",
+      "verus": "38 verified, 3 errors",
+      "changed": "verus/c6/src/lib.rs:step (Op::Succeed arm), TaskControlBlockBase::succeed_task_instance",
+      "note": "step_edge_valid and step_terminal_absorbing fail because a non-Running task, terminal ones included, with a live instance moves to Succeeded, and succeed_task_instance's ensures fail."
+    },
+    "M2": {
+      "result": "caught",
+      "verus": "37 verified, 4 errors",
+      "changed": "verus/c6/src/lib.rs:step (Op::Register arm), TaskControlBlockBase::ensure_registrable",
+      "note": "step_edge_valid and step_terminal_absorbing fail because a terminal task moves to Running, and the ensures of ensure_registrable and register_task_instance fail."
+    },
+    "M3": {
+      "result": "caught",
+      "verus": "38 verified, 3 errors",
+      "changed": "verus/c6/src/lib.rs:step (Op::Succeed arm), TaskControlBlockBase::succeed_task_instance",
+      "note": "step_edge_valid fails, succeed_task_instance's ensures fail, and scenario_unknown_instance_is_rejected fails because an unknown instance succeeds a Running task."
+    },
+    "M4": {
+      "result": "caught",
+      "verus": "39 verified, 2 errors",
+      "changed": "verus/c6/src/lib.rs:step (Op::Cancel arm), TaskControlBlockBase::cancel_non_terminal",
+      "note": "step_edge_valid and step_terminal_absorbing fail because a terminal task moves to Cancelled."
+    },
+    "M5": {
+      "result": "caught",
+      "verus": "38 verified, 3 errors",
+      "changed": "verus/c6/src/lib.rs:step (Op::Register arm), TaskControlBlockBase::ensure_registrable",
+      "note": "step_edge_valid fails because registration moves Pending to Running, and the ensures of ensure_registrable and register_task_instance fail."
+    },
+    "M6": {
+      "result": "caught",
+      "verus": "38 verified, 3 errors",
+      "changed": "verus/c6/src/lib.rs:step (Op::ForceRemove arm), TaskControlBlockBase::force_remove_task_instance",
+      "note": "step_preserves_inv, step_edge_valid and step_terminal_absorbing fail because a terminal task whose last instance is removed moves to Ready."
+    }
+  }
+}

@@ -1,0 +1,30 @@
+$ cd /tmp/mm-29 && verus --crate-type=lib components/spider-storage/verus/task_state_machine.rs --out-dir /tmp/tmp.sn17M042AV
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> components/spider-storage/verus/task_state_machine.rs:636:5
+    |
+636 |     pub fn force_remove_task_instance(&mut self, instance_id: u64) -> (result: bool)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/task_state_machine.rs:641:13
+    |
+641 | /             final(self).state == old(self).state
+642 | |                 || allowed_transition(old(self).state, final(self).state),
+    | |_________________________________________________________________________^ failed this postcondition
+...
+666 |           existed
+    |           ------- at the end of the function body
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/task_state_machine.rs:643:13
+    |
+643 |             old(self).state.is_terminal_spec() ==> final(self).state == old(self).state,
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+666 |         existed
+    |         ------- at the end of the function body
+
+verification results:: 20 verified, 1 errors
+error: aborting due to 2 previous errors
+
+exit=1

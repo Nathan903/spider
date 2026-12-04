@@ -1,0 +1,62 @@
+$ cd /tmp/mm-24 && verus verification/c6.rs --out-dir /tmp/mm24M2-pa5ncqva
+verification results:: 9 verified, 3 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/c6.rs:258:7
+    |
+258 | proof fn step_preserves_c6(model: TaskModel, action: Action)
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> verification/c6.rs:261:9
+    |
+261 |         c6_invariant(apply(model, action)),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+265 |         Action::ParentsCompleted => {},
+    |         ------------------------ at the end of the function body
+
+error: postcondition not satisfied
+   --> verification/c6.rs:262:9
+    |
+262 |         implemented_edge(model.state, apply(model, action).state),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+265 |         Action::ParentsCompleted => {},
+    |         ------------------------ at the end of the function body
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/c6.rs:292:7
+    |
+292 | proof fn terminal_task_rejects_registration(model: TaskModel, instance_id: int)
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> verification/c6.rs:295:9
+    |
+292 | proof fn terminal_task_rejects_registration(model: TaskModel, instance_id: int)
+    |       ------------------------------------------------------------------------- at the end of the function body
+...
+295 |         !registration_allowed(model),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+   --> verification/c6.rs:296:9
+    |
+292 | proof fn terminal_task_rejects_registration(model: TaskModel, instance_id: int)
+    |       ------------------------------------------------------------------------- at the end of the function body
+...
+296 |         apply(model, Action::Register(instance_id)).state == model.state,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+   --> verification/c6.rs:320:9
+    |
+317 | proof fn succeeded_task_rejects_straggler(model: TaskModel, instance_id: int)
+    |       ----------------------------------------------------------------------- at the end of the function body
+...
+320 |         !registration_allowed(model),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: aborting due to 5 previous errors
+
+exit status: 1

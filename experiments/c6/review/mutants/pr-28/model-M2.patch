@@ -1,0 +1,13 @@
+--- a/verus/c6_task_state.rs
++++ b/verus/c6_task_state.rs
+@@ -124,9 +124,7 @@
+ 
+ /// Models instance registration after the input fetch has succeeded.
+ pub open spec fn register(pre: Task, instance_id: InstanceId, instance_limit: nat) -> Transition {
+-    if pre.state.is_terminal() {
+-        reject(pre, Rejection::AlreadyTerminated)
+-    } else if !matches!(pre.state, TaskState::Ready | TaskState::Running) {
++    if !matches!(pre.state, TaskState::Ready | TaskState::Running) && !pre.state.is_terminal() {
+         reject(pre, Rejection::NotReady)
+     } else if pre.live_instances.len() >= instance_limit {
+         reject(pre, Rejection::InstanceLimit)

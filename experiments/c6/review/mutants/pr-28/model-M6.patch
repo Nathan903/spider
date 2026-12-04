@@ -1,0 +1,11 @@
+--- a/verus/c6_task_state.rs
++++ b/verus/c6_task_state.rs
+@@ -202,7 +202,7 @@
+     } else {
+         let remaining = pre.live_instances.remove(instance_id);
+         accept(Task {
+-            state: if pre.state == TaskState::Running && remaining.len() == 0 {
++            state: if remaining.len() == 0 {
+                 TaskState::Ready
+             } else {
+                 pre.state

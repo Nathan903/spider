@@ -1,0 +1,46 @@
+$ python3 tools/verus/c6/verify.py
+(cwd: copy of pr-26, mutant M3 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 34 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> /tmp/spider-c6-5481n6lw/c6.rs:396:5
+    |
+396 |     fn succeed_task_instance(&mut self, instance_id: TaskInstanceId) -> Result<(), CacheError> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> /tmp/spider-c6-5481n6lw/c6.rs:390:9
+    |
+390 |         result == old(self).report_check(instance_id),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+402 |             return Err(InternalError::TaskNotRunning.into());
+    |             ------------------------------------------------ at this exit
+
+error: postcondition not satisfied
+   --> /tmp/spider-c6-5481n6lw/c6.rs:390:9
+    |
+390 |           result == old(self).report_check(instance_id),
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+396 |       fn succeed_task_instance(&mut self, instance_id: TaskInstanceId) -> Result<(), CacheError> {
+    |  ________________________________________________________________________________________________-
+397 | |         self.instance_pool.remove(instance_id);
+398 | |         if self.state.is_terminal() {
+399 | |             return Err(StaleStateError::TaskAlreadyTerminated(self.state.clone()).into());
+...   |
+405 | |         Ok(())
+406 | |     }
+    | |_____- at the end of the function body
+
+error: postcondition not satisfied
+   --> /tmp/spider-c6-5481n6lw/c6.rs:390:9
+    |
+390 |         result == old(self).report_check(instance_id),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+399 |             return Err(StaleStateError::TaskAlreadyTerminated(self.state.clone()).into());
+    |             ----------------------------------------------------------------------------- at this exit
+
+error: aborting due to 3 previous errors
+

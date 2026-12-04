@@ -1,0 +1,14 @@
+$ cd /tmp/mm-24 && verus verification/c6.rs --out-dir /tmp/mm24M5-j9dxbs89
+verification results:: 11 verified, 1 errors
+error: postcondition not satisfied
+   --> verification/c6.rs:262:9
+    |
+262 |         implemented_edge(model.state, apply(model, action).state),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+265 |         Action::ParentsCompleted => {},
+    |         ------------------------ at the end of the function body
+
+error: aborting due to 1 previous error
+
+exit status: 1

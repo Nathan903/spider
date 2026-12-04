@@ -1,0 +1,67 @@
+$ verus verification/c6_task_state_machine.rs --out-dir /tmp/mm-20/out-M1-E08R
+(cwd: copy of pr-20 at /tmp/mm-20/mut/M1, model mutant M1 applied; see model-M1.patch)
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:952:9
+    |
+952 |         allowed_edge(pre.base.state, step(pre, op).0.base.state),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+955 |         TaskOp::Register(_) => {},
+    |         ------------------- at the end of the function body
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:970:9
+    |
+970 |         step(pre, op).0.base.state == pre.base.state,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+973 |         TaskOp::Register(_) => {},
+    |         ------------------- at the end of the function body
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:986:9
+    |
+984 |   pub proof fn lemma_succeed_outcome(pre: TaskModel, instance_id: u64)
+    |   -------------------------------------------------------------------- at the end of the function body
+985 |       ensures
+986 | /         matches!(step(pre, TaskOp::Succeed(instance_id)).1, StepOutcome::Ok) ==> {
+987 | |             &&& pre.base.state == TaskState::Running
+988 | |             &&& step(pre, TaskOp::Succeed(instance_id)).0.base.state == TaskState::Succeeded
+989 | |             &&& step(pre, TaskOp::Succeed(instance_id)).0.base.pool
+990 | |                 == pre.base.pool.remove(instance_id)
+991 | |         },
+    | |_________^ failed this postcondition
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+    --> verification/c6_task_state_machine.rs:1056:1
+     |
+1056 | pub proof fn lemma_terminal_rejects_report(pre: TaskModel, instance_id: u64)
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+    --> verification/c6_task_state_machine.rs:1073:9
+     |
+1056 | pub proof fn lemma_terminal_rejects_report(pre: TaskModel, instance_id: u64)
+     | ---------------------------------------------------------------------------- at the end of the function body
+...
+1073 |         step(pre, TaskOp::Succeed(instance_id)).0.base.state == pre.base.state,
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+    --> verification/c6_task_state_machine.rs:1065:9
+     |
+1056 |   pub proof fn lemma_terminal_rejects_report(pre: TaskModel, instance_id: u64)
+     |   ---------------------------------------------------------------------------- at the end of the function body
+...
+1065 | /         matches!(
+1066 | |             step(pre, TaskOp::Succeed(instance_id)).1,
+1067 | |             StepOutcome::Stale(StaleStateError::TaskAlreadyTerminated(_)),
+1068 | |         ),
+     | |_________^ failed this postcondition
+
+verification results:: 34 verified, 4 errors
+error: aborting due to 5 previous errors
+
+
+exit status: 1

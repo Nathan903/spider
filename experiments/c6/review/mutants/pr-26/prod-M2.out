@@ -1,0 +1,30 @@
+$ python3 tools/verus/c6/verify.py
+(cwd: copy of pr-26, mutant M2 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 34 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> /tmp/spider-c6-ndnvykev/c6.rs:342:5
+    |
+342 |     fn ensure_registrable(&self) -> Result<(), CacheError> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> /tmp/spider-c6-ndnvykev/c6.rs:341:36
+    |
+341 |     #[verus_spec(result => ensures result == self.registration_check())]
+    |                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+347 |             return Err(StaleStateError::TaskInstanceLimitExceeded.into());
+    |             ------------------------------------------------------------- at this exit
+
+error: postcondition not satisfied
+   --> /tmp/spider-c6-ndnvykev/c6.rs:341:36
+    |
+341 |     #[verus_spec(result => ensures result == self.registration_check())]
+    |                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+349 |         Ok(())
+    |         ------ at the end of the function body
+
+error: aborting due to 2 previous errors
+

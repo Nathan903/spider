@@ -1,0 +1,11 @@
+--- a/proofs/c6.rs
++++ b/proofs/c6.rs
+@@ -158,7 +158,7 @@
+ pub open spec fn force_remove(m: Model, id: int) -> (Model, bool) {
+     let existed = m.live_instances.contains(id);
+     let without_id = Model { live_instances: m.live_instances.remove(id), ..m };
+-    if existed && m.state == TaskState::Running && without_id.live_instances.is_empty() {
++    if existed && without_id.live_instances.is_empty() {
+         (Model { state: TaskState::Ready, ..without_id }, true)
+     } else {
+         (without_id, existed)

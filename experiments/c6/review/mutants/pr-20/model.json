@@ -1,0 +1,43 @@
+{
+  "pr": 20,
+  "command": "verus verification/c6_task_state_machine.rs --out-dir {T}",
+  "baseline": "38 verified, 0 errors",
+  "mutants": {
+    "M1": {
+      "result": "caught",
+      "verus": "34 verified, 4 errors",
+      "changed": "verification/c6_task_state_machine.rs:step_base (TaskOp::Succeed arm), TaskControlBlockBase::succeed_task_instance",
+      "note": "lemma_step_allowed_edge, lemma_step_terminal_state, lemma_succeed_outcome and lemma_terminal_rejects_report fail because a non-Running or terminal task can succeed."
+    },
+    "M2": {
+      "result": "caught",
+      "verus": "32 verified, 6 errors",
+      "changed": "verification/c6_task_state_machine.rs:step_base (TaskOp::Register arm), TaskControlBlockBase::ensure_registrable",
+      "note": "lemma_step_allowed_edge, lemma_step_terminal_state, lemma_terminal_rejects_registration and lemma_step_preserves_wf fail, as do the ensures of ensure_registrable and register_task_instance."
+    },
+    "M3": {
+      "result": "caught",
+      "verus": "36 verified, 2 errors",
+      "changed": "verification/c6_task_state_machine.rs:step_base (TaskOp::Succeed arm), TaskControlBlockBase::succeed_task_instance",
+      "note": "lemma_unknown_instance_rejected and lemma_duplicate_report_rejected fail because an unknown instance succeeds a Running task."
+    },
+    "M4": {
+      "result": "caught",
+      "verus": "36 verified, 2 errors",
+      "changed": "verification/c6_task_state_machine.rs:step_base (TaskOp::Cancel arm), TaskControlBlockBase::cancel_non_terminal",
+      "note": "lemma_step_allowed_edge and lemma_step_terminal_state fail because a terminal task moves to Cancelled."
+    },
+    "M5": {
+      "result": "caught",
+      "verus": "34 verified, 4 errors",
+      "changed": "verification/c6_task_state_machine.rs:step_base (TaskOp::Register arm), TaskControlBlockBase::ensure_registrable",
+      "note": "lemma_step_allowed_edge and lemma_step_preserves_wf fail on the Pending -> Running edge, as do the ensures of ensure_registrable and register_task_instance."
+    },
+    "M6": {
+      "result": "caught",
+      "verus": "35 verified, 3 errors",
+      "changed": "verification/c6_task_state_machine.rs:step_base (TaskOp::ForceRemove arm), TaskControlBlockBase::force_remove_task_instance",
+      "note": "lemma_step_allowed_edge, lemma_step_terminal_state and lemma_step_preserves_wf fail because a terminal task moves to Ready."
+    }
+  }
+}

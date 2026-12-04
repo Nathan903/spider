@@ -1,0 +1,14 @@
+--- a/verification/c6_task_state_machine.rs
++++ b/verification/c6_task_state_machine.rs
+@@ -248,10 +248,7 @@
+                 },
+             },
+     {
+-        if self.state.is_terminal_exec() {
+-            return Err(TaskError::TaskAlreadyTerminated);
+-        }
+-        if !matches!(self.state, TaskState::Ready | TaskState::Running) {
++        if !matches!(self.state, TaskState::Ready | TaskState::Running) && !self.state.is_terminal_exec() {
+             return Err(TaskError::TaskNotReady);
+         }
+         if self.instance_pool.len() >= self.max_num_instances {

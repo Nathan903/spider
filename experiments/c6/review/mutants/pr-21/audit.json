@@ -1,0 +1,72 @@
+{
+ "baseline": {
+  "result": "passes",
+  "verus": [
+   [
+    "31",
+    "0"
+   ]
+  ],
+  "exit": 0
+ },
+ "M1": {
+  "result": "caught",
+  "verus": [
+   [
+    "30",
+    "1"
+   ]
+  ],
+  "exit": 1
+ },
+ "M2": {
+  "result": "caught",
+  "verus": [
+   [
+    "30",
+    "1"
+   ]
+  ],
+  "exit": 1
+ },
+ "M3": {
+  "result": "caught",
+  "verus": [
+   [
+    "30",
+    "1"
+   ]
+  ],
+  "exit": 1
+ },
+ "M4": {
+  "result": "caught",
+  "verus": [
+   [
+    "30",
+    "1"
+   ]
+  ],
+  "exit": 1
+ },
+ "M5": {
+  "result": "caught",
+  "verus": [
+   [
+    "30",
+    "1"
+   ]
+  ],
+  "exit": 1
+ },
+ "M6": {
+  "result": "caught",
+  "verus": [
+   [
+    "30",
+    "1"
+   ]
+  ],
+  "exit": 1
+ }
+}

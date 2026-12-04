@@ -1,0 +1,15 @@
+{
+ "01a23cc5-0f1d-7603-b177-3fdcd29a046b": {
+  "thread_source": "user",
+  "source": "cli",
+  "usage": {
+   "input_tokens": 15877589,
+   "cached_input_tokens": 15712512,
+   "cache_write_input_tokens": 0,
+   "output_tokens": 65984,
+   "reasoning_output_tokens": 31867,
+   "total_tokens": 15943573
+  },
+  "turns": 2
+ }
+}

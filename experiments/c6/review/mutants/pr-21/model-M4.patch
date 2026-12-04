@@ -1,0 +1,13 @@
+--- a/verification/task_state_c6/src/lib.rs
++++ b/verification/task_state_c6/src/lib.rs
+@@ -949,9 +949,7 @@
+                 final(self).retries_left == old(self).retries_left,
+                 final(self).num_unfinished_parents == old(self).num_unfinished_parents,
+         {
+-            if !is_terminal(&self.state) {
+-                self.state = TaskState::Cancelled;
+-            }
++            self.state = TaskState::Cancelled;
+             self.record_step();
+         }
+ 

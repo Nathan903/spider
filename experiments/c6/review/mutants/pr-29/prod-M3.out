@@ -1,0 +1,4 @@
+$ verus --crate-type=lib components/spider-storage/verus/task_state_machine.rs --out-dir /tmp/pmout-0wfh_d19
+(cwd: copy of pr-29, mutant M3 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 21 verified, 0 errors

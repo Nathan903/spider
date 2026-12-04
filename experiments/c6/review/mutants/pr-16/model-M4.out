@@ -1,0 +1,33 @@
+$ cd /tmp/mm-16 && verus --crate-type=lib --out-dir /tmp/tmp.OamHhXiKac components/spider-storage/verus/task_control_block_c6.rs
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> components/spider-storage/verus/task_control_block_c6.rs:550:5
+    |
+550 |     fn cancel_non_terminal(&mut self)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/task_control_block_c6.rs:554:13
+    |
+554 |               final(self).other_op(*old(self)),
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+557 | /     {
+558 | |         self.state = TaskState::Cancelled;
+559 | |     }
+    | |_____- at the end of the function body
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/task_control_block_c6.rs:555:13
+    |
+555 |               old(self).state.is_terminal() ==> final(self).same_as(*old(self)),
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+556 |               !old(self).state.is_terminal() ==> final(self).state is Cancelled,
+557 | /     {
+558 | |         self.state = TaskState::Cancelled;
+559 | |     }
+    | |_____- at the end of the function body
+
+verification results:: 40 verified, 1 errors
+error: aborting due to 2 previous errors
+
+exit status: 1

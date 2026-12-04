@@ -1,0 +1,29 @@
+$ cd /tmp/mm-30 && verus proofs/c6.rs --rlimit 30 --out-dir /tmp/tmp.7EyBinBCkJ
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> proofs/c6.rs:217:1
+    |
+217 | pub proof fn succeed_preserves_c6(m: Model, id: int, outputs_match: bool)
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> proofs/c6.rs:222:9
+    |
+217 | pub proof fn succeed_preserves_c6(m: Model, id: int, outputs_match: bool)
+    | ------------------------------------------------------------------------- at the end of the function body
+...
+222 |         !m.live_instances.contains(id) ==> !succeed(m, id, outputs_match).1,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+   --> proofs/c6.rs:223:9
+    |
+217 | pub proof fn succeed_preserves_c6(m: Model, id: int, outputs_match: bool)
+    | ------------------------------------------------------------------------- at the end of the function body
+...
+223 |         !m.live_instances.contains(id) ==> succeed(m, id, outputs_match).0.state == m.state,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+verification results:: 9 verified, 1 errors
+error: aborting due to 2 previous errors
+
+exit=1

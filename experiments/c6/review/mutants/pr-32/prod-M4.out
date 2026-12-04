@@ -1,0 +1,37 @@
+$ python3 components/spider-storage/verification/c6/verify.py
+(cwd: copy of pr-32, mutant M4 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 33 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> /tmp/spider-c6-kez9e0it/task_state.rs:450:5
+    |
+450 |     fn cancel_non_terminal(&mut self)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> /tmp/spider-c6-kez9e0it/task_state.rs:453:13
+    |
+453 |               base_step(old(self).state, final(self).state),
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+461 | /     {
+462 | |         self.state = TaskState::Cancelled;
+463 | |     }
+    | |_____- at the end of the function body
+
+error: postcondition not satisfied
+   --> /tmp/spider-c6-kez9e0it/task_state.rs:456:13
+    |
+456 | /             final(self).state == if old(self).state.terminal() {
+457 | |                 old(self).state
+458 | |             } else {
+459 | |                 TaskState::Cancelled
+460 | |             },
+    | |_____________^ failed this postcondition
+461 | /     {
+462 | |         self.state = TaskState::Cancelled;
+463 | |     }
+    | |_____- at the end of the function body
+
+error: aborting due to 2 previous errors
+

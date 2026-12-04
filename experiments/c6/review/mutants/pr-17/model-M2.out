@@ -1,0 +1,49 @@
+$ cd /tmp/mm-17 && verus components/spider-storage/verus/c6_task_state_machine.rs --out-dir /tmp/tmp.Ux0YjcmjG8
+error: postcondition not satisfied
+   --> components/spider-storage/verus/c6_task_state_machine.rs:579:9
+    |
+579 |         c6_step(view, view.apply(op)),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+582 |     broadcast use lemma_empty_remove;
+    |     --------------------------------- at the end of the function body
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> components/spider-storage/verus/c6_task_state_machine.rs:611:1
+    |
+611 | pub proof fn lemma_terminal_task_accepts_no_instance(view: TaskView, instance_id: TaskInstanceId)
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/c6_task_state_machine.rs:615:9
+    |
+611 |   pub proof fn lemma_terminal_task_accepts_no_instance(view: TaskView, instance_id: TaskInstanceId)
+    |   ------------------------------------------------------------------------------------------------- at the end of the function body
+...
+615 | /         view.registration_check() == Err::<(), CacheError>(
+616 | |             CacheError::StaleState(StaleStateError::TaskAlreadyTerminated(view.state)),
+617 | |         ),
+    | |_________^ failed this postcondition
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/c6_task_state_machine.rs:618:9
+    |
+611 | pub proof fn lemma_terminal_task_accepts_no_instance(view: TaskView, instance_id: TaskInstanceId)
+    | ------------------------------------------------------------------------------------------------- at the end of the function body
+...
+618 |         view.register(instance_id) == view,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/c6_task_state_machine.rs:778:13
+    |
+773 |     fn add_task_instance(&mut self, instance_id: TaskInstanceId)
+    |     ------------------------------------------------------------ at the end of the function body
+...
+778 |             c6_step(old(self)@, final(self)@),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+verification results:: 57 verified, 3 errors
+error: aborting due to 4 previous errors
+
+exit status: 1

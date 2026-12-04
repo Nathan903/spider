@@ -1,0 +1,50 @@
+$ cd /tmp/mm-22 && verus verus_c6/c6_task_state_machine.rs --out-dir /tmp/mm22M2-gr5eonx9
+verification results:: 18 verified, 4 errors
+error: assertion failed
+   --> verus_c6/c6_task_state_machine.rs:557:24
+    |
+557 |                 assert(same_state(s.state, st.state));
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ assertion failed
+
+error: postcondition not satisfied
+   --> verus_c6/c6_task_state_machine.rs:633:9
+    |
+629 | proof fn terminal_absorbing(s: MachineState, op: TaskOp)
+    |       -------------------------------------------------- at the end of the function body
+...
+633 |         same_state(s.state, (step(s, op).state).state),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: assertion failed
+   --> verus_c6/c6_task_state_machine.rs:690:16
+    |
+690 |         assert(inv(st));
+    |                ^^^^^^^ assertion failed
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+    --> verus_c6/c6_task_state_machine.rs:1137:7
+     |
+1137 | proof fn c6_terminal_task_accepts_no_new_instance(s: MachineState, id: TaskInstance)
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+    --> verus_c6/c6_task_state_machine.rs:1141:9
+     |
+1137 | proof fn c6_terminal_task_accepts_no_new_instance(s: MachineState, id: TaskInstance)
+     |       ------------------------------------------------------------------------------ at the end of the function body
+...
+1141 |         !admitted(step(s, TaskOp::RegisterInstance(id))),
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+    --> verus_c6/c6_task_state_machine.rs:1142:9
+     |
+1137 | proof fn c6_terminal_task_accepts_no_new_instance(s: MachineState, id: TaskInstance)
+     |       ------------------------------------------------------------------------------ at the end of the function body
+...
+1142 |         is_task_already_terminated_error(step(s, TaskOp::RegisterInstance(id))),
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: aborting due to 5 previous errors
+
+exit status: 1

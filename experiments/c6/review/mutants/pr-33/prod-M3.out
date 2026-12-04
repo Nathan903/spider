@@ -1,0 +1,39 @@
+$ python3 verification/c6/verify.py
+(cwd: copy of pr-33, mutant M3 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 35 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> /tmp/tmphcquzrii/c6.rs:234:5
+    |
+234 |     fn succeed_task_instance(&mut self, instance_id: u64) -> (r: Result<(), CacheError>)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> /tmp/tmphcquzrii/c6.rs:235:17
+    |
+235 |         ensures r == report_check(old(self)@, instance_id),
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+246 |             return Err(InternalError::TaskNotRunning.into());
+    |             ------------------------------------------------ at this exit
+
+error: postcondition not satisfied
+   --> /tmp/tmphcquzrii/c6.rs:235:17
+    |
+235 |         ensures r == report_check(old(self)@, instance_id),
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+249 |         Ok(())
+    |         ------ at the end of the function body
+
+error: postcondition not satisfied
+   --> /tmp/tmphcquzrii/c6.rs:235:17
+    |
+235 |         ensures r == report_check(old(self)@, instance_id),
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+243 |             return Err(StaleStateError::TaskAlreadyTerminated(self.state.clone()).into());
+    |             ----------------------------------------------------------------------------- at this exit
+
+error: aborting due to 3 previous errors
+

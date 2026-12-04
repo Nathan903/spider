@@ -1,0 +1,26 @@
+$ verus verification/c6_task_state_machine.rs --out-dir /tmp/mm-20/out-M4-qHmg
+(cwd: copy of pr-20 at /tmp/mm-20/mut/M4, model mutant M4 applied; see model-M4.patch)
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:966:9
+    |
+966 |         allowed_edge(pre.base.state, step(pre, op).0.base.state),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+969 |         TaskOp::Register(_) => {},
+    |         ------------------- at the end of the function body
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:984:9
+    |
+984 |         step(pre, op).0.base.state == pre.base.state,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+987 |         TaskOp::Register(_) => {},
+    |         ------------------- at the end of the function body
+
+verification results:: 36 verified, 2 errors
+error: aborting due to 2 previous errors
+
+
+exit status: 1

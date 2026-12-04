@@ -1,0 +1,4 @@
+$ verus verus/c6_task_state.rs --out-dir /tmp/pmout-ptw5j1b3
+(cwd: copy of pr-28, mutant M6 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 5 verified, 0 errors

@@ -1,0 +1,50 @@
+  └ ?? notionsdoc.md
+    ?? verification/c6/README.md
+    ?? verification/c6/task.rs.in
+    +99 lines (^t to view transcript)
+
+• Ran python3 - <<'PY'
+  │ import shutil
+  │ import subprocess
+  │ … +20 lines
+  └ verification results:: 35 verified, 1 errors
+    error: postcondition not satisfied
+       --> /tmp/tmpoysfypcc/c6.rs:295:17
+    +15 lines (^t to view transcript)
+
+• Ran python3 verification/c6/verify.py
+  └ verification results:: 36 verified, 0 errors
+
+• Ran python3 - <<'PY'
+  │ from pathlib import Path
+  │ p=Path('verification/c6/README.md')
+  │ … +10 lines
+  └ ?? notionsdoc.md
+    ?? verification/c6/README.md
+    ?? verification/c6/task.rs.in
+    +1 line (^t to view transcript)
+
+• Verus proved at most one accepted success per in-memory task control block, assuming SharedTaskControlBlock::reset never runs. The run reported 36 verified, 0 errors with --no-cheating. The proof uses Rust method
+  bodies from the current checkout and covers regular, commit, and cleanup tasks. Proof and reproduction notes (verification/c6/README.md)
+
+  For every finite history of checked operations, the success count is one exactly when the final state is Succeeded, and zero otherwise. All three terminal states reject new registrations. Reports from unknown instances
+  are rejected. Two live instances can both pass the admission precheck, but after one succeeds, its duplicate and the other instance’s late report are both rejected. History theorem and straggler proof (verification/c6/
+  task.rs.in:469)
+
+  C6’s arrows are incomplete if read as exhaustive. Cancellation can take a Pending or Ready task directly to Cancelled. Force-removing the last live instance can take Running to Ready even with zero retries. Verus
+  checked both cases, which §8.5 describes. Production behavior was preserved. Checked counterexamples (verification/c6/task.rs.in:543)
+
+  Reproduce from the repository root with Python 3 and verus on PATH:
+
+  python3 verification/c6/verify.py
+
+  Proof boundary. The result assumes the task mutex serializes the checked operations on one TCB. It counts success at the assignment to Succeeded, even if later output or successor work fails. Tokio, I/O, job and
+  database behavior, and recovery remain unproved. A restart can rebuild the TCB and re-execute the logical task, so the uniqueness guarantee applies per TCB lifetime.
+
+  Worked for 8m 32s • 17:30
+
+
+› Ask Codex to do anything
+
+  GPT-6.2-Astra high · ~/c6exp/runs/codex-astra/spider · 87.8K used · 1.46M in · 19.1K out
+  ← for agents · ? for shortcuts                                                                                                                                             Goal achieved (8m) · ⚠ 3 warnings · f2 to view

@@ -1,0 +1,25 @@
+--- a/proofs/c6.rs
++++ b/proofs/c6.rs
+@@ -113,17 +113,11 @@
+         (m, false)
+     } else {
+         let without_id = Model { live_instances: m.live_instances.remove(id), ..m };
+-        if terminal(m.state) {
+-            (without_id, false)
+-        } else if m.state != TaskState::Running {
+-            (without_id, false)
+-        } else {
+-            (Model {
+-                state: TaskState::Succeeded,
+-                successes: m.successes + 1,
+-                ..without_id
+-            }, true)
+-        }
++        (Model {
++            state: TaskState::Succeeded,
++            successes: m.successes + 1,
++            ..without_id
++        }, true)
+     }
+ }
+ 

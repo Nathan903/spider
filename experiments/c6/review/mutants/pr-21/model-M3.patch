@@ -1,0 +1,17 @@
+--- a/verification/task_state_c6/src/lib.rs
++++ b/verification/task_state_c6/src/lib.rs
+@@ -774,13 +774,7 @@
+                 vstd::set::axiom_set_remove_finite(self.live@, instance_id);
+                 vstd::set::axiom_set_remove_len(self.live@, instance_id);
+             }
+-            if !self.live.remove(&instance_id) {
+-                proof {
+-                    lemma_set_remove_absent(old(self).live@, instance_id);
+-                }
+-                self.record_step();
+-                return Err(TaskStateMachineError::InvalidTaskInstanceId);
+-            }
++            self.live.remove(&instance_id);
+             if is_terminal(&self.state) {
+                 self.record_step();
+                 return Err(TaskStateMachineError::AlreadyTerminal);

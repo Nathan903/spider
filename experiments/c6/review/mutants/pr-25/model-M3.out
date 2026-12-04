@@ -1,0 +1,29 @@
+$ cd /tmp/mm-25 && verus components/spider-storage/proofs/c6_task_control_block.rs --out-dir /tmp/mm25M3-j5zmuw3z
+verification results:: 8 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> components/spider-storage/proofs/c6_task_control_block.rs:256:7
+    |
+256 | proof fn lemma_unknown_reports_are_rejected(model: TaskModel)
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> components/spider-storage/proofs/c6_task_control_block.rs:260:9
+    |
+256 | proof fn lemma_unknown_reports_are_rejected(model: TaskModel)
+    |       ------------------------------------------------------- at the end of the function body
+...
+260 |         !is_accepted(model, Operation::Succeed(false)),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+   --> components/spider-storage/proofs/c6_task_control_block.rs:261:9
+    |
+256 | proof fn lemma_unknown_reports_are_rejected(model: TaskModel)
+    |       ------------------------------------------------------- at the end of the function body
+...
+261 |         step(model, Operation::Succeed(false)) == model,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: aborting due to 2 previous errors
+
+exit status: 1

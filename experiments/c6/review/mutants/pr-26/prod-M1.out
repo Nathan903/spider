@@ -1,0 +1,30 @@
+$ python3 tools/verus/c6/verify.py
+(cwd: copy of pr-26, mutant M1 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 34 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> /tmp/spider-c6-3tpk9f2t/c6.rs:396:5
+    |
+396 |     fn succeed_task_instance(&mut self, instance_id: TaskInstanceId) -> Result<(), CacheError> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> /tmp/spider-c6-3tpk9f2t/c6.rs:390:9
+    |
+390 |         result == old(self).report_check(instance_id),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+401 |         Ok(())
+    |         ------ at the end of the function body
+
+error: postcondition not satisfied
+   --> /tmp/spider-c6-3tpk9f2t/c6.rs:391:9
+    |
+391 |         base_step(old(self).state, final(self).state, result is Ok),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+401 |         Ok(())
+    |         ------ at the end of the function body
+
+error: aborting due to 2 previous errors
+

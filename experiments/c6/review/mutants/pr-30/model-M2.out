@@ -1,0 +1,53 @@
+$ cd /tmp/mm-30 && verus proofs/c6.rs --rlimit 30 --out-dir /tmp/tmp.JVDoo68OPW
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> proofs/c6.rs:199:1
+    |
+199 | pub proof fn register_preserves_c6(m: Model, id: int, has_capacity: bool)
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> proofs/c6.rs:202:9
+    |
+199 | pub proof fn register_preserves_c6(m: Model, id: int, has_capacity: bool)
+    | ------------------------------------------------------------------------- at the end of the function body
+...
+202 |         c6_invariant(register(m, id, has_capacity).0),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+   --> proofs/c6.rs:203:9
+    |
+199 | pub proof fn register_preserves_c6(m: Model, id: int, has_capacity: bool)
+    | ------------------------------------------------------------------------- at the end of the function body
+...
+203 |         implementation_edge(m.state, register(m, id, has_capacity).0.state),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> proofs/c6.rs:268:1
+    |
+268 | pub proof fn succeeded_task_rejects_later_work(m: Model, id: int, has_capacity: bool, outputs_match: bool)
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> proofs/c6.rs:273:9
+    |
+268 | pub proof fn succeeded_task_rejects_later_work(m: Model, id: int, has_capacity: bool, outputs_match: bool)
+    | ---------------------------------------------------------------------------------------------------------- at the end of the function body
+...
+273 |         !register(m, id, has_capacity).1,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+   --> proofs/c6.rs:274:9
+    |
+268 | pub proof fn succeeded_task_rejects_later_work(m: Model, id: int, has_capacity: bool, outputs_match: bool)
+    | ---------------------------------------------------------------------------------------------------------- at the end of the function body
+...
+274 |         register(m, id, has_capacity).0.state == TaskState::Succeeded,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+verification results:: 8 verified, 2 errors
+error: aborting due to 4 previous errors
+
+exit=1

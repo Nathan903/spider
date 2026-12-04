@@ -1,0 +1,4 @@
+$ python3 verification/c6/verify.py
+(cwd: copy of pr-33, mutant baseline applied to None)
+
+verification results:: 36 verified, 0 errors

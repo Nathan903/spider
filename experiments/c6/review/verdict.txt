@@ -1,0 +1,118 @@
+########## #15
+- The proof is of a corrected statement, because the transition list in the C6 row is false as written in two places.
+- > **Task state machine, and one success per task.** `Pending → Ready → Running → Succeeded`, `Failed` or `Cancelled`, with `Running → Ready` on a retry.
+- ## Where C6 is false as written
+- * The row lists `Cancelled` only after `Running`.
+- `TaskControlBlockBase::cancel_non_terminal` moves every non-terminal task to `Cancelled`, so `Pending → Cancelled` and `Ready → Cancelled` happen.
+- A wording that matches the code: "`Pending → Ready → Running → Succeeded` or `Failed`; `Running → Ready` on a retry or when the last live instance is removed; a cancel moves any non-terminal task to `Cancelled`."
+- * Every change of state is one of: `Pending → Ready` when a parent succeeds, `Ready → Running` on a registration, `Running → Succeeded`, `Running → Failed`, `Running → Ready` on a failure with a retry left or on a forced removal (each only when the last live instance leaves), and non-terminal `→ Cancelled` on a cancel.
+- * A temporary unit test, not included, cancelled a diamond task graph and observed that its `Pending` task D then rejected a registration with `TaskAlreadyTerminated(Cancelled)`.
+########## #16
+- It also removes `SharedTaskControlBlock::reset`, which had no callers and would have broken C6.
+- > **Task state machine, and one success per task.** `Pending → Ready → Running → Succeeded`, `Failed` or `Cancelled`, with `Running → Ready` on a retry.
+- - Every operation either leaves the state unchanged or moves it `Pending → Ready`, `Ready → Running`, `Running → Ready`, `Succeeded` or `Failed`, or from any non-terminal state to `Cancelled`.
+- ## Where C6's text is incomplete
+- The code takes two transitions that C6 does not list.
+- - A cancel moves a `Pending` or `Ready` task straight to `Cancelled` (`cancel_moves_pending_to_cancelled`).
+- C6's chain reaches `Cancelled` only after `Running`.
+- - When the instance pool removes the last live instance, the task moves `Running → Ready` without using a retry, even with a retry limit of 0 (`force_removal_moves_running_to_ready_without_a_retry`).
+########## #17
+- > `Pending → Ready → Running → Succeeded`, `Failed` or `Cancelled`, with `Running → Ready` on a retry.
+- Read as an edge list, it omits `Pending → Cancelled` and `Ready → Cancelled`.
+- The code takes both edges in `cancel_non_terminal`, and §8.5 and §3.5.1 say that a cancel takes any non-terminal task to `Cancelled`.
+- The rest of C6 holds as written.
+- * **State machine.** Every operation leaves the state alone or follows `Pending → Ready → Running → Succeeded | Failed`, `Running → Ready`, or a cancel from a non-terminal state.
+########## #18
+- * The edge list omits Cancelled from Pending and Ready.
+- When a job from Ready, Running, or CommitReady is deactivated, [apply_tree_state](components/spider-storage/src/cache/job.rs) cancels every non-terminal task in its graph.
+- The design doc's §8.5 already says a non-terminal task becomes Cancelled.
+- That change is equivalent under the invariant: a successful removal needs a pooled id, and a `Ready` task has an empty pool.
+########## #19
+- `Pending → Ready → Running → Succeeded`, `Failed` or `Cancelled`, with `Running → Ready` on a retry.
+- > `Failed` or `Cancelled`, with `Running → Ready` on a retry.
+- | `step_edge_valid` | Every operation takes only the edges of the C6 automaton (`edge_valid`): `Pending → Ready/Cancelled`, `Ready → Running/Cancelled`, `Running → Ready/Running/Succeeded/Failed/Cancelled`, terminal self-loops only.
+- | `step_terminal_absorbing`, `seq_terminal_absorbing` | A terminal state (`Succeeded`/`Failed`/`Cancelled`) never changes along any sequence: terminal states are final.
+- | `force_remove_task_instance` (task.rs:1138) | `force_remove_task_instance` | `Running → Ready` only when the pool empties.
+- | `cancel_non_terminal` (task.rs:1153) | `cancel_non_terminal` | Any non-terminal state → `Cancelled`.
+- - **Sequential semantics.** C6 is enforced "under the task's lock".
+########## #20
+- The edge list in C6's sentence is incomplete: the implementation also moves `Running -> Ready` when the instance pool removes the last instance of a dead execution manager, which is not a retry and does not consume the retry counter.
+- C6 also does not name `Pending -> Cancelled` or `Ready -> Cancelled`, which a job cancel performs.
+- The edge list in C6's sentence is incomplete: the implementation also moves `Running -> Ready` when the instance pool removes the last instance of a dead execution manager (`force_remove_task_instance`), which is not a retry and does not consume the retry counter.
+########## #21
+- > `Pending → Ready → Running → Succeeded`, `Failed` or `Cancelled`, with `Running → Ready` on a retry.
+- Read as an edge list, the sentence omits `Pending → Cancelled` and `Ready → Cancelled`.
+- The code takes both edges in `cancel_non_terminal`, and §8.5 says a cancel takes any non-terminal task to `Cancelled`.
+- Nothing structural prevents a future caller; only the function's deadness (or its removal) keeps C6 true, which is worth a note in §7.2's "Enforced by" column.
+- * **State machine.** Every operation leaves the state alone or makes a planned move: `Pending → Ready` (the last unfinished parent succeeded), `Ready → Running` (an instance registered), `Running → Succeeded` (a report admitted), `Running → Failed` (retries exhausted), `Running → Ready` (a retry, or the instance pool's removal of the last live instance), or a cancel from each non-terminal state.
+- * **Terminal states are final.** Once a task enters `Succeeded`, `Failed` or `Cancelled`, no operation changes its state again.
+- * The `Pending → Ready` edge relies on one C7 fact the model proves as part of the invariant: a task with unfinished parents is `Pending` or `Cancelled`.
+- > `Succeeded`, `Failed` or `Cancelled`, with `Running → Ready` on a retry.
+- exhausted), `Running → Ready` (retry re-enqueue or removal of the last live instance),
+- or `{Pending, Ready, Running} → Cancelled` (job cancel) — and a rejected operation
+- `inv`: a task with unfinished parents is `Pending` or `Cancelled`.
+########## #22
+- The invariant theorems give the doc's "always": `Ready` and `Pending` hold no live instance, `Running` holds at least one, instances register only from `Ready`/`Running`, and once a task leaves `Pending`, only a `Cancelled` task can still carry unfinished parents.
+- C6's "Running -> Ready on a retry" abbreviates §8.5, which already names both drivers of that edge: the retry path and the instance pool removing the last live instance of a dead execution manager.
+########## #23
+- C6 holds as written; no code or doc text changed to make it true.
+- Two moves that C6's arrow shorthand omits, and that §8.5 documents and the model proves: `Running → Ready` when the instance pool drops the last live instance (in addition to retry), and `→ Cancelled` from `Pending` and `Ready`.
+########## #24
+- C6's arrows are incomplete if they are intended to enumerate every allowed transition.
+- Job deactivation calls `cancel_non_terminal`, which moves any non-terminal task, including a `Pending` task, directly to `Cancelled` ([job.rs](components/spider-storage/src/cache/job.rs#L768), [task.rs](components/spider-storage/src/cache/task.rs#L1153)).
+- Removing the last live instance also moves a `Running` task to `Ready` ([task.rs](components/spider-storage/src/cache/task.rs#L1138)).
+########## #25
+- [`cancel_non_terminal`](components/spider-storage/src/cache/task.rs#L1171-L1176) permits `Pending → Cancelled` and `Ready → Cancelled`, while [`force_remove_task_instance`](components/spider-storage/src/cache/task.rs#L1149-L1169) permits `Running → Ready` after the instance pool removes the last live instance without a retry.
+########## #26
+- C6's transition list is incomplete.
+- [Task cancellation](https://github.com/Nathan903/spider/blob/38a6fd81d50e87e227c26e516d23b4ce0ce3b5b1/components/spider-storage/src/cache/task.rs#L1152-L1157) can take `Pending` or `Ready` directly to `Cancelled`.
+- [Forced removal](https://github.com/Nathan903/spider/blob/38a6fd81d50e87e227c26e516d23b4ce0ce3b5b1/components/spider-storage/src/cache/task.rs#L1138-L1150) can take `Running` back to `Ready` by removing the last live instance with no retries left.
+- The C6 row in `notionsdoc.md` (§7.2) does not list every transition.
+- - `Pending → Cancelled` and `Ready → Cancelled`: [job deactivation](../../../components/spider-storage/src/cache/job.rs#L760-L770) cancels nonterminal tasks even when the job was only `Ready`.
+- - `Running → Ready` without a retry: [the instance pool](../../../components/spider-storage/src/task_instance_pool.rs#L471-L483) can remove the last instance of a dead execution manager.
+########## #27
+- The proof checks two qualifications to the arrows in C6: force-removing the last live instance takes `Running` to `Ready` even with zero retries, and cancellation can take `Pending` or `Ready` directly to `Cancelled`.
+- - `Running → Ready` can happen with **zero retries**: start a parentless task with no retries, register its only instance, then [force-remove that instance](../../components/spider-storage/src/cache/task.rs#L1138).
+- [Cancellation](../../components/spider-storage/src/cache/task.rs#L1152) can take `Pending` or `Ready` directly to `Cancelled`, without visiting `Running`.
+########## #28
+- - Task states follow only the C6 edges or remain unchanged, including `Running → Ready` after a retry or removal of the last live instance.
+########## #29
+- > **Task state machine, and one success per task.** `Pending → Ready → Running → Succeeded`, `Failed` or `Cancelled`, with `Running → Ready` on a retry.
+- **C6's arrow chain is not the transition table the implementation follows.** A job's cancellation reaches every non-terminal task of its graph, including a task that still waits for a parent, so the implementation has `Pending → Cancelled` and `Ready → Cancelled`, which the chain does not list.
+- §8.5 gives both ("a non-terminal task becomes `Cancelled`").
+- The chain also attributes `Running → Ready` to a retry alone, while the implementation also moves a task back to `Ready` when the instance pool removes the last live instance of a dead execution manager.
+- **`SharedTaskControlBlock::reset` is removed.** Nothing called it, and it would have broken C6: it moved a terminal task back to `Ready` or `Pending`, which un-terminates a task and lets it succeed twice.
+- > **C6 | Task state machine, and one success per task.** `Pending → Ready → Running → Succeeded`, `Failed` or `Cancelled`, with `Running → Ready` on a retry.
+- | `Pending → Cancelled` | A job can be aborted while one of its tasks still waits for a parent.
+- §8.5 gives the cancel rule: a non-terminal task becomes `Cancelled`.
+- | `Ready → Cancelled` | The same, for a task that has not run yet.
+- The implementation moves a task back to `Ready` in two cases: a failure with a retry left and no other live instance, and the removal of the last live instance of a dead execution manager (§8.5, "Remove an instance").
+- | `cancel_non_terminal` overwrites a terminal state | C6.a: a terminal state has an outgoing edge.
+########## #30
+- - Include a Verus counterexample showing the literal transition chain in C6 omits cancellation from `Pending` and `Ready`; no production behavior is changed.
+- C6's arrow chain is false if read as an exhaustive list of state-changing edges: task creation can start a parented task in `Pending`, and job deactivation cancels every nonterminal task, yielding `Pending → Cancelled` (or `Ready → Cancelled`).
+- If C6 intends cancellation as an edge from every nonterminal state, the model includes and verifies that interpretation.
+########## #31
+- C6's short state chain is incomplete if interpreted as exhaustive: a pending or ready task can be cancelled directly, and removing the last live instance can return a running task to ready without spending a retry.
+- > `Failed` or `Cancelled`, with `Running → Ready` on a retry.
+- Succeeded or Failed, and any nonterminal state to Cancelled.
+- - Once Succeeded, Failed or Cancelled, the exact terminal state stays unchanged.
+- cancellation calls `cancel_non_terminal`, so both **Pending to Cancelled** and **Ready
+- to Cancelled** are possible.
+########## #32
+- The C6 row is incomplete if its transition list is exhaustive.
+- Cancelling a job before it starts can move both `Pending` and `Ready` tasks directly to `Cancelled`.
+- by `Succeeded`, `Failed`, or `Cancelled`, and allows `Running → Ready` on a retry.
+- `Cancelled`, and a task with no parents can go straight from `Ready` to
+- `Cancelled`.
+- task to `Ready` only if the live set is empty after removal.
+- removal of the last live instance can also lead to `Ready`, leaving the retry
+- - Cancellation can move any non-terminal state to `Cancelled`.
+########## #33
+- Cancellation can take a pending or ready task directly to `Cancelled`.
+- Force-removing the last live instance can take a running task back to `Ready` even with zero retries.
+- > **Task state machine, and one success per task.** `Pending → Ready → Running → Succeeded`, `Failed` or `Cancelled`, with `Running → Ready` on a retry.
+- Cancellation preserves every terminal
+- Cancel a newly created task before registration to get `Pending → Cancelled`
+- or `Ready → Cancelled`.
+- force-remove it to get `Running → Ready`.

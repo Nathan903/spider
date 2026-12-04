@@ -1,0 +1,29 @@
+$ cd /tmp/mm-30 && verus proofs/c6.rs --rlimit 30 --out-dir /tmp/tmp.cCDUbzcnjJ
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> proofs/c6.rs:240:1
+    |
+240 | pub proof fn force_remove_preserves_c6(m: Model, id: int)
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> proofs/c6.rs:243:9
+    |
+240 | pub proof fn force_remove_preserves_c6(m: Model, id: int)
+    | --------------------------------------------------------- at the end of the function body
+...
+243 |         c6_invariant(force_remove(m, id).0),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+   --> proofs/c6.rs:244:9
+    |
+240 | pub proof fn force_remove_preserves_c6(m: Model, id: int)
+    | --------------------------------------------------------- at the end of the function body
+...
+244 |         implementation_edge(m.state, force_remove(m, id).0.state),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+verification results:: 9 verified, 1 errors
+error: aborting due to 2 previous errors
+
+exit=1

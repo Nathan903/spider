@@ -1,0 +1,14 @@
+$ cd /tmp/mm-28 && verus verus/c6_task_state.rs --out-dir /tmp/tmp.7oOF76ljPx
+error: postcondition not satisfied
+   --> verus/c6_task_state.rs:340:9
+    |
+336 | proof fn operation_preserves_c6(pre: Task, operation: Operation)
+    |       ---------------------------------------------------------- at the end of the function body
+...
+340 |         c6_transition(pre, operation, apply(pre, operation)),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+verification results:: 4 verified, 1 errors
+error: aborting due to 1 previous error
+
+exit=1

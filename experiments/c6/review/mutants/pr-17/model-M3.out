@@ -1,0 +1,56 @@
+$ cd /tmp/mm-17 && verus components/spider-storage/verus/c6_task_state_machine.rs --out-dir /tmp/tmp.X2MQv0ATjs
+error: postcondition not satisfied
+   --> components/spider-storage/verus/c6_task_state_machine.rs:640:9
+    |
+625 | / pub proof fn lemma_unknown_instance_rejected(
+626 | |     view: TaskView,
+627 | |     instance_id: TaskInstanceId,
+628 | |     error_message: String,
+629 | | )
+    | |_- at the end of the function body
+...
+640 |           view.succeed(instance_id) == view,
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> components/spider-storage/verus/c6_task_state_machine.rs:819:5
+    |
+819 |     fn succeed_task_instance(&mut self, instance_id: TaskInstanceId) -> (r: Result<(), CacheError>)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/c6_task_state_machine.rs:823:13
+    |
+823 |             r == old(self)@.report_check(instance_id),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+836 |             return Err(InternalError::TaskNotRunning.into());
+    |             ------------------------------------------------ at this exit
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/c6_task_state_machine.rs:823:13
+    |
+823 |               r == old(self)@.report_check(instance_id),
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+827 | /     {
+828 | |         proof {
+829 | |             broadcast use lemma_empty_remove;
+...   |
+839 | |         Ok(())
+840 | |     }
+    | |_____- at the end of the function body
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/c6_task_state_machine.rs:823:13
+    |
+823 |             r == old(self)@.report_check(instance_id),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+833 |             return Err(StaleStateError::TaskAlreadyTerminated(self.state.clone()).into());
+    |             ----------------------------------------------------------------------------- at this exit
+
+verification results:: 58 verified, 2 errors
+error: aborting due to 4 previous errors
+
+exit status: 1

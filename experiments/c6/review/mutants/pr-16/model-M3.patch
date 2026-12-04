@@ -1,0 +1,13 @@
+--- a/components/spider-storage/verus/task_control_block_c6.rs
++++ b/components/spider-storage/verus/task_control_block_c6.rs
+@@ -470,9 +470,7 @@
+                 &&& final(self).num_successes == old(self).num_successes
+             },
+     {
+-        if !self.instance_pool.remove(instance_id) {
+-            return Err(StaleStateError::InvalidTaskInstanceId.into());
+-        }
++        self.instance_pool.remove(instance_id);
+         if self.state.is_terminal() {
+             return Err(StaleStateError::TaskAlreadyTerminated(self.state.clone()).into());
+         }

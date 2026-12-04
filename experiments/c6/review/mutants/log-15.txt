@@ -1,0 +1,8 @@
+15 baseline PASS None [('38', '0')] exit 0
+15 M1 FAIL components/spider-storage/src/cache/task/base.rs [('37', '1')] exit 1
+15 M2 FAIL components/spider-storage/src/cache/task/base.rs [('37', '1')] exit 1
+15 M3 FAIL components/spider-storage/src/cache/task/base.rs [('37', '1')] exit 1
+15 M4 FAIL components/spider-storage/src/cache/task/base.rs [('37', '1')] exit 1
+15 M5 FAIL components/spider-storage/src/cache/task/base.rs [('37', '1')] exit 1
+15 M6 FAIL components/spider-storage/src/cache/task/base.rs [('37', '1')] exit 1
+15 W1 PASS components/spider-storage/src/cache/task.rs [('38', '0')] exit 0

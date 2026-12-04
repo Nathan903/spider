@@ -1,0 +1,42 @@
+$ cd verus/c6 && CARGO_TARGET_DIR=/tmp/mm-19/target-M6-TXGX cargo-verus build
+(cwd: copy of pr-19 at /tmp/mm-19/mut/M6, model mutant M6 applied; see model-M6.patch)
+
+    Blocking waiting for file lock on package cache
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling verus_syn v0.0.0-2026-04-05-0114 (/home/nathan/verus/dependencies/syn)
+   Compiling autocfg v1.5.1
+   Compiling verus_prettyplease v0.0.0-2026-04-12-0118 (/home/nathan/verus/dependencies/prettyplease)
+   Compiling hashbrown v0.12.3
+   Compiling vstd v0.0.0-2026-04-20-1748 (/home/nathan/verus/source/vstd)
+   Compiling verus_builtin v0.0.0-2026-04-12-0118 (/home/nathan/verus/source/builtin)
+   Compiling indexmap v1.9.3
+   Compiling syn v2.0.119
+   Compiling synstructure v0.13.2
+   Compiling verus_state_machines_macros v0.0.0-2026-04-20-1748 (/home/nathan/verus/source/state_machines_macros)
+   Compiling verus_builtin_macros v0.0.0-2026-04-20-1748 (/home/nathan/verus/source/builtin_macros)
+verification results:: 1608 verified, 0 errors
+   Compiling spider-task-fsm-c6 v0.1.0 (/tmp/mm-19/mut/M6/verus/c6)
+error: assertion failed
+   --> src/lib.rs:559:24
+    |
+559 |                 assert(step(s, op).state == s.state);
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ assertion failed
+
+error: assertion failed
+   --> src/lib.rs:615:24
+    |
+615 |                 assert(step(s, op).state == s.state);
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ assertion failed
+
+error: assertion failed
+   --> src/lib.rs:657:20
+    |
+657 |             assert(step(s, op).state == s.state);
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ assertion failed
+
+verification results:: 38 verified, 3 errors
+error: could not compile `spider-task-fsm-c6` (lib) due to 3 previous errors
+
+exit status: 101

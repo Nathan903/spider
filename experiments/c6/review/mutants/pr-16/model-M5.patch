@@ -1,0 +1,11 @@
+--- a/components/spider-storage/verus/task_control_block_c6.rs
++++ b/components/spider-storage/verus/task_control_block_c6.rs
+@@ -394,7 +394,7 @@
+         if self.state.is_terminal() {
+             return Err(StaleStateError::TaskAlreadyTerminated(self.state.clone()).into());
+         }
+-        if !matches!(self.state, TaskState::Ready | TaskState::Running) {
++        if !matches!(self.state, TaskState::Pending | TaskState::Ready | TaskState::Running) {
+             return Err(InternalError::TaskNotReady.into());
+         }
+         if self.instance_pool.is_full() {

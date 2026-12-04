@@ -1,0 +1,41 @@
+$ cd /tmp/mm-16 && verus --crate-type=lib --out-dir /tmp/tmp.0NeCFY6HNV components/spider-storage/verus/task_control_block_c6.rs
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> components/spider-storage/verus/task_control_block_c6.rs:449:5
+    |
+449 |     fn succeed_task_instance(&mut self, instance_id: TaskInstanceId) -> (r: Result<(), CacheError>)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/task_control_block_c6.rs:453:13
+    |
+453 |             final(self).inv(),
+    |             ^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+478 |         Ok(())
+    |         ------ at the end of the function body
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/task_control_block_c6.rs:454:13
+    |
+454 |             c6_step(old(self).state, final(self).state),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+478 |         Ok(())
+    |         ------ at the end of the function body
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/task_control_block_c6.rs:459:13
+    |
+459 | /             r is Ok <==> {
+460 | |                 &&& old(self).instance_pool.live().contains(instance_id)
+461 | |                 &&& old(self).state is Running
+462 | |             },
+    | |_____________^ failed this postcondition
+...
+478 |           Ok(())
+    |           ------ at the end of the function body
+
+verification results:: 40 verified, 1 errors
+error: aborting due to 3 previous errors
+
+exit status: 1

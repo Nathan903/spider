@@ -1,0 +1,23 @@
+--- a/verus_c6/c6_task_state_machine.rs
++++ b/verus_c6/c6_task_state_machine.rs
+@@ -312,20 +312,6 @@
+         TaskOp::ReportSuccess(id) => {
+             if !s.pool.contains(id) {
+                 Step { state: s, error: Some(StepError::InvalidTaskInstanceId) }
+-            } else if is_terminal(s.state) {
+-                // The instance was removed by the pooled check and cannot report again.
+-                Step {
+-                    state: rebuild(
+-                        s,
+-                        s.state,
+-                        s.pool.remove(id),
+-                        s.retry_left,
+-                        s.unfinished_parents,
+-                    ),
+-                    error: Some(StepError::TaskAlreadyTerminated),
+-                }
+-            } else if !is_running(s.state) {
+-                Step { state: s, error: Some(StepError::TaskNotRunning) }
+             } else {
+                 Step {
+                     state: rebuild(

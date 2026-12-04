@@ -1,0 +1,26 @@
+--- a/components/spider-storage/verus/c6_task_state_machine.rs
++++ b/components/spider-storage/verus/c6_task_state_machine.rs
+@@ -486,11 +486,7 @@
+ 
+     pub open spec fn cancel(self) -> TaskView {
+         TaskView {
+-            state: if self.state.is_terminal() {
+-                self.state
+-            } else {
+-                TaskState::Cancelled
+-            },
++            state: TaskState::Cancelled,
+             ..self
+         }
+     }
+@@ -920,9 +916,7 @@
+             final(self)@.inv(),
+             c6_step(old(self)@, final(self)@),
+     {
+-        if !self.state.is_terminal() {
+-            self.state = TaskState::Cancelled;
+-        }
++        self.state = TaskState::Cancelled;
+     }
+ }
+ 

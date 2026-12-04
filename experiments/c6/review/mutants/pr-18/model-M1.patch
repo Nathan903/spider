@@ -1,0 +1,21 @@
+--- a/verification/verus/c6_task_state_machine.rs
++++ b/verification/verus/c6_task_state_machine.rs
+@@ -240,16 +240,8 @@
+         if !self.instance_pool.remove(instance_id) {
+             return Err(Rejection::InvalidTaskInstanceId);
+         }
+-        if self.state.is_terminal() {
+-            return Err(Rejection::TaskAlreadyTerminated);
+-        }
+-        match self.state {
+-            TaskState::Running => {
+-                self.state = TaskState::Succeeded;
+-                Ok(())
+-            }
+-            _ => Err(Rejection::TaskNotRunning),
+-        }
++        self.state = TaskState::Succeeded;
++        Ok(())
+     }
+ 
+     // Mirrors `TaskControlBlockBase::fail_task_instance`. The message is dropped.

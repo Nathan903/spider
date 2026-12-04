@@ -1,0 +1,11 @@
+--- a/verification/c6.rs
++++ b/verification/c6.rs
+@@ -64,7 +64,7 @@
+ /// The model omits the instance-capacity check, so it admits every registration that passes the
+ /// state checks. This over-approximates the production implementation's state transitions.
+ spec fn registration_allowed(model: TaskModel) -> bool {
+-    model.state is Ready || model.state is Running
++    model.state is Ready || model.state is Running || is_terminal(model.state)
+ }
+ 
+ /// Identifies a report that can make the task succeed in the base control block.

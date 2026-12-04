@@ -1,0 +1,29 @@
+$ cd /tmp/mm-18 && verus verification/verus/c6_task_state_machine.rs --out-dir /tmp/tmp.r2BcxiG3cN
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/verus/c6_task_state_machine.rs:157:5
+    |
+157 |     fn ensure_registrable(&self) -> (r: Result<(), Rejection>)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> verification/verus/c6_task_state_machine.rs:160:17
+    |
+160 |                 Ok(()) => !terminal(self.state) && (self.state is Ready || self.state is Running),
+    |                 ^^^^^^ failed this postcondition
+...
+178 |         Ok(())
+    |         ------ at the end of the function body
+
+error: postcondition not satisfied
+   --> verification/verus/c6_task_state_machine.rs:160:17
+    |
+160 |                 Ok(()) => !terminal(self.state) && (self.state is Ready || self.state is Running),
+    |                 ^^^^^^ failed this postcondition
+...
+176 |             return Err(Rejection::TaskInstanceLimitExceeded);
+    |             ------------------------------------------------ at this exit
+
+verification results:: 23 verified, 1 errors
+error: aborting due to 2 previous errors
+
+exit status: 1

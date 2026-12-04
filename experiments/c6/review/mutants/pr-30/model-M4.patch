@@ -1,0 +1,15 @@
+--- a/proofs/c6.rs
++++ b/proofs/c6.rs
+@@ -167,11 +167,7 @@
+ 
+ // cancel_non_terminal.
+ pub open spec fn cancel(m: Model) -> Model {
+-    if terminal(m.state) {
+-        m
+-    } else {
+-        Model { state: TaskState::Cancelled, ..m }
+-    }
++    Model { state: TaskState::Cancelled, ..m }
+ }
+ 
+ // The child-side state change made when one parent succeeds. The model keeps the

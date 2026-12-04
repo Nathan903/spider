@@ -1,0 +1,20 @@
+--- a/verification/c6_task_state_machine.rs
++++ b/verification/c6_task_state_machine.rs
+@@ -268,7 +268,7 @@
+         TaskOp::ForceRemove(instance_id) => {
+             if !pre.pool.contains(instance_id) {
+                 (pre, StepOutcome::Ok)
+-            } else if state_is_running(pre.state) && pre.pool.remove(instance_id).is_empty() {
++            } else if pre.pool.remove(instance_id).is_empty() {
+                 (
+                     BaseModel { state: TaskState::Ready, pool: pre.pool.remove(instance_id), ..pre },
+                     StepOutcome::Ok,
+@@ -861,7 +861,7 @@
+     {
+         let ghost pre = base_model(self);
+         let existed = self.instance_pool.remove(instance_id);
+-        if existed && matches!(self.state, TaskState::Running) && self.instance_pool.is_empty() {
++        if existed && self.instance_pool.is_empty() {
+             self.state = TaskState::Ready;
+             assert(base_model(self) == step_base(pre, TaskOp::ForceRemove(instance_id)).0);
+         } else {

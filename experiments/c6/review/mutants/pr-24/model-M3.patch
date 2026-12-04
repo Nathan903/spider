@@ -1,0 +1,50 @@
+--- a/verification/c6.rs
++++ b/verification/c6.rs
+@@ -69,7 +69,7 @@
+ 
+ /// Identifies a report that can make the task succeed in the base control block.
+ spec fn success_allowed(model: TaskModel, instance_id: int) -> bool {
+-    model.live_instances.contains(instance_id) && model.state is Running
++    model.state is Running
+ }
+ 
+ /// Identifies a failure report accepted by the base control block.
+@@ -109,25 +109,21 @@
+             }
+         },
+         Action::Succeed(instance_id) => {
+-            if model.live_instances.contains(instance_id) {
+-                let remaining = model.live_instances.remove(instance_id);
+-                if model.state is Running {
+-                    TaskModel {
+-                        state: TaskState::Succeeded,
+-                        live_instances: remaining,
+-                        retries_left: model.retries_left,
+-                        successes: model.successes + 1,
+-                    }
+-                } else {
+-                    TaskModel {
+-                        state: model.state,
+-                        live_instances: remaining,
+-                        retries_left: model.retries_left,
+-                        successes: model.successes,
+-                    }
++            let remaining = model.live_instances.remove(instance_id);
++            if model.state is Running {
++                TaskModel {
++                    state: TaskState::Succeeded,
++                    live_instances: remaining,
++                    retries_left: model.retries_left,
++                    successes: model.successes + 1,
+                 }
+             } else {
+-                model
++                TaskModel {
++                    state: model.state,
++                    live_instances: remaining,
++                    retries_left: model.retries_left,
++                    successes: model.successes,
++                }
+             }
+         },
+         Action::Fail(instance_id) => {

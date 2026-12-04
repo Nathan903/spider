@@ -1,0 +1,31 @@
+$ python3 components/spider-storage/verification/c6/verify.py
+(cwd: copy of pr-32, mutant M1 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 33 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> /tmp/spider-c6-yf6irnj7/task_state.rs:347:5
+    |
+347 | /     fn succeed_task_instance(&mut self, instance_id: TaskInstanceId)
+348 | |         -> (result: Result<(), CacheError>)
+    | |__________________________________________^
+
+error: postcondition not satisfied
+   --> /tmp/spider-c6-yf6irnj7/task_state.rs:351:13
+    |
+351 |             base_step(old(self).state, final(self).state),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+365 |         Ok(())
+    |         ------ at the end of the function body
+
+error: postcondition not satisfied
+   --> /tmp/spider-c6-yf6irnj7/task_state.rs:352:13
+    |
+352 |             result.is_ok() == old(self).can_report(instance_id),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+365 |         Ok(())
+    |         ------ at the end of the function body
+
+error: aborting due to 2 previous errors
+

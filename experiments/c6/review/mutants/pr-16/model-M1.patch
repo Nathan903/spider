@@ -1,0 +1,15 @@
+--- a/components/spider-storage/verus/task_control_block_c6.rs
++++ b/components/spider-storage/verus/task_control_block_c6.rs
+@@ -473,12 +473,6 @@
+         if !self.instance_pool.remove(instance_id) {
+             return Err(StaleStateError::InvalidTaskInstanceId.into());
+         }
+-        if self.state.is_terminal() {
+-            return Err(StaleStateError::TaskAlreadyTerminated(self.state.clone()).into());
+-        }
+-        if self.state != TaskState::Running {
+-            return Err(InternalError::TaskNotRunning.into());
+-        }
+         self.state = TaskState::Succeeded;
+         self.num_successes = Ghost(self.num_successes@ + 1);
+         Ok(())

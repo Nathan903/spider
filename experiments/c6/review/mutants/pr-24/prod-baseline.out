@@ -1,0 +1,4 @@
+$ verus verification/c6.rs --out-dir /tmp/pmout-x_qail36
+(cwd: copy of pr-24, mutant baseline applied to None)
+
+verification results:: 12 verified, 0 errors

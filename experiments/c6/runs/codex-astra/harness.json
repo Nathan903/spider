@@ -1,0 +1,6 @@
+{
+ "version": "codex-cli 0.169.1",
+ "model": "gpt-6.2-astra",
+ "effort": "high",
+ "command": "cd /home/nathan/c6exp/runs/codex-astra/spider && codex -m gpt-6.2-astra -c 'model_reasoning_effort=\"high\"' --dangerously-bypass-approvals-and-sandbox --no-alt-screen"
+}

@@ -1,0 +1,3 @@
+$ cd /tmp/mm-24 && verus verification/c6.rs --out-dir /tmp/tmp.FKPW1ZjvZf
+verification results:: 12 verified, 0 errors
+exit status: 0

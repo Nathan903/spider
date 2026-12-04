@@ -1,0 +1,3 @@
+$ verus --crate-type=lib --out-dir /tmp/tmp.gaWkXN2aAv components/spider-storage/verus/task_control_block_c6.rs
+verification results:: 41 verified, 0 errors
+exit 0

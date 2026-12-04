@@ -1,0 +1,41 @@
+$ python3 proofs/c6/verify.py
+(cwd: copy of pr-31, mutant M5-pinbypass applied to components/spider-storage/src/cache/task.rs)
+
+Checking extracted Spider methods with Verus (--no-cheating)
+verification results:: 32 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> /tmp/spider-c6-0vboeobi/c6_generated.rs:133:2
+    |
+133 |  fn ensure_registrable(&self) -> (r: Result<(), CacheError>)
+    |  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> /tmp/spider-c6-0vboeobi/c6_generated.rs:137:4
+    |
+137 | /    !terminal(self.state) && self.state != TaskState::Ready && self.state != TaskState::Running ==>
+138 | |        r == Err::<(), CacheError>(CacheError::Internal(InternalError::TaskNotReady)),
+    | |____________________________________________________________________________________^ failed this postcondition
+...
+152 |               return Err(StaleStateError::TaskInstanceLimitExceeded.into());
+    |               ------------------------------------------------------------- at this exit
+
+error: postcondition not satisfied
+   --> /tmp/spider-c6-0vboeobi/c6_generated.rs:137:4
+    |
+137 | /    !terminal(self.state) && self.state != TaskState::Ready && self.state != TaskState::Running ==>
+138 | |        r == Err::<(), CacheError>(CacheError::Internal(InternalError::TaskNotReady)),
+    | |____________________________________________________________________________________^ failed this postcondition
+...
+154 |           Ok(())
+    |           ------ at the end of the function body
+
+error: aborting due to 2 previous errors
+
+Traceback (most recent call last):
+  File "/tmp/pm31-M5-vdyu65yy/proofs/c6/verify.py", line 201, in <module>
+    main()
+  File "/tmp/pm31-M5-vdyu65yy/proofs/c6/verify.py", line 197, in main
+    subprocess.run([args.verus, "--no-cheating", str(path)], cwd=directory, check=True)
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['verus', '--no-cheating', '/tmp/spider-c6-0vboeobi/c6_generated.rs']' returned non-zero exit status 1.

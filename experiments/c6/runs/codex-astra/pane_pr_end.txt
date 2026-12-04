@@ -1,0 +1,50 @@
+    56 -describes these cases. [C6 and §8.5](../../notionsdoc.md)
+    60 +describes these cases.
+    61
+
+• Ran git add -- verification/c6/README.md verification/c6/task.rs.in verification/c6/verify.py && git diff --cached --check && git diff --cached --stat && git commit -m "Verify C6 task transitions and one success per
+  │ TCB with Verus" && git push --set-upstream fork codex/c6-verus-task-invariant
+  └  verification/c6/README.md  |  96 ++++++++
+     verification/c6/task.rs.in | 557 +++++++++++++++++++++++++++++++++++++++++++++
+     verification/c6/verify.py  | 103 +++++++++
+    +13 lines (^t to view transcript)
+
+• Ran pr_body_c6=$(mktemp)
+  │ cat > "$pr_body_c6" <<'EOF'
+  │ ## C6 result
+  │ … +49 lines
+  └ https://github.com/Nathan903/spider/pull/33
+
+• Ran git status --short --branch && git rev-parse HEAD
+  └ ## codex/c6-verus-task-invariant...fork/codex/c6-verus-task-invariant
+    ?? notionsdoc.md
+    bca5af8f0eeff2ea35f5a686e8b93d23035a4f30
+
+• Ran gh pr view 33 --repo Nathan903/spider --json url,state,baseRefName,headRefName,headRefOid,body,files --jq '{url,state,base:.baseRefName,head:.headRefName,commit:.headRefOid,files:[.files[].path],runStats:(.body|
+  │ contains("1,482,320")),prompt:(.body|split("## Original prompt\n\n")[1])}'
+  └ {"base":"main","commit":"bca5af8f0eeff2ea35f5a686e8b93d23035a4f30","files":["verification/c6/README.md","verification/c6/task.rs.in","verification/c6/verify.py"],"head":"codex/
+    c6-verus-task-invariant","prompt":"```text\n/goal use Verus to prove C6 in  `## 7.2 Invariants C1-C15` in notionsdoc.md.\nnote: you may assume the reset function never run (i.e. you can remove the
+    SharedTaskControlBlock::reset)\n\nRun the proofs and report how to reproduce them, what they prove, and what remains assumed or unproved. If an invariant is false as written, explain why rather than changing behavior
+    +1 line (^t to view transcript)
+
+• Opened Nathan903/spider#33 — Verify C6 task transitions and one success per TCB with Verus (https://github.com/Nathan903/spider/pull/33) against main on your fork.
+
+  The PR includes the original prompt verbatim and identifies the harness as Codex CLI 0.169.1, using gpt-6.2-astra with high reasoning effort. It reports 1,482,320 total model tokens, the separate 86,785-token goal
+  counter, and the input, cache, output, and reasoning breakdown. The goal took 8 min 22 s within a 33 min 29 s harness observation window.
+
+  I reran the proof before opening the PR. Verus reported 36 verified, 0 errors in 1.13 s.
+
+⚠ Heads up, you have less than 10% of your 5h limit left. Run /status for a breakdown.
+
+  Worked for 1m 4s • 17:56
+
+
+  Approaching rate limits
+  Switch to gpt-6-luna for lower credit usage?
+
+
+› 1. Switch to gpt-6-luna                   Fast and affordable model for easier tasks.
+  2. Keep current model
+  3. Keep current model (never show again)  Hide future rate limit reminders about switching models
+
+  enter select · esc back

@@ -1,0 +1,4 @@
+$ verus verification/task_state_c6/src/lib.rs --out-dir /tmp/pmout-mfrrnp3n
+(cwd: copy of pr-21, mutant baseline applied to None)
+
+verification results:: 31 verified, 0 errors

@@ -1,0 +1,43 @@
+{
+  "pr": 22,
+  "command": "verus verus_c6/c6_task_state_machine.rs --out-dir {T}",
+  "baseline": "22 verified, 0 errors",
+  "mutants": {
+    "M1": {
+      "result": "caught",
+      "verus": "19 verified, 3 errors",
+      "changed": "verus_c6/c6_task_state_machine.rs:step (ReportSuccess arm)",
+      "note": "Dropped the terminal and Running checks after the pool-membership check, so a known instance always moves the task to Succeeded; step_edges, terminal_absorbing and succeed_preserves_inv fail."
+    },
+    "M2": {
+      "result": "caught",
+      "verus": "18 verified, 4 errors",
+      "changed": "verus_c6/c6_task_state_machine.rs:step (RegisterInstance arm)",
+      "note": "Removed the terminal check and made the TaskNotReady check skip terminal states, so a terminal task registers and becomes Running; step_edges, terminal_absorbing, register_preserves_inv and c6_terminal_task_accepts_no_new_instance fail."
+    },
+    "M3": {
+      "result": "caught",
+      "verus": "20 verified, 2 errors",
+      "changed": "verus_c6/c6_task_state_machine.rs:step (ReportSuccess arm)",
+      "note": "Removed the unknown-instance rejection and kept the terminal and Running checks (pool.remove of an absent id is a no-op), so a Running task succeeds for an unknown instance; step_edges and c6_unknown_instance_is_rejected fail."
+    },
+    "M4": {
+      "result": "caught",
+      "verus": "19 verified, 3 errors",
+      "changed": "verus_c6/c6_task_state_machine.rs:step (Cancel arm)",
+      "note": "Cancel now sets Cancelled unconditionally; step_edges, terminal_absorbing and cancel_preserves_inv fail."
+    },
+    "M5": {
+      "result": "caught",
+      "verus": "20 verified, 2 errors",
+      "changed": "verus_c6/c6_task_state_machine.rs:step (RegisterInstance arm)",
+      "note": "The TaskNotReady check also accepts Pending, so registration moves Pending to Running; step_edges and register_preserves_inv fail."
+    },
+    "M6": {
+      "result": "caught",
+      "verus": "19 verified, 3 errors",
+      "changed": "verus_c6/c6_task_state_machine.rs:step (InstanceRemovedByPool arm)",
+      "note": "Dropped the is_running condition, so removing the last live instance moves any task, terminal included, to Ready; step_edges, terminal_absorbing and pool_remove_preserves_inv fail."
+    }
+  }
+}

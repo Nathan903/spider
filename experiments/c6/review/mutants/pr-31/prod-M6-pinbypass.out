@@ -1,0 +1,25 @@
+$ python3 proofs/c6/verify.py
+(cwd: copy of pr-31, mutant M6-pinbypass applied to components/spider-storage/src/cache/task.rs)
+
+Checking extracted Spider methods with Verus (--no-cheating)
+verification results:: 32 verified, 1 errors
+error: postcondition not satisfied
+   --> /tmp/spider-c6-lp5zj97u/c6_generated.rs:280:4
+    |
+280 | /    final(self).state == if r && old(self).state == TaskState::Running &&
+281 | |        final(self).instance_pool.instance_ids@.is_empty() { TaskState::Ready } else { old(self).state },
+    | |_______________________________________________________________________________________________________^ failed this postcondition
+...
+296 |           existed
+    |           ------- at the end of the function body
+
+error: aborting due to 1 previous error
+
+Traceback (most recent call last):
+  File "/tmp/pm31-M6-2ta8z7gu/proofs/c6/verify.py", line 201, in <module>
+    main()
+  File "/tmp/pm31-M6-2ta8z7gu/proofs/c6/verify.py", line 197, in main
+    subprocess.run([args.verus, "--no-cheating", str(path)], cwd=directory, check=True)
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['verus', '--no-cheating', '/tmp/spider-c6-lp5zj97u/c6_generated.rs']' returned non-zero exit status 1.

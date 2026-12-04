@@ -1,0 +1,4 @@
+$ verus verification/verus/c6_task_state_machine.rs --out-dir /tmp/pmout-e8ifiv_p
+(cwd: copy of pr-18, mutant M5 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 24 verified, 0 errors

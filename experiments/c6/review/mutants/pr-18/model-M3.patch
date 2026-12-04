@@ -1,0 +1,13 @@
+--- a/verification/verus/c6_task_state_machine.rs
++++ b/verification/verus/c6_task_state_machine.rs
+@@ -237,9 +237,7 @@
+                 Err(_) => false,
+             },
+     {
+-        if !self.instance_pool.remove(instance_id) {
+-            return Err(Rejection::InvalidTaskInstanceId);
+-        }
++        self.instance_pool.remove(instance_id);
+         if self.state.is_terminal() {
+             return Err(Rejection::TaskAlreadyTerminated);
+         }

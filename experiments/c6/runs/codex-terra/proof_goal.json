@@ -1,0 +1,11 @@
+{
+ "thread_id": "01a23cc5-0f1d-7603-b177-3fdcd29a046b",
+ "goal_id": "3218f5cc-5a04-4cab-8cb8-e801457d9a05",
+ "objective": "use Verus to prove C6 in  `## 7.2 Invariants C1-C15` in notionsdoc.md.\nnote: you may assume the reset function never run (i.e. you can remove the SharedTaskControlBlock::reset)\n\nRun the proofs and report how to reproduce them, what they prove, and what remains assumed or unproved. If an invariant is false as written, explain why rather than changing behavior to make it true.\ndo not see or use the existing proofs in other branches in this repo.",
+ "status": "complete",
+ "token_budget": null,
+ "tokens_used": 200332,
+ "time_used_seconds": 1242,
+ "created_at_ms": 1796315880298,
+ "updated_at_ms": 1796317122401
+}

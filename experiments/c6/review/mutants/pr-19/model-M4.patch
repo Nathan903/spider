@@ -1,0 +1,22 @@
+--- a/verus/c6/src/lib.rs
++++ b/verus/c6/src/lib.rs
+@@ -424,7 +424,7 @@
+         }
+         Op::Cancel => {
+             SpecTcb {
+-                state: if s.state.spec_is_terminal() { s.state } else { TaskState::Cancelled },
++                state: TaskState::Cancelled,
+                 pool: s.pool,
+                 retries_left: s.retries_left,
+                 max_instances: s.max_instances,
+@@ -1152,9 +1152,7 @@
+         proof {
+             reveal(view);
+         }
+-        if !self.state.is_terminal() {
+-            self.state = TaskState::Cancelled;
+-        }
++        self.state = TaskState::Cancelled;
+     }
+ 
+     /// Mirrors the parent-completion child update (task.rs:597-606): a child

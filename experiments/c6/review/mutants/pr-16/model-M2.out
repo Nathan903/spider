@@ -1,0 +1,33 @@
+$ cd /tmp/mm-16 && verus --crate-type=lib --out-dir /tmp/tmp.jMDORCzSKZ components/spider-storage/verus/task_control_block_c6.rs
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> components/spider-storage/verus/task_control_block_c6.rs:387:5
+    |
+387 |     fn ensure_registrable(&self) -> (r: Result<(), CacheError>)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/task_control_block_c6.rs:389:13
+    |
+389 | /             self.state.is_terminal() ==> r == Err::<(), CacheError>(
+390 | |                 CacheError::StaleState(StaleStateError::TaskAlreadyTerminated(self.state)),
+391 | |             ),
+    | |_____________^ failed this postcondition
+...
+398 |               return Err(StaleStateError::TaskInstanceLimitExceeded.into());
+    |               ------------------------------------------------------------- at this exit
+
+error: postcondition not satisfied
+   --> components/spider-storage/verus/task_control_block_c6.rs:389:13
+    |
+389 | /             self.state.is_terminal() ==> r == Err::<(), CacheError>(
+390 | |                 CacheError::StaleState(StaleStateError::TaskAlreadyTerminated(self.state)),
+391 | |             ),
+    | |_____________^ failed this postcondition
+...
+400 |           Ok(())
+    |           ------ at the end of the function body
+
+verification results:: 40 verified, 1 errors
+error: aborting due to 2 previous errors
+
+exit status: 1

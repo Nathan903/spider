@@ -1,0 +1,22 @@
+--- a/components/spider-storage/verus/task_state_machine.rs
++++ b/components/spider-storage/verus/task_state_machine.rs
+@@ -685,14 +685,12 @@
+             final(self).instance_limit() == old(self).instance_limit(),
+             final(self).invariant(),
+     {
+-        if !self.state.is_terminal() {
+-            proof {
+-                // The task is not `Succeeded`, so it admitted no success.
+-                assert(self.state != TaskState::Succeeded);
+-                assert(self.success_count@ == 0);
+-            }
+-            self.state = TaskState::Cancelled;
++        proof {
++            // The task is not `Succeeded`, so it admitted no success.
++            assert(self.state != TaskState::Succeeded);
++            assert(self.success_count@ == 0);
+         }
++        self.state = TaskState::Cancelled;
+     }
+ 
+     /// Records that one parent of the task has succeeded.

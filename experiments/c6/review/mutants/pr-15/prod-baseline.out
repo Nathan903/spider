@@ -1,0 +1,4 @@
+$ bash components/spider-storage/verus/verify.sh
+(cwd: copy of pr-15, mutant baseline applied to None)
+
+verification results:: 38 verified, 0 errors

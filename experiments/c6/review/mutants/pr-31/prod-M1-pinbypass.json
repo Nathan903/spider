@@ -1,0 +1,1 @@
+{"variant": "M1-pinbypass", "applied_to": "components/spider-storage/src/cache/task.rs", "exit": 1, "results": [["32", "1"]], "passed": false}

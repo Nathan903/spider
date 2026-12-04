@@ -1,0 +1,11 @@
+--- a/verification/task_state_c6/src/lib.rs
++++ b/verification/task_state_c6/src/lib.rs
+@@ -572,7 +572,7 @@
+             if is_terminal(&self.state) {
+                 return Err(TaskStateMachineError::AlreadyTerminal);
+             }
+-            if !is_ready(&self.state) && !is_running(&self.state) {
++            if !is_ready(&self.state) && !is_running(&self.state) && !matches!(self.state, TaskState::Pending) {
+                 return Err(TaskStateMachineError::NotReady);
+             }
+             if self.is_full() {

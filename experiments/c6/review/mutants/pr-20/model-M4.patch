@@ -1,0 +1,26 @@
+--- a/verification/c6_task_state_machine.rs
++++ b/verification/c6_task_state_machine.rs
+@@ -278,11 +278,7 @@
+             }
+         },
+         TaskOp::Cancel => {
+-            if state_is_terminal(pre.state) {
+-                (pre, StepOutcome::Ok)
+-            } else {
+-                (BaseModel { state: TaskState::Cancelled, ..pre }, StepOutcome::Ok)
+-            }
++            (BaseModel { state: TaskState::Cancelled, ..pre }, StepOutcome::Ok)
+         },
+         TaskOp::ParentSucceeded => (pre, StepOutcome::Ok),
+     }
+@@ -884,9 +880,7 @@
+             ).instance_pool.max_num_instances,
+             final(self).retry_counter == old(self).retry_counter,
+     {
+-        if !self.state.is_terminal() {
+-            self.state = TaskState::Cancelled;
+-        }
++        self.state = TaskState::Cancelled;
+     }
+ }
+ 

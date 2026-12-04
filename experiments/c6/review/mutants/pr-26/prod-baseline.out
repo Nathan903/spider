@@ -1,0 +1,4 @@
+$ python3 tools/verus/c6/verify.py
+(cwd: copy of pr-26, mutant baseline applied to None)
+
+verification results:: 35 verified, 0 errors

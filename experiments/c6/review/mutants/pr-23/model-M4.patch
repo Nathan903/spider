@@ -1,0 +1,13 @@
+--- a/verification/c6_task_state_machine.rs
++++ b/verification/c6_task_state_machine.rs
+@@ -486,9 +486,7 @@
+             old(self).state.is_terminal() ==> final(self).state == old(self).state,
+             !old(self).state.is_terminal() ==> final(self).state == TaskState::Cancelled,
+     {
+-        if !self.state.is_terminal_exec() {
+-            self.state = TaskState::Cancelled;
+-        }
++        self.state = TaskState::Cancelled;
+     }
+ 
+     /// Models the state-machine part of `SharedTaskControlBlock::succeed_task_instance`:

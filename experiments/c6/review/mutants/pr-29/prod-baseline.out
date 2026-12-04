@@ -1,0 +1,4 @@
+$ verus --crate-type=lib components/spider-storage/verus/task_state_machine.rs --out-dir /tmp/pmout-kyf95ca8
+(cwd: copy of pr-29, mutant baseline applied to None)
+
+verification results:: 21 verified, 0 errors

@@ -1,0 +1,13 @@
+--- a/components/spider-storage/verus/task_control_block_c6.rs
++++ b/components/spider-storage/verus/task_control_block_c6.rs
+@@ -555,9 +555,7 @@
+             old(self).state.is_terminal() ==> final(self).same_as(*old(self)),
+             !old(self).state.is_terminal() ==> final(self).state is Cancelled,
+     {
+-        if !self.state.is_terminal() {
+-            self.state = TaskState::Cancelled;
+-        }
++        self.state = TaskState::Cancelled;
+     }
+ }
+ 

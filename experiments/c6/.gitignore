@@ -1,0 +1,5 @@
+/generated/
+__pycache__/
+*.pyc
+/review/spider/
+/review/wt/

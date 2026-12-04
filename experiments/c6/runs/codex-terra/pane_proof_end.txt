@@ -1,0 +1,50 @@
+
+• Ran CARGO_TARGET_DIR=/tmp/spider-c6-target cargo test --locked -p spider-storage --lib c6_ -- --nocapture
+  └     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.19s
+    warning: the following packages contain code that will be rejected by a future version of Rust: proc-macro-error2 v2.0.1
+    note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+    +9 lines (^t to view transcript)
+
+• Ran cargo fmt --all --check > /tmp/spider-c6-fmt.log 2>&1; result=$?; if [ "$result" -eq 0 ]; then printf 'Formatting check passed\n'; else printf 'Formatting check exited %s; reported locations:\n' "$result"; rg
+  │ '^Diff in ' /tmp/spider-c6-fmt.log; fi
+  └ Formatting check exited 1; reported locations:
+    Diff in /home/nathan/c6exp/runs/codex-terra/spider/components/spider-core/src/types/id.rs:187:
+    Diff in /home/nathan/c6exp/runs/codex-terra/spider/components/spider-storage/src/cache/task.rs:1356:
+    +6 lines (^t to view transcript)
+
+• Ran python3 proofs/c6/verify.py; git diff --check; git status --short
+  └ Checking extracted Spider methods with Verus (--no-cheating)
+    verification results:: 33 verified, 0 errors
+     M components/spider-storage/src/cache/task.rs
+    +2 lines (^t to view transcript)
+
+• The final run passes: Verus reports 33 verified and no errors; the task-control and job-level test groups pass 21 and 6 tests respectively. The only check that remains red is repository-wide formatting, which reports
+  existing differences outside the added tests.
+
+• The Verus proof establishes the core C6 safety properties for one task-control-block lifetime, assuming reset never runs and operations are serialized by the task mutex. It proves that terminal states remain final,
+  terminal tasks reject registration, an ID absent from the live set is rejected, and at most one success changes the task to Succeeded.
+
+  C6’s displayed state chain is incomplete if read as an exhaustive diagram: cancellation can move a Pending or Ready task directly to Cancelled. Removing the last live instance can also move Running to Ready without
+  spending a retry. Section 8.5 describes these cases.
+
+  There is also an identity limitation. After instance A is removed, registering B with the same ID makes a late report from A indistinguishable from B’s report. The proof and a Rust test demonstrate that sequence. The
+  production u64 allocator can eventually wrap; the test supplies the reused ID directly rather than exercising a full wraparound.
+
+  The proof notes (proofs/c6/README.md) give the detailed correspondence and assumptions. The harness extracts the current Rust method bodies for verification. Tokio mutex behavior, async wrappers, callers, restart
+  behavior, and Verus’s standard-library HashSet specifications remain trusted or unproved; this is not a durable exactly-once proof.
+
+  To reproduce from the repository root:
+
+  python3 proofs/c6/verify.py
+  cargo test --locked -p spider-storage --lib cache::task::tests:: -- --nocapture
+  cargo test --locked -p spider-storage --lib --features test-hooks cache::job::tests::a_report_ -- --nocapture
+
+  Verus reported 33 verified, 0 errors; the Rust groups passed 21 and 6 tests. cargo fmt --all --check still reports pre-existing formatting differences outside the added tests. Elapsed time was about 21 minutes.
+
+  Worked for 20m 59s • 16:58
+
+
+› Ask Codex to do anything
+
+  GPT-6.1 Terra max · ~/c6exp/runs/codex-terra/spider · 203K used · 12M in · 56.2K out
+  ← for agents · ? for shortcuts                                                                                                                                             Goal achieved (20m) · ⚠ 1 warning · f2 to view

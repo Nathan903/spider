@@ -1,0 +1,35 @@
+$ cd /tmp/mm-23 && verus verification/c6_task_state_machine.rs --out-dir /tmp/mm23M6-jn_eeajj
+verification results:: 14 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/c6_task_state_machine.rs:451:5
+    |
+451 |     fn force_remove_task_instance(&mut self, instance_id: u64) -> (r: bool)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:455:13
+    |
+455 |             final(self).wf(),
+    |             ^^^^^^^^^^^^^^^^ failed this postcondition
+...
+474 |         existed
+    |         ------- at the end of the function body
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:461:13
+    |
+461 | /             (final(self).state == TaskState::Ready && !matches!(
+462 | |                 old(self).state,
+463 | |                 TaskState::Ready
+464 | |             )) ==> {
+...   |
+467 | |                 &&& final(self).instance_pool@.is_empty()
+468 | |             },
+    | |_____________^ failed this postcondition
+...
+474 |           existed
+    |           ------- at the end of the function body
+
+error: aborting due to 2 previous errors
+
+exit status: 1

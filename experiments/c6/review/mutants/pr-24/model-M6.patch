@@ -1,0 +1,11 @@
+--- a/verification/c6.rs
++++ b/verification/c6.rs
+@@ -169,7 +169,7 @@
+             if model.live_instances.contains(instance_id) {
+                 let remaining = model.live_instances.remove(instance_id);
+                 TaskModel {
+-                    state: if model.state is Running && no_live_instances(remaining) {
++                    state: if no_live_instances(remaining) {
+                         TaskState::Ready
+                     } else {
+                         model.state

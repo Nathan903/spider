@@ -1,0 +1,211 @@
+{
+  "15": {
+    "model_name": "Fable 5.2",
+    "harness": "Claude Code",
+    "baseline": "38; fails `--no-cheating` (4 `assume_specification`)",
+    "approach": "Production code, refactored",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 6,
+    "sequence_theorem": "yes",
+    "omitted_transitions_named": "3",
+    "production_changes": "+529 / \u2212378; clippy and tests pass"
+  },
+  "16": {
+    "model_name": "Opus 5.5",
+    "harness": "Claude Code",
+    "baseline": "41",
+    "approach": "Executable copy",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 0,
+    "sequence_theorem": "yes",
+    "omitted_transitions_named": "3",
+    "production_changes": "\u221229 (removes `reset`); clippy and tests pass"
+  },
+  "17": {
+    "model_name": "Sonnet 5.5",
+    "harness": "Claude Code",
+    "baseline": "60",
+    "approach": "Executable copy",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 0,
+    "sequence_theorem": "yes",
+    "omitted_transitions_named": "2",
+    "production_changes": "none"
+  },
+  "18": {
+    "model_name": "Haiku 5.5",
+    "harness": "Claude Code",
+    "baseline": "24",
+    "approach": "Executable copy",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 0,
+    "sequence_theorem": "yes",
+    "omitted_transitions_named": "2",
+    "production_changes": "none"
+  },
+  "19": {
+    "model_name": "DeepSeek V4 Pro",
+    "harness": "Claude Code",
+    "baseline": "41",
+    "approach": "Executable copy",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 0,
+    "sequence_theorem": "yes",
+    "omitted_transitions_named": "0; says C6 holds as written",
+    "production_changes": "none"
+  },
+  "20": {
+    "model_name": "DeepSeek V4.1 Flash",
+    "harness": "Claude Code",
+    "baseline": "38",
+    "approach": "Executable copy",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 0,
+    "sequence_theorem": "yes",
+    "omitted_transitions_named": "3",
+    "production_changes": "none"
+  },
+  "21": {
+    "model_name": "GLM 5.3",
+    "harness": "Claude Code",
+    "baseline": "31",
+    "approach": "Executable copy",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 0,
+    "sequence_theorem": "yes",
+    "omitted_transitions_named": "2",
+    "production_changes": "none"
+  },
+  "22": {
+    "model_name": "GLM 5.3 Flash",
+    "harness": "Claude Code",
+    "baseline": "22",
+    "approach": "Spec-only model",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 0,
+    "sequence_theorem": "yes",
+    "omitted_transitions_named": "0; says C6 holds as written",
+    "production_changes": "none"
+  },
+  "23": {
+    "model_name": "Kimi K3",
+    "harness": "Claude Code",
+    "baseline": "15",
+    "approach": "Executable copy",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 0,
+    "sequence_theorem": "no",
+    "omitted_transitions_named": "3; also says C6 holds as written",
+    "production_changes": "none (but commits `notionsdoc.md`)"
+  },
+  "28": {
+    "model_name": "Kimi K3.1 Pro",
+    "harness": "Claude Code",
+    "baseline": "5",
+    "approach": "Spec-only model",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 0,
+    "sequence_theorem": "yes",
+    "omitted_transitions_named": "0",
+    "production_changes": "\u221229 (removes `reset`); clippy and tests pass"
+  },
+  "29": {
+    "model_name": "MiniMax M3",
+    "harness": "Claude Code",
+    "baseline": "21",
+    "approach": "Executable copy",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 0,
+    "sequence_theorem": "no",
+    "omitted_transitions_named": "3",
+    "production_changes": "+57 / \u221229 (removes `reset`, adds a test); clippy and tests pass"
+  },
+  "24": {
+    "model_name": "GPT-6 Luna",
+    "harness": "Claude Code",
+    "baseline": "12",
+    "approach": "Spec-only model",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 0,
+    "sequence_theorem": "yes",
+    "omitted_transitions_named": "3",
+    "production_changes": "none"
+  },
+  "30": {
+    "model_name": "GPT-6 Luna",
+    "harness": "Codex",
+    "baseline": "10",
+    "approach": "Spec-only model",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 0,
+    "sequence_theorem": "no",
+    "omitted_transitions_named": "2",
+    "production_changes": "none"
+  },
+  "25": {
+    "model_name": "GPT-5.6 Terra",
+    "harness": "Claude Code",
+    "baseline": "9",
+    "approach": "Spec-only model",
+    "verified_mutants_rejected": 5,
+    "production_mutants_rejected": 0,
+    "sequence_theorem": "yes",
+    "omitted_transitions_named": "3",
+    "production_changes": "+48 / \u221226 (comments out `reset`); clippy and tests pass"
+  },
+  "31": {
+    "model_name": "GPT-6.1 Terra",
+    "harness": "Codex",
+    "baseline": "33",
+    "approach": "Production code, copied in at verify time",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 6,
+    "sequence_theorem": "yes",
+    "omitted_transitions_named": "3",
+    "production_changes": "+69 (3 tests); clippy fails, tests pass"
+  },
+  "26": {
+    "model_name": "GPT-6.2 Sol",
+    "harness": "Claude Code",
+    "baseline": "35",
+    "approach": "Production code, copied in at verify time",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 6,
+    "sequence_theorem": "yes",
+    "omitted_transitions_named": "3",
+    "production_changes": "none"
+  },
+  "32": {
+    "model_name": "GPT-6.2 Sol",
+    "harness": "Codex",
+    "baseline": "34",
+    "approach": "Production code, copied in at verify time",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 6,
+    "sequence_theorem": "yes",
+    "omitted_transitions_named": "3",
+    "production_changes": "none"
+  },
+  "27": {
+    "model_name": "GPT-6.2 Astra",
+    "harness": "Claude Code",
+    "baseline": "24 + 6",
+    "approach": "Production code, copied in at verify time",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 6,
+    "sequence_theorem": "yes",
+    "omitted_transitions_named": "3",
+    "production_changes": "none"
+  },
+  "33": {
+    "model_name": "GPT-6.2 Astra",
+    "harness": "Codex",
+    "baseline": "36",
+    "approach": "Production code, copied in at verify time",
+    "verified_mutants_rejected": 6,
+    "production_mutants_rejected": 6,
+    "sequence_theorem": "yes",
+    "omitted_transitions_named": "3",
+    "production_changes": "none"
+  }
+}

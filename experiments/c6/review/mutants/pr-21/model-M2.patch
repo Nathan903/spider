@@ -1,0 +1,14 @@
+--- a/verification/task_state_c6/src/lib.rs
++++ b/verification/task_state_c6/src/lib.rs
+@@ -569,10 +569,7 @@
+                     >= self.max_instances ==> result
+                     == Err::<(), TaskStateMachineError>(TaskStateMachineError::InstanceLimitExceeded),
+         {
+-            if is_terminal(&self.state) {
+-                return Err(TaskStateMachineError::AlreadyTerminal);
+-            }
+-            if !is_ready(&self.state) && !is_running(&self.state) {
++            if !is_ready(&self.state) && !is_running(&self.state) && !is_terminal(&self.state) {
+                 return Err(TaskStateMachineError::NotReady);
+             }
+             if self.is_full() {

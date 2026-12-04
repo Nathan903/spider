@@ -1,0 +1,6 @@
+$ python3 proofs/c6/verify.py
+(cwd: copy of pr-31, mutant W1-pinbypass applied to components/spider-storage/src/cache/task.rs)
+
+[hash pin updated 1x to accept the mutated source]
+Checking extracted Spider methods with Verus (--no-cheating)
+verification results:: 33 verified, 0 errors

@@ -1,0 +1,63 @@
+$ cd verus/c6 && CARGO_TARGET_DIR=/tmp/mm-19/target-M5-bP8e cargo-verus build
+(cwd: copy of pr-19 at /tmp/mm-19/mut/M5, model mutant M5 applied; see model-M5.patch)
+
+    Blocking waiting for file lock on package cache
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling verus_syn v0.0.0-2026-04-05-0114 (/home/nathan/verus/dependencies/syn)
+   Compiling autocfg v1.5.1
+   Compiling verus_prettyplease v0.0.0-2026-04-12-0118 (/home/nathan/verus/dependencies/prettyplease)
+   Compiling hashbrown v0.12.3
+   Compiling vstd v0.0.0-2026-04-20-1748 (/home/nathan/verus/source/vstd)
+   Compiling verus_builtin v0.0.0-2026-04-12-0118 (/home/nathan/verus/source/builtin)
+   Compiling indexmap v1.9.3
+   Compiling syn v2.0.119
+   Compiling synstructure v0.13.2
+   Compiling verus_state_machines_macros v0.0.0-2026-04-20-1748 (/home/nathan/verus/source/state_machines_macros)
+   Compiling verus_builtin_macros v0.0.0-2026-04-20-1748 (/home/nathan/verus/source/builtin_macros)
+verification results:: 1608 verified, 0 errors
+   Compiling spider-task-fsm-c6 v0.1.0 (/tmp/mm-19/mut/M5/verus/c6)
+error: assertion failed
+   --> src/lib.rs:577:24
+    |
+577 |                 assert(step(s, op).state == s.state);
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ assertion failed
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> src/lib.rs:843:5
+    |
+843 |     fn ensure_registrable(&self) -> (result: Result<(), Error>)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> src/lib.rs:846:13
+    |
+846 |             Result::Ok(()) => {
+    |             ^^^^^^^^^^^^^^ failed this postcondition
+...
+876 |         Ok(())
+    |         ------ at the end of the function body
+
+error: postcondition not satisfied
+   --> src/lib.rs:846:13
+    |
+846 |             Result::Ok(()) => {
+    |             ^^^^^^^^^^^^^^ failed this postcondition
+...
+874 |             return Err(Error::TaskInstanceLimitExceeded);
+    |             -------------------------------------------- at this exit
+
+error: postcondition not satisfied
+   --> src/lib.rs:915:13
+    |
+915 |             spec_eq(view(*final(self)), step(view(*old(self)), Op::Register(instance_id))),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+946 |         self.ensure_registrable()?;
+    |                                  - at this exit
+
+verification results:: 38 verified, 3 errors
+error: could not compile `spider-task-fsm-c6` (lib) due to 4 previous errors
+
+exit status: 101

@@ -1,0 +1,17 @@
+--- a/verification/task_state_c6/src/lib.rs
++++ b/verification/task_state_c6/src/lib.rs
+@@ -781,14 +781,6 @@
+                 self.record_step();
+                 return Err(TaskStateMachineError::InvalidTaskInstanceId);
+             }
+-            if is_terminal(&self.state) {
+-                self.record_step();
+-                return Err(TaskStateMachineError::AlreadyTerminal);
+-            }
+-            if !is_running(&self.state) {
+-                self.record_step();
+-                return Err(TaskStateMachineError::NotRunning);
+-            }
+             self.state = TaskState::Succeeded;
+             proof {
+                 self.num_successes = Ghost(self.num_successes@ + 1);

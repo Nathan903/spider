@@ -1,0 +1,11 @@
+--- a/proofs/c6.rs
++++ b/proofs/c6.rs
+@@ -77,7 +77,7 @@
+ 
+ // register_task_instance / ensure_registrable / add_task_instance.
+ pub open spec fn register(m: Model, id: int, has_capacity: bool) -> (Model, bool) {
+-    if terminal(m.state) || !registerable(m.state) || !has_capacity {
++    if terminal(m.state) || !(registerable(m.state) || m.state == TaskState::Pending) || !has_capacity {
+         (m, false)
+     } else {
+         (Model {

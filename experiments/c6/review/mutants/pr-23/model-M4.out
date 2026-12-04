@@ -1,0 +1,29 @@
+$ cd /tmp/mm-23 && verus verification/c6_task_state_machine.rs --out-dir /tmp/mm23M4-8wetofdj
+verification results:: 14 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/c6_task_state_machine.rs:478:5
+    |
+478 |     fn cancel_non_terminal(&mut self)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:483:13
+    |
+478 |     fn cancel_non_terminal(&mut self)
+    |     --------------------------------- at the end of the function body
+...
+483 |             edge_or_same(old(self).state, final(self).state),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:486:13
+    |
+478 |     fn cancel_non_terminal(&mut self)
+    |     --------------------------------- at the end of the function body
+...
+486 |             old(self).state.is_terminal() ==> final(self).state == old(self).state,
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: aborting due to 2 previous errors
+
+exit status: 1

@@ -1,0 +1,43 @@
+{
+  "pr": 29,
+  "command": "verus --crate-type=lib components/spider-storage/verus/task_state_machine.rs --out-dir {T}",
+  "baseline": "21 verified, 0 errors",
+  "mutants": {
+    "M1": {
+      "result": "caught",
+      "verus": "20 verified, 1 errors",
+      "changed": "components/spider-storage/verus/task_state_machine.rs:TaskControlBlockBase::succeed_task_instance",
+      "note": "Deleted the terminal and not-Running early returns, keeping the existing proof block and ghost increment unchanged; the allowed_transition postcondition and the in-body assert `state != Succeeded` fail."
+    },
+    "M2": {
+      "result": "caught",
+      "verus": "20 verified, 1 errors",
+      "changed": "components/spider-storage/verus/task_state_machine.rs:TaskControlBlockBase::ensure_registrable",
+      "note": "Replaced the terminal check with the production combined guard; the postconditions `result.is_ok() ==> !is_terminal` and `result.is_ok() ==> Ready || Running` fail."
+    },
+    "M3": {
+      "result": "caught",
+      "verus": "20 verified, 1 errors",
+      "changed": "components/spider-storage/verus/task_state_machine.rs:TaskControlBlockBase::succeed_task_instance",
+      "note": "Ignored the result of `instance_pool.remove`; the postconditions requiring an unknown instance to be rejected fail."
+    },
+    "M4": {
+      "result": "caught",
+      "verus": "20 verified, 1 errors",
+      "changed": "components/spider-storage/verus/task_state_machine.rs:TaskControlBlockBase::cancel_non_terminal",
+      "note": "Removed the non-terminal guard, so its unchanged proof block now runs unconditionally; the allowed_transition postcondition and the in-body assert fail."
+    },
+    "M5": {
+      "result": "caught",
+      "verus": "20 verified, 1 errors",
+      "changed": "components/spider-storage/verus/task_state_machine.rs:TaskControlBlockBase::ensure_registrable",
+      "note": "Added Pending to the `matches!`; the postcondition `result.is_ok() ==> Ready || Running` fails."
+    },
+    "M6": {
+      "result": "caught",
+      "verus": "20 verified, 1 errors",
+      "changed": "components/spider-storage/verus/task_state_machine.rs:TaskControlBlockBase::force_remove_task_instance",
+      "note": "Dropped `self.state == Running` from the reset condition; the allowed_transition and terminal-finality postconditions fail."
+    }
+  }
+}

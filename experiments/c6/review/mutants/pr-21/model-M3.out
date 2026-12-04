@@ -1,0 +1,39 @@
+$ verus verification/task_state_c6/src/lib.rs --out-dir /tmp/mm-21/out-M3-HoL9
+(cwd: copy of pr-21 at /tmp/mm-21/mut/M3, model mutant M3 applied; see model-M3.patch)
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/task_state_c6/src/lib.rs:745:9
+    |
+745 | /         fn succeed_task_instance(
+746 | |             &mut self,
+747 | |             instance_id: u64,
+748 | |         ) -> (result: Result<(), TaskStateMachineError>)
+    | |_______________________________________________________^
+
+error: postcondition not satisfied
+   --> verification/task_state_c6/src/lib.rs:755:17
+    |
+755 | /                 !old(self).live@.contains(instance_id) ==> result
+756 | |                     == Err::<(), TaskStateMachineError>(TaskStateMachineError::InvalidTaskInstanceId) && final(self).state
+757 | |                     == old(self).state && final(self).live@ == old(self).live@,
+    | |______________________________________________________________________________^ failed this postcondition
+...
+780 |                   return Err(TaskStateMachineError::AlreadyTerminal);
+    |                   -------------------------------------------------- at this exit
+
+error: postcondition not satisfied
+   --> verification/task_state_c6/src/lib.rs:755:17
+    |
+755 | /                 !old(self).live@.contains(instance_id) ==> result
+756 | |                     == Err::<(), TaskStateMachineError>(TaskStateMachineError::InvalidTaskInstanceId) && final(self).state
+757 | |                     == old(self).state && final(self).live@ == old(self).live@,
+    | |______________________________________________________________________________^ failed this postcondition
+...
+784 |                   return Err(TaskStateMachineError::NotRunning);
+    |                   --------------------------------------------- at this exit
+
+verification results:: 30 verified, 1 errors
+error: aborting due to 2 previous errors
+
+
+exit status: 1

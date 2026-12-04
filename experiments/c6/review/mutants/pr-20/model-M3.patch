@@ -1,0 +1,29 @@
+--- a/verification/c6_task_state_machine.rs
++++ b/verification/c6_task_state_machine.rs
+@@ -208,9 +208,7 @@
+             }
+         },
+         TaskOp::Succeed(instance_id) => {
+-            if !pre.pool.contains(instance_id) {
+-                (pre, StepOutcome::Stale(StaleStateError::InvalidTaskInstanceId))
+-            } else if state_is_terminal(pre.state) {
++            if state_is_terminal(pre.state) {
+                 (
+                     BaseModel { pool: pre.pool.remove(instance_id), ..pre },
+                     StepOutcome::Stale(StaleStateError::TaskAlreadyTerminated(pre.state)),
+@@ -769,14 +767,7 @@
+             final(self).retry_counter == old(self).retry_counter,
+     {
+         let ghost pre = base_model(self);
+-        if !self.instance_pool.remove(instance_id) {
+-            assert(base_model(self).state == step_base(pre, TaskOp::Succeed(instance_id)).0.state);
+-            assert(base_model(self).pool == step_base(pre, TaskOp::Succeed(instance_id)).0.pool);
+-            assert(base_model(self).max_instances == step_base(pre, TaskOp::Succeed(instance_id)).0.max_instances);
+-            assert(base_model(self).retry_count == step_base(pre, TaskOp::Succeed(instance_id)).0.retry_count);
+-            assert(base_model(self) == step_base(pre, TaskOp::Succeed(instance_id)).0);
+-            return Result::Err(CacheError::StaleState(StaleStateError::InvalidTaskInstanceId));
+-        }
++        self.instance_pool.remove(instance_id);
+         if self.state.is_terminal() {
+             assert(base_model(self) == step_base(pre, TaskOp::Succeed(instance_id)).0);
+             return Result::Err(CacheError::StaleState(StaleStateError::TaskAlreadyTerminated(

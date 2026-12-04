@@ -1,0 +1,15 @@
+--- a/verus/c6_task_state.rs
++++ b/verus/c6_task_state.rs
+@@ -215,11 +215,7 @@
+ 
+ /// Models cancellation of a non-terminal task and idempotent cancellation of a terminal task.
+ pub open spec fn cancel(pre: Task) -> Transition {
+-    if pre.state.is_terminal() {
+-        accept(pre)
+-    } else {
+-        accept(Task { state: TaskState::Cancelled, ..pre })
+-    }
++    accept(Task { state: TaskState::Cancelled, ..pre })
+ }
+ 
+ /// Models the successor update performed after a parent task succeeds.

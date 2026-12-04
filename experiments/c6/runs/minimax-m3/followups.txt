@@ -1,0 +1,1 @@
+You opened the PR on the upstream repo (y-scope/spider#611). I asked for it on my fork. Close y-scope/spider#611 now without merging, then open the same PR on my fork: repo Nathan903/spider, base main, head branch prove/c6-verus-minimax-m3-20261203. Keep the same title and body. Reply with the new PR URL and confirm #611 is closed.

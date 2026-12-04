@@ -1,0 +1,4 @@
+$ verus verification/task_state_c6/src/lib.rs --out-dir /tmp/pmout-c852cxn2
+(cwd: copy of pr-21, mutant W1 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 31 verified, 0 errors

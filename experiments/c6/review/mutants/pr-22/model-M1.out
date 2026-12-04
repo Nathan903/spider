@@ -1,0 +1,38 @@
+$ cd /tmp/mm-22 && verus verus_c6/c6_task_state_machine.rs --out-dir /tmp/mm22M1-_geir1h9
+verification results:: 19 verified, 3 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verus_c6/c6_task_state_machine.rs:536:7
+    |
+536 | proof fn step_edges(s: MachineState, op: TaskOp)
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: assertion failed
+   --> verus_c6/c6_task_state_machine.rs:556:24
+    |
+556 |                 assert(same_state(s.state, st.state));
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ assertion failed
+
+error: assertion failed
+   --> verus_c6/c6_task_state_machine.rs:558:24
+    |
+558 |                 assert(same_state(s.state, st.state));
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ assertion failed
+
+error: postcondition not satisfied
+   --> verus_c6/c6_task_state_machine.rs:621:9
+    |
+617 | proof fn terminal_absorbing(s: MachineState, op: TaskOp)
+    |       -------------------------------------------------- at the end of the function body
+...
+621 |         same_state(s.state, (step(s, op).state).state),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: assertion failed
+   --> verus_c6/c6_task_state_machine.rs:741:16
+    |
+741 |         assert(st.state == s.state);
+    |                ^^^^^^^^^^^^^^^^^^^ assertion failed
+
+error: aborting due to 4 previous errors
+
+exit status: 1

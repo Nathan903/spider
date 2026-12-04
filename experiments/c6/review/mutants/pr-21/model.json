@@ -1,0 +1,43 @@
+{
+  "pr": 21,
+  "command": "verus verification/task_state_c6/src/lib.rs --out-dir {T}",
+  "baseline": "31 verified, 0 errors",
+  "mutants": {
+    "M1": {
+      "result": "caught",
+      "verus": "30 verified, 1 errors",
+      "changed": "verification/task_state_c6/src/lib.rs:TaskStateMachine::succeed_task_instance",
+      "note": "succeed_task_instance fails its c6_step ensures and record_step's c6_step requires, so the C6 history walk is broken (the model has no spec transition function, so only the exec body changed)."
+    },
+    "M2": {
+      "result": "caught",
+      "verus": "30 verified, 1 errors",
+      "changed": "verification/task_state_c6/src/lib.rs:TaskStateMachine::ensure_registrable",
+      "note": "ensure_registrable fails its ensures, which state that a terminal task is rejected with AlreadyTerminal."
+    },
+    "M3": {
+      "result": "caught",
+      "verus": "30 verified, 1 errors",
+      "changed": "verification/task_state_c6/src/lib.rs:TaskStateMachine::succeed_task_instance",
+      "note": "succeed_task_instance fails its ensures that an unknown instance gets InvalidTaskInstanceId and leaves the state unchanged."
+    },
+    "M4": {
+      "result": "caught",
+      "verus": "30 verified, 1 errors",
+      "changed": "verification/task_state_c6/src/lib.rs:TaskStateMachine::cancel_non_terminal",
+      "note": "cancel_non_terminal fails inv, its c6_step ensures and record_step's c6_step requires, because a terminal task moves to Cancelled."
+    },
+    "M5": {
+      "result": "caught",
+      "verus": "30 verified, 1 errors",
+      "changed": "verification/task_state_c6/src/lib.rs:TaskStateMachine::ensure_registrable",
+      "note": "ensure_registrable fails its ensures, which state that a Pending task is rejected with NotReady."
+    },
+    "M6": {
+      "result": "caught",
+      "verus": "30 verified, 1 errors",
+      "changed": "verification/task_state_c6/src/lib.rs:TaskStateMachine::force_remove_task_instance",
+      "note": "force_remove_task_instance fails its c6_step ensures and record_step's c6_step requires, because a terminal task moves to Ready."
+    }
+  }
+}

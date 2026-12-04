@@ -1,0 +1,4 @@
+$ verus components/spider-storage/verus/c6_task_state_machine.rs --out-dir /tmp/pmout-getwwwhp
+(cwd: copy of pr-17, mutant M1 applied to components/spider-storage/src/cache/task.rs)
+
+verification results:: 60 verified, 0 errors

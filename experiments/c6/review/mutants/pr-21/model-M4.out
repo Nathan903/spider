@@ -1,0 +1,41 @@
+$ verus verification/task_state_c6/src/lib.rs --out-dir /tmp/mm-21/out-M4-nJbP
+(cwd: copy of pr-21 at /tmp/mm-21/mut/M4, model mutant M4 applied; see model-M4.patch)
+
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/task_state_c6/src/lib.rs:937:9
+    |
+937 |         fn cancel_non_terminal(&mut self)
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> verification/task_state_c6/src/lib.rs:940:17
+    |
+937 |         fn cancel_non_terminal(&mut self)
+    |         --------------------------------- at the end of the function body
+...
+940 |                 inv(final(self)),
+    |                 ^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: postcondition not satisfied
+   --> verification/task_state_c6/src/lib.rs:942:17
+    |
+937 |         fn cancel_non_terminal(&mut self)
+    |         --------------------------------- at the end of the function body
+...
+942 |                 c6_step(old(self).state, final(self).state),
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+
+error: precondition not satisfied
+   --> verification/task_state_c6/src/lib.rs:953:13
+    |
+522 |                 c6_step(old(self).history@.last(), old(self).state),
+    |                 --------------------------------------------------- failed precondition
+...
+953 |             self.record_step();
+    |             ^^^^^^^^^^^^^^^^^^
+
+verification results:: 30 verified, 1 errors
+error: aborting due to 3 previous errors
+
+
+exit status: 1

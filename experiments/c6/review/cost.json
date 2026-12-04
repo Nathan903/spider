@@ -1,0 +1,226 @@
+{
+ "cc:fable-5-2": {
+  "cost": 13.674347999999998,
+  "price_key": "claude-fable-5-2",
+  "tiered": 0,
+  "requests": 68,
+  "tokens": [
+   140,
+   11824780,
+   417122,
+   115858
+  ]
+ },
+ "cc:opus-5-5": {
+  "cost": 6.487319999999998,
+  "price_key": "claude-opus-5-5",
+  "tiered": 0,
+  "requests": 63,
+  "tokens": [
+   130,
+   8385560,
+   366136,
+   94030
+  ]
+ },
+ "cc:sonnet-5-5": {
+  "cost": 7.852957299999999,
+  "price_key": "claude-sonnet-5-5",
+  "tiered": 0,
+  "requests": 94,
+  "tokens": [
+   192,
+   25343353,
+   671867,
+   263077
+  ]
+ },
+ "cc:haiku-5-5": {
+  "cost": 1.25902564,
+  "price_key": "claude-haiku-5-5",
+  "tiered": 40,
+  "requests": 49,
+  "tokens": [
+   102,
+   10263116,
+   471639,
+   204210
+  ]
+ },
+ "cc:deepseek-v4-pro": {
+  "cost": 1.0406121219999998,
+  "price_key": "deepseek-v4-pro:offpeak",
+  "tiered": 0,
+  "requests": 131,
+  "tokens": [
+   332289,
+   21426811,
+   0,
+   176723
+  ]
+ },
+ "cc:deepseek-v4-1-flash": {
+  "cost": 0.15146557800000005,
+  "price_key": "deepseek-v4.1-flash:offpeak",
+  "tiered": 0,
+  "requests": 82,
+  "tokens": [
+   348727,
+   11477376,
+   0,
+   107874
+  ]
+ },
+ "cc:glm-5-3": {
+  "cost": 14.969519680000008,
+  "price_key": "glm-5.3",
+  "tiered": 0,
+  "requests": 266,
+  "tokens": [
+   491548,
+   52031488,
+   0,
+   171174
+  ]
+ },
+ "cc:glm-5-3-flash": {
+  "cost": 0.3849170900000002,
+  "price_key": "glm-5.3-flash",
+  "tiered": 0,
+  "requests": 78,
+  "tokens": [
+   280819,
+   9822208,
+   0,
+   96256
+  ]
+ },
+ "cc:kimi-k3": {
+  "cost": 2.9546348999999994,
+  "price_key": "kimi-k3",
+  "tiered": 0,
+  "requests": 57,
+  "tokens": [
+   210499,
+   4816743,
+   0,
+   58541
+  ]
+ },
+ "cc:gpt-6-luna": {
+  "cost": 0.07179926,
+  "price_key": "gpt-6-luna",
+  "tiered": 0,
+  "requests": 30,
+  "tokens": [
+   248283,
+   2327296,
+   0,
+   47396
+  ]
+ },
+ "cc:gpt-5-6-terra": {
+  "cost": 3.5374139999999996,
+  "price_key": "gpt-5.6-terra",
+  "tiered": 0,
+  "requests": 86,
+  "tokens": [
+   456061,
+   9789440,
+   0,
+   55617
+  ]
+ },
+ "cc:gpt-6-2-sol": {
+  "cost": 2.135752,
+  "price_key": "gpt-6.2-sol",
+  "tiered": 0,
+  "requests": 92,
+  "tokens": [
+   376388,
+   6946560,
+   0,
+   68832
+  ]
+ },
+ "cc:gpt-6-2-astra": {
+  "cost": 6.1029664000000015,
+  "price_key": "gpt-6.2-astra",
+  "tiered": 0,
+  "requests": 122,
+  "tokens": [
+   290053,
+   6512256,
+   0,
+   29441
+  ]
+ },
+ "cc:kimi-k3-1-pro": {
+  "cost": 3.3658292000000016,
+  "price_key": "kimi-k3.1-pro",
+  "tiered": 0,
+  "requests": 85,
+  "tokens": [
+   302285,
+   11819396,
+   0,
+   39738
+  ]
+ },
+ "cc:minimax-m3": {
+  "cost": 4.43971896,
+  "price_key": "minimax-m3",
+  "tiered": 0,
+  "requests": 175,
+  "tokens": [
+   372502,
+   32113088,
+   0,
+   151103
+  ]
+ },
+ "cx:luna": {
+  "cost": 0.04495738,
+  "tiered": 0,
+  "requests": 32,
+  "tokens": [
+   97988,
+   2004608,
+   0,
+   30225
+  ]
+ },
+ "cx:terra": {
+  "cost": 1.0213035999999998,
+  "tiered": 0,
+  "requests": 101,
+  "tokens": [
+   146980,
+   11868672,
+   0,
+   56178
+  ]
+ },
+ "cx:sol": {
+  "cost": 0.9256784000000001,
+  "tiered": 0,
+  "requests": 41,
+  "tokens": [
+   132146,
+   3169664,
+   0,
+   34442
+  ]
+ },
+ "cx:astra": {
+  "cost": 1.8698240000000004,
+  "tiered": 0,
+  "requests": 25,
+  "tokens": [
+   68700,
+   1394560,
+   0,
+   19060
+  ]
+ }
+}

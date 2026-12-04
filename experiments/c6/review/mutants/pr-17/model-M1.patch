@@ -1,0 +1,33 @@
+--- a/components/spider-storage/verus/c6_task_state_machine.rs
++++ b/components/spider-storage/verus/c6_task_state_machine.rs
+@@ -428,7 +428,7 @@
+ 
+     pub open spec fn succeed(self, instance_id: TaskInstanceId) -> TaskView {
+         TaskView {
+-            state: if self.report_check(instance_id) is Ok {
++            state: if self.live.contains(instance_id) {
+                 TaskState::Succeeded
+             } else {
+                 self.state
+@@ -509,7 +509,7 @@
+     /// Whether `op` is a success report that the task accepts.
+     pub open spec fn accepts_success(self, op: Op) -> bool {
+         match op {
+-            Op::Succeed(instance_id) => self.report_check(instance_id) is Ok,
++            Op::Succeed(instance_id) => self.live.contains(instance_id),
+             _ => false,
+         }
+     }
+@@ -831,12 +831,6 @@
+         if !self.instance_pool.remove(instance_id) {
+             return Err(StaleStateError::InvalidTaskInstanceId.into());
+         }
+-        if self.state.is_terminal() {
+-            return Err(StaleStateError::TaskAlreadyTerminated(self.state.clone()).into());
+-        }
+-        if self.state != TaskState::Running {
+-            return Err(InternalError::TaskNotRunning.into());
+-        }
+         self.state = TaskState::Succeeded;
+         Ok(())
+     }

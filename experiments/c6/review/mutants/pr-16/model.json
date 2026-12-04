@@ -1,0 +1,43 @@
+{
+  "pr": 16,
+  "command": "verus --crate-type=lib --out-dir {T} components/spider-storage/verus/task_control_block_c6.rs",
+  "baseline": "41 verified, 0 errors",
+  "mutants": {
+    "M1": {
+      "result": "caught",
+      "verus": "40 verified, 1 errors",
+      "changed": "components/spider-storage/verus/task_control_block_c6.rs:TaskControlBlockBase::succeed_task_instance",
+      "note": "Exec transcription of the production edit (ghost success counter increment kept); succeed_task_instance fails its inv (num_successes <= 1), c6_step and `r is Ok <==> ... Running` postconditions."
+    },
+    "M2": {
+      "result": "caught",
+      "verus": "40 verified, 1 errors",
+      "changed": "components/spider-storage/verus/task_control_block_c6.rs:TaskControlBlockBase::ensure_registrable",
+      "note": "Exec transcription of the production edit (the ensures-only `registrable` predicate left as is); ensure_registrable fails its `is_terminal ==> Err(TaskAlreadyTerminated)` postcondition."
+    },
+    "M3": {
+      "result": "caught",
+      "verus": "40 verified, 1 errors",
+      "changed": "components/spider-storage/verus/task_control_block_c6.rs:TaskControlBlockBase::succeed_task_instance",
+      "note": "Exec transcription of the production edit; succeed_task_instance fails its `!contains(instance_id) ==> stale_unknown_instance(r) && same_as` postcondition."
+    },
+    "M4": {
+      "result": "caught",
+      "verus": "40 verified, 1 errors",
+      "changed": "components/spider-storage/verus/task_control_block_c6.rs:TaskControlBlockBase::cancel_non_terminal",
+      "note": "Exec transcription of the production edit; cancel_non_terminal fails its other_op (inv/c6_step) and `terminal ==> same_as` postconditions."
+    },
+    "M5": {
+      "result": "caught",
+      "verus": "40 verified, 1 errors",
+      "changed": "components/spider-storage/verus/task_control_block_c6.rs:TaskControlBlockBase::ensure_registrable",
+      "note": "Exec transcription of the production edit (the ensures-only `registrable` predicate left as is); ensure_registrable fails its `r is Ok <==> registrable()` postcondition."
+    },
+    "M6": {
+      "result": "caught",
+      "verus": "40 verified, 1 errors",
+      "changed": "components/spider-storage/verus/task_control_block_c6.rs:TaskControlBlockBase::force_remove_task_instance",
+      "note": "Exec transcription of the production edit; force_remove_task_instance fails its other_op (inv/c6_step) and `state changes only Running -> Ready` postconditions."
+    }
+  }
+}

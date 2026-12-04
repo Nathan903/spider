@@ -1,0 +1,11 @@
+--- a/verus/c6_task_state.rs
++++ b/verus/c6_task_state.rs
+@@ -126,7 +126,7 @@
+ pub open spec fn register(pre: Task, instance_id: InstanceId, instance_limit: nat) -> Transition {
+     if pre.state.is_terminal() {
+         reject(pre, Rejection::AlreadyTerminated)
+-    } else if !matches!(pre.state, TaskState::Ready | TaskState::Running) {
++    } else if !matches!(pre.state, TaskState::Pending | TaskState::Ready | TaskState::Running) {
+         reject(pre, Rejection::NotReady)
+     } else if pre.live_instances.len() >= instance_limit {
+         reject(pre, Rejection::InstanceLimit)

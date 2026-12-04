@@ -1,0 +1,29 @@
+$ cd /tmp/mm-23 && verus verification/c6_task_state_machine.rs --out-dir /tmp/mm23M5-kdt5vk9t
+verification results:: 14 verified, 1 errors
+note: function body check: not all errors may have been reported; rerun with a higher value for --multiple-errors to find other potential errors in this function
+   --> verification/c6_task_state_machine.rs:223:5
+    |
+223 |     fn ensure_registrable(&self) -> (r: Result<(), TaskError>)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:228:17
+    |
+228 |                 Ok(()) => {
+    |                 ^^^^^^ failed this postcondition
+...
+260 |         Ok(())
+    |         ------ at the end of the function body
+
+error: postcondition not satisfied
+   --> verification/c6_task_state_machine.rs:228:17
+    |
+228 |                 Ok(()) => {
+    |                 ^^^^^^ failed this postcondition
+...
+258 |             return Err(TaskError::TaskInstanceLimitExceeded);
+    |             ------------------------------------------------ at this exit
+
+error: aborting due to 2 previous errors
+
+exit status: 1

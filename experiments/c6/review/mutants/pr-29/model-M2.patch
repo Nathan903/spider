@@ -1,0 +1,14 @@
+--- a/components/spider-storage/verus/task_state_machine.rs
++++ b/components/spider-storage/verus/task_state_machine.rs
+@@ -420,10 +420,7 @@
+                     || !(self.state == TaskState::Ready || self.state == TaskState::Running)
+                     || self.instance_pool.is_full_spec()),
+     {
+-        if self.state.is_terminal() {
+-            return Err(TaskError::TaskAlreadyTerminated);
+-        }
+-        if !matches!(self.state, TaskState::Ready | TaskState::Running) {
++        if !matches!(self.state, TaskState::Ready | TaskState::Running) && !self.state.is_terminal() {
+             return Err(TaskError::TaskNotReady);
+         }
+         if self.instance_pool.is_full() {

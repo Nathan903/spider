@@ -1,0 +1,11 @@
+--- a/components/spider-storage/proofs/c6_task_control_block.rs
++++ b/components/spider-storage/proofs/c6_task_control_block.rs
+@@ -156,7 +156,7 @@
+             } else {
+                 let remaining_instances = (model.live_instances - 1) as nat;
+                 TaskModel {
+-                    state: if model.state == TaskState::Running && remaining_instances == 0 {
++                    state: if remaining_instances == 0 {
+                         TaskState::Ready
+                     } else {
+                         model.state
